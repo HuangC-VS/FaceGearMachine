@@ -1,0 +1,119 @@
+    module TAN_TheoryInvGear
+    use iso_c_binding, only: c_ptr, c_f_pointer,c_loc
+    !use TAN_BasicCoef
+    implicit none
+   
+    contains
+    !曲线方程
+    subroutine InvCurve_Tan(InVar,Inrb,OutCoor)
+    implicit none
+    real::InVar,Inrb,OutCoor(:)
+    real::tmpcos,tmpsin
+    tmpcos=COS(InVar)
+    tmpsin=SIN(InVar)
+    OutCoor(1)=-(Inrb*(Cos(InVar) + InVar*Sin(InVar)))
+    OutCoor(2)=Inrb*(-(InVar*Cos(InVar)) + Sin(InVar))    
+    OutCoor(3)=0
+    OutCoor(4)=1
+    return
+    end subroutine
+    subroutine InvSurf_Tan(InVar,InH,Inrb,OutCoor)
+    implicit none
+    real::InVar,Inrb,InH,OutCoor(:)
+    call InvCurve_Tan(InVar,Inrb,OutCoor)
+    OutCoor(3)=InH
+    return
+    end subroutine
+    
+    !根据半径计算渐开线参数
+    real function AuxiliaryGetInvRadius_Tan(InVar,InFuncObjPrtList) result (ans)
+    implicit none
+    real::InVar(:)
+    type(c_ptr),optional::InFuncObjPrtList(:)  
+    REAL,pointer::tmprb,tmpRadius
+    real::tmpt,tmpcos,tmpsin
+    !解包
+    call c_f_pointer(InFuncObjPrtList(1), tmprb)  
+    call c_f_pointer(InFuncObjPrtList(2), tmpRadius)
+    tmpt=InVar(1)
+    tmpcos=COS(tmpt)
+    tmpsin=SIN(tmpt)        
+    ans=tmprb**2*(tmpsin - tmpcos*tmpt)**2 + tmprb**2*(tmpcos + tmpsin*tmpt)**2-tmpRadius**2
+    return
+    end function
+    
+    real function GetInvParaByRadius_Tan(InRadius, Int0, Inrb) result (ans)
+    use TAN_NumericSolveEqu
+    implicit none
+    real::Int0
+    real,target::InRadius, Inrb
+    real,pointer:: pVar(:)
+    type(c_ptr),pointer::pTempFuncObjPrtList(:)
+    if (InRadius<Inrb) then
+        write(6,*) '求渐开线参数时，目标半径小于基圆半径'
+        ans=0        
+    else
+        !封包
+        allocate(pVar(1))
+        allocate(pTempFuncObjPrtList(2))
+        pTempFuncObjPrtList(1)=c_loc(Inrb)
+        pTempFuncObjPrtList(2)=c_loc(InRadius)
+        pVar(1)=Int0
+        call FindScalarEquRootByIteration_Tan(AuxiliaryGetInvRadius_Tan,pVar,pTempFuncObjPrtList)
+        ans=pVar(1)
+        deallocate(pVar)
+        deallocate(pTempFuncObjPrtList)
+    end if
+    return
+    end function
+    !渐开线齿面对应半径齿线转到X坐标为0位置时所需角度，两解分别对应左右齿面
+    real function IniRotFor_Tan(InR,Inrb,InSideNotaiton) result (ans)
+    use TAN_BasicMath
+    implicit none
+    real::InR,Inrb
+    integer::InSideNotaiton
+    if(InSideNotaiton==-1) then
+        ans= -arcsec((Sqrt(2d0)*InR)/Sqrt(InR**2 - (InR**2 - 2*Inrb**2)*Cos((2*Sqrt((InR - Inrb)*(InR + Inrb)))/Inrb) + 2*Inrb*Sqrt((InR - Inrb)*(InR + Inrb))*Sin((2*Sqrt((InR - Inrb)*(InR + Inrb)))/Inrb)))
+    else
+        ans=arcsec((Sqrt(2d0)*InR)/Sqrt(InR**2 - (InR**2 - 2*Inrb**2)*Cos((2*Sqrt((InR - Inrb)*(InR + Inrb)))/Inrb) + 2*Inrb*Sqrt((InR - Inrb)*(InR + Inrb))*Sin((2*Sqrt((InR - Inrb)*(InR + Inrb)))/Inrb)))
+    end if
+    return
+    end function
+    !生成渐开线齿面点
+    subroutine GenOneInvSurfPoint_Tan(InVar,InH,Inrb,OutCoor,InOptRotMatrix)
+    use TAN_NumericAlgebra
+    implicit none
+    real::InVar,InH,inrb,OutCoor(:)
+    real,optional::InOptRotMatrix(:,:)
+    call InvSurf_Tan(InVar,InH,Inrb,OutCoor)
+    if(PRESENT(InOptRotMatrix)) then
+        call CalMatrixMultiVector_Tan(InOptRotMatrix,OutCoor,OutCoor)    
+    end if
+    return
+    end subroutine
+    subroutine GenInvSurfPointCloud_Tan(InVarList,InHList,Inrb,OutCoorTable,InOptRotAng)
+    use TAN_NumericAlgebra
+    implicit none
+    real::InVarList(:),InHList(:),Inrb,OutCoorTable(:,:,:)
+    real,optional::InOptRotAng
+    real,pointer::ptmpRotMatrix(:,:)
+    integer::i,j
+    if(PRESENT(InOptRotAng)) then
+        allocate(ptmpRotMatrix(4,4))
+        call GenCoorTransMatrixByXYRotAng_Tan(-InOptRotAng,ptmpRotMatrix)    
+        do i=1,SIZE(InVarList)
+            do j=1,SIZE(InHList)
+                call GenOneInvSurfPoint_Tan(InVarList(i),InHList(j),Inrb,OutCoorTable(:,i,j),ptmpRotMatrix)
+            end do
+        end do
+        deallocate(ptmpRotMatrix)
+    else
+        do i=1,SIZE(InVarList)
+            do j=1,SIZE(InHList)
+                call GenOneInvSurfPoint_Tan(InVarList(i),InHList(j),Inrb,OutCoorTable(:,i,j))
+            end do
+        end do
+    end if
+    return
+    end subroutine
+    end module
