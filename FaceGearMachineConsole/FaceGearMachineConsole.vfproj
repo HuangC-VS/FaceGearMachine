@@ -54,13 +54,12 @@
 		<Filter Name="Header Files" Filter="fi;fd;h;inc"/>
 		<Filter Name="Resource Files" Filter="rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe">
 			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicCoef.f90"/>
-			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicFunction.f90">
-			</File>
-			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicMath.f90">
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicFunction.f90"/>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicMath.f90"/>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_CDATA.f90">
 			</File>
 			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_CubicSpline.f90"/>
-			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_CubicSurf.f90">
-			</File>
+			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_CubicSurf.f90"/>
 			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_DifferentialGeometry.f90"/>
 			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_GeometryCone.f90"/>
 			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_GeometryCurve.f90"/>
@@ -69,18 +68,15 @@
 			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_NumericAlgebra.f90"/>
 			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_NumericDiff.f90"/>
 			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_NumericIntegral.f90"/>
-			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_NumericOptimization.f90">
-			</File>
-			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_NumericSolveEqu.f90">
-			</File>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_NumericOptimization.f90"/>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_NumericSolveEqu.f90"/>
 		</Filter>
 		<Filter Name="Source Files" Filter="f90;for;f;fpp;ftn;def;odl;idl">
 			<File RelativePath=".\Source1.f90">
 			</File>
 			<File RelativePath=".\TAN_TheoryFaceTooth.f90">
 			</File>
-			<File RelativePath=".\TAN_TheoryInvGear.f90">
-			</File>
+			<File RelativePath=".\TAN_TheoryInvGear.f90"/>
 		</Filter>
 	</Files>
 	<Globals/>

@@ -2,9 +2,40 @@
     use iso_c_binding, only: c_ptr, c_f_pointer,c_loc
     !use TAN_BasicCoef
     implicit none
+    type::Inv_Tan
+        real::rb
+        real::InitialAngle!初始转角
+    contains
+    procedure GetPoint    
+    end type Inv_Tan
+
+    
    
     contains
+    !InvGear_Tan成员函数
+    subroutine GetPoint(this,InVar,vec)
+    implicit none
+    class(Inv_Tan) :: this
+    real::InVar
+    real :: vec(2)
+    call CalInvWithAngle_Tan(InVar,this%rb,this%InitialAngle,vec)
+    end subroutine GetPoint
+    
     !曲线方程
+    subroutine CalInvWithAngle_Tan(InVar,rb, InitialAngle, vec)
+    implicit none
+    real :: rb, InitialAngle, InVar
+    real :: vec(:)
+    real :: diff, cos_diff, sin_diff
+    diff = InitialAngle - InVar
+    cos_diff = cos(diff)
+    sin_diff = sin(diff)
+    vec(1) = rb * (-cos_diff + InVar * sin_diff)
+    vec(2) = -rb * (InVar * cos_diff + sin_diff)
+    end subroutine CalInvWithAngle_Tan
+    
+    
+    
     subroutine InvCurve_Tan(InVar,Inrb,OutCoor)
     implicit none
     real::InVar,Inrb,OutCoor(:)
