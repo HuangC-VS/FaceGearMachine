@@ -53,8 +53,8 @@
     call GenCubicSurfCoorTableAtDomain_Tan(testFaceGear%ThoeryFaceGear%Surf,pTestPoint)
     !call ExportUGSurfPoint(testFaceGear%ThoeryFaceSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FFaceSurf.dat')
     call ExportUGSurfPoint(pTestPoint,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FFaceSurf.dat')
-    write(6,*) FTheoryModifyInvRadius_Tan(1., 0., 46., 0., 0.436332, 0., 46.)
-    write(6,*) FTheoryModifyInvRadiusWithObj_Tan(1.,testFaceGear)
+    !write(6,*) FTheoryModifyInvRadius_Tan(1., 0., 46., 0., 0.436332, 0., 46.)
+    !write(6,*) FTheoryModifyInvRadiusWithObj_Tan(1.,testFaceGear)
     write(6,*)  GetModifyThetaGdByInvR_Tan(51.,testFaceGear) 
     call BuildArithmeticListAndCreatSpace_Tan(1.0,2.0,5,ptestTList)
     !call CalInvInSgXYCoorForTheoryModifySimple_Tan(-0.238311, 4.19881, testFaceGear%CutPara%cc,  testFaceGear%CutPara%itg, testFaceGear%CutPara%aa, testFaceGear%alphan, ptestTList)
@@ -63,12 +63,14 @@
     call ExportUGSurfPoint(testFaceGear%ThoeryModifyInvGear%Surf,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FInvSurf.dat')
     call CalInvInSgXYForTheoryModifySimpleByObj_Tan(0.21346, testFaceGear,ptestTList) 
     !call DefineFaceRollerPara_Tan(160.,20*degree,1.3,1.0,45.,testFaceGear)
-    TestThetaG2=-4d-3   
-    TestH=-0.1
+    !TestThetaG2=-4d-3   
+    !TestH=-0.1
+    TestThetaG2=0
+    TestH=0
     testFunPtr(1)=c_loc(TestThetaG2)
     testFunPtr(2)=c_loc(TestH)
     testFunPtr(3)=c_loc(testFaceGear)
-    ptestTList(1)=0.
+    ptestTList(1)=-1
     write(6,*) AuxiliaryMeshEquForwtForthetaG1ForRollWithLessPara_Tan(ptestTList(1:1),testFunPtr)  
     write(6,*) GetRollerThetaG1ByThetaG2H_Tan(0., 0.,testFaceGear,0.)
     !write(6,*) GetRollerThetaG1ByThetaG2H_Tan(-4d-3, -0.1,testFaceGear,0.)
