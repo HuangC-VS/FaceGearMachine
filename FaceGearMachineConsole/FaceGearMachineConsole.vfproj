@@ -71,11 +71,16 @@
 			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_NumericSolveEqu.f90"/>
 		</Filter>
 		<Filter Name="Source Files" Filter="f90;for;f;fpp;ftn;def;odl;idl">
-			<File RelativePath=".\Source1.f90">
+			<File RelativePath=".\Source1.f90"/>
+			<File RelativePath=".\TAN_FaceCutPara.f90"/>
+			<File RelativePath=".\TAN_FaceGear.f90">
 			</File>
-			<File RelativePath=".\TAN_TheoryFaceTooth.f90">
+			<File RelativePath=".\TAN_FaceGearPair.f90">
 			</File>
-			<File RelativePath=".\TAN_TheoryInvGear.f90">
+			<File RelativePath=".\TAN_FaceRoller.f90"/>
+			<File RelativePath=".\TAN_FaceWorm.f90">
+			</File>
+			<File RelativePath=".\TAN_InvGear.f90">
 			</File>
 		</Filter>
 	</Files>

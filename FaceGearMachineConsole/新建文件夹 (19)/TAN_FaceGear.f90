@@ -1,0 +1,525 @@
+module TAN_FaceGear
+    use TAN_CubicSurf
+    use TAN_BasicCoef
+    use TAN_FaceCutPara
+    use TAN_InvGear
+    implicit none
+    !机床偏差量
+    type::FaceMachineDev_TAN
+        real::ThetaCX=0d0,CUX=0d0,CUY=0d0,CUZ=0d0,betaCorrect=0d0
+    end type FaceMachineDev_TAN
+    
+    type::FaceGear_Tan
+        type(CubicSurf_Tan)::Surf
+        real,pointer::Theta1Table(:,:) => null(),TTable(:,:) => null()
+        integer::CreatMethod=0
+        ! Properties moved from FaceGear_Tan with name changes
+        real::Z2=86                 ! z2 -> ZZ
+        real::i21=0
+        real::FaceGearRMin=162, FaceGearRMax=182, FaceGearRMean
+        real::InitialAngle=0           ! ThoeryFaceRotAng -> InitialAngle
+        real::delta=0                  ! delta2 -> delta
+        real::TransDistance            ! TransDistance (moved from FaceGear_Tan)
+        ! New properties moved from FaceGear_Tan
+        real::BB=25!齿宽
+        real::beta=-90*Degree!螺旋角
+        integer::SideNotation=1!面标识,1对应正向加工面，-1对应负向加工面
+        ! Parameters consistent with Inv_Tan
+        real::mmn=4!模数
+        real::alphan=25*Degree!压力角
+        !机床坐标偏差
+    contains
+        procedure :: DefinePara=>TheoryFaceGearSurf_DefinePara_Tan
+        procedure :: CalcPara=>TheoryFaceGearSurf_CalcPara_Tan
+        procedure :: DeleteSpace=>FaceGear_DeleteSpace_Tan
+        procedure :: CreateSpace=>FaceGear_CreateSpace_Tan
+        procedure :: CalMachineT=>CalTheta1AndTAboutFydAndHHObj_TAN
+        procedure :: GetFydByRMachine=>GetFydByFaceRMachineObj_TAN
+        final :: FaceGear_Destructor_Tan
+    end type
+
+    contains
+    !第一部分，基本参数定义与计算
+    !定义面齿轮曲面参数
+    subroutine TheoryFaceGearSurf_DefinePara_Tan(this,InSideNotation,Inalphan,InMmn,InZ2,Inbeta,InBB)
+    implicit none
+    class(FaceGear_Tan)::this
+    integer::InSideNotation
+    real::Inalphan,InMmn,InZ2,Inbeta,InBB
+    this%SideNotation=InSideNotation
+    this%alphan=Inalphan
+    this%mmn=InMmn
+    this%Z2=InZ2
+    this%beta=Inbeta
+    this%BB=InBB
+    return
+    end subroutine TheoryFaceGearSurf_DefinePara_Tan
+
+    !计算面齿轮曲面参数
+    subroutine TheoryFaceGearSurf_CalcPara_Tan(this,InZ1,InStandardInvInitialAngle)
+    implicit none
+    class(FaceGear_Tan)::this
+    real::InZ1,InStandardInvInitialAngle,InI21
+    
+    ! 计算面齿轮相关参数
+    this%delta=ATAN(this%Z2/InZ1)
+    this%FaceGearRMean=this%Z2*this%mmn/2
+    this%i21=InZ1/this%Z2
+    this%FaceGearRMin=this%FaceGearRMean-this%BB/2
+    this%FaceGearRMax=this%FaceGearRMean+this%BB/2
+    this%InitialAngle=InStandardInvInitialAngle    
+    return
+    end subroutine TheoryFaceGearSurf_CalcPara_Tan
+
+    !删除理论面齿轮曲面空间 (now as class method)
+    subroutine FaceGear_DeleteSpace_Tan(this)  
+    implicit none
+    class(FaceGear_Tan)::this
+    call DeleteCubicSurfSpace(this%Surf)   
+    if (this%CreatMethod .EQ. 1) then
+        if (associated(this%Theta1Table)) then
+            deallocate (this%Theta1Table)
+            this%Theta1Table => null()
+        end if
+        if (associated(this%TTable)) then
+            deallocate (this%TTable)
+            this%TTable => null()
+        end if
+    end if
+    this%CreatMethod=0
+    return
+    end subroutine FaceGear_DeleteSpace_Tan
+    
+    !创建理论面齿轮曲面空间 (now as class method)
+    subroutine FaceGear_CreateSpace_Tan(this,InRCount,InHCount)  
+    implicit none
+    class(FaceGear_Tan)::this
+    integer::InRCount,InHCount
+    call this%DeleteSpace()
+    allocate(this%Theta1Table(InRCount,InHCount))
+    allocate(this%TTable(InRCount,InHCount))
+    call CreatCubicSurfSpace(3,InRCount,InHCount,this%Surf)
+    this%CreatMethod=1
+    return
+    end subroutine FaceGear_CreateSpace_Tan
+
+    !析构函数
+    subroutine FaceGear_Destructor_Tan(this)
+    implicit none
+    type(FaceGear_Tan), intent(inout) :: this
+    call this%DeleteSpace()
+    end subroutine FaceGear_Destructor_Tan
+
+    !理论面齿轮空间创建 (legacy wrapper functions for backward compatibility)
+    subroutine DeleteTheoryFaceGearSurfSpace_Tan(ObjName)  
+    implicit none
+    type(FaceGear_Tan)::ObjName
+    call ObjName%DeleteSpace()
+    return
+    end subroutine DeleteTheoryFaceGearSurfSpace_Tan
+    
+    subroutine CreateTheoryFaceGearSurfSpace_Tan(InRCount,InHCount,ObjName)  
+    implicit none
+    integer::InRCount,InHCount
+    type(FaceGear_Tan)::ObjName
+    call ObjName%CreateSpace(InRCount,InHCount)
+    return
+    end subroutine CreateTheoryFaceGearSurfSpace_Tan
+    
+    
+    !第二部分,未修形面齿轮曲面方程
+    subroutine FaceGearSurf_Tan(theta1, t, h, rb, beta, i21,OutCoor)
+    implicit none
+    real::theta1, t, h, rb, beta, i21
+    real::OutCoor(:)
+    real::costheta1,sintheta1,cost,sint,cosbeta,sinbeta,cosi21theta,sini21theta,costtheta1,sinttheta1   
+    costheta1=COS(theta1)
+    sintheta1=SIN(theta1)
+    cost=COS(t)
+    sint=SIN(t)
+    cosbeta=COS(beta)
+    sinbeta=SIN(beta)
+    cosi21theta=COS(i21*theta1)
+    sini21theta=SIN(i21*theta1)
+    costtheta1=COS(t-theta1)
+    sinttheta1=sin(t-theta1)
+    OutCoor(1)=cosi21theta*h*sinbeta + rb*sini21theta*(sinttheta1 - costtheta1*t) - cosbeta*cosi21theta*rb*(costtheta1 + sinttheta1*t)
+    OutCoor(2)=-(h*sinbeta*sini21theta) + rb*(cosi21theta*costheta1 + cosbeta*sini21theta*sintheta1)*(sint - cost*t) - rb*(-(cosbeta*costheta1*sini21theta) + cosi21theta*sintheta1)*(cost + sint*t)
+    OutCoor(3)=cosbeta*h + rb*sinbeta*(costtheta1 + sinttheta1*t)    
+    return
+    end subroutine
+    subroutine ExplicitFaceGearSurf_Tan(theta1, t, rb, beta, i21,OutCoor)
+    implicit none
+    real::theta1, t,  rb, beta, i21,OutCoor(:)
+    real::h
+    real::costheta1,sintheta1,cost,sint,cosbeta,sinbeta,cosi21theta,sini21theta,costtheta1,sinttheta1   
+    costheta1=COS(theta1)
+    sintheta1=SIN(theta1)
+    cost=COS(t)
+    sint=SIN(t)
+    cosbeta=COS(beta)
+    sinbeta=SIN(beta)
+    cosi21theta=COS(i21*theta1)
+    sini21theta=SIN(i21*theta1)
+    costtheta1=COS(t-theta1)
+    sinttheta1=sin(t-theta1)
+    h=((-1 + cosbeta*i21)*rb/sinbeta/costtheta1)/i21
+    OutCoor(1)=cosi21theta*h*sinbeta + rb*sini21theta*(sinttheta1 - costtheta1*t) - cosbeta*cosi21theta*rb*(costtheta1 + sinttheta1*t)
+    OutCoor(2)=-(h*sinbeta*sini21theta) + rb*(cosi21theta*costheta1 + cosbeta*sini21theta*sintheta1)*(sint - cost*t) - rb*(-(cosbeta*costheta1*sini21theta) + cosi21theta*sintheta1)*(cost + sint*t)
+    OutCoor(3)=cosbeta*h + rb*sinbeta*(costtheta1 + sinttheta1*t)    
+    return
+    end subroutine
+    subroutine CalTAndTheta1Aboutfyd_Tan(fyd, H, rb, beta, i21,OutT,OutTheta1)
+        use TAN_BasicMath
+        implicit none
+        real::fyd, H, rb, beta, i21,OutT,OutTheta1
+        OutT=Cot(fyd) + (Csc(beta)*Csc(fyd)*(-(H*i21) + rb*(-1 + i21*Cos(beta))*Cot(beta)*Sec(fyd)))/(i21*rb)
+        OutTheta1=OutT+fyd
+        return
+    end subroutine
+    
+    real function FaceGearREquByFyd(fyd, HH, rb, beta, i21) result(ans)
+        implicit none
+        real::fyd, HH, rb, beta, i21
+        real::theta1, t
+        real::tmpX,tmpY,h
+        real::costheta1,sintheta1,cost,sint,cosbeta,sinbeta,cosi21theta,sini21theta,costtheta1,sinttheta1  
+        call CalTAndTheta1Aboutfyd_Tan(fyd, HH, rb, beta, i21,t,theta1)
+        costheta1=COS(theta1)
+        sintheta1=SIN(theta1)
+        cost=COS(t)
+        sint=SIN(t)
+        cosbeta=COS(beta)
+        sinbeta=SIN(beta)
+        cosi21theta=COS(i21*theta1)
+        sini21theta=SIN(i21*theta1)
+        costtheta1=COS(t-theta1)
+        sinttheta1=sin(t-theta1)
+        h=((-1 + cosbeta*i21)*rb/sinbeta/costtheta1)/i21
+        tmpX=cosi21theta*h*sinbeta + rb*sini21theta*(sinttheta1 - costtheta1*t) - cosbeta*cosi21theta*rb*(costtheta1 + sinttheta1*t)
+        tmpY=-(h*sinbeta*sini21theta) + rb*(cosi21theta*costheta1 + cosbeta*sini21theta*sintheta1)*(sint - cost*t) - rb*(-(cosbeta*costheta1*sini21theta) + cosi21theta*sintheta1)*(cost + sint*t)
+        ans=SQRT(tmpX**2+tmpY**2)
+        return
+    end function
+    
+    !面齿轮啮合
+    !通过优化算法求解fyd
+    real function AuxiliaryGetFydByFaceR_Tan(InVar,InFuncObjPrtList) result (ans)
+        implicit none
+        real::InVar(:)
+        type(c_ptr),optional::InFuncObjPrtList(:)  
+        REAL,pointer::tmpRadius,tmpHH,tmprb,tmpbeta,tmpi21
+        call c_f_pointer(InFuncObjPrtList(1), tmpRadius)  
+        call c_f_pointer(InFuncObjPrtList(2), tmpHH)
+        call c_f_pointer(InFuncObjPrtList(3), tmprb)
+        call c_f_pointer(InFuncObjPrtList(4), tmpbeta)
+        call c_f_pointer(InFuncObjPrtList(5), tmpi21)
+        ans=FaceGearREquByFyd(InVar(1), tmpHH, tmprb, tmpbeta, tmpi21)- tmpRadius
+        ans=ans*ans
+        return
+    end function AuxiliaryGetFydByFaceR_Tan
+    
+    real function GetFydByRH_Tan(InRR,InHH, rb, beta, i21,InSideNotation) result(ans)
+        use TAN_NumericOptimization
+        implicit none
+        real,target::InRR,InHH, rb, beta, i21
+        real,pointer:: pVar(:)
+        type(c_ptr),pointer::pTempFuncObjPrtList(:)
+        integer::InSideNotation
+        allocate(pVar(1))
+        allocate(pTempFuncObjPrtList(5))
+        !设置
+        pTempFuncObjPrtList(1)=c_loc(InRR)
+        pTempFuncObjPrtList(2)=c_loc(InHH)
+        pTempFuncObjPrtList(3)=c_loc(rb)
+        pTempFuncObjPrtList(4)=c_loc(beta)
+        pTempFuncObjPrtList(5)=c_loc(i21)
+        pVar(1)=-InSideNotation
+        !call FindScalarEquRootByIteration_Tan(AuxiliaryGetFydByFaceR_Tan,pVar,pTempFuncObjPrtList)
+        ans=FindMinValueWithoutConstrain_Tan(AuxiliaryGetFydByFaceR_Tan,pVar,pTempFuncObjPrtList)
+        ans=pVar(1)    
+        deallocate(pVar)
+        deallocate(pTempFuncObjPrtList)
+        return
+    end function
+    subroutine GenTheroyFaceSurfByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InInvObj,IOFaceObj)
+        use TAN_BasicFunction
+        use TAN_NumericAlgebra
+        use TAN_InvGear
+        implicit none
+        real::InRmin,InRMax,InHMin,InHMax
+        integer::InRCount,InHCount
+        type(InvGear_Tan)::InInvObj
+        type(FaceGear_Tan)::IOFaceObj
+        !type(TheoryFaceGearSurf_Tan)::OutObj
+        real,pointer::pTmpRList(:),pTmpHList(:),pTmpPoint(:,:,:)!,pTmpFydTable(:,:)
+        real::TmpFyd
+        real::tmpI21
+        integer::i,j
+        !call CreateTheorySurfSpace_Tan(InRCount,InHCount,InFaceObj)    
+        !分配内存空间
+        !allocate(pTmpFydTable(InRCount,InHCount))
+        allocate(pTmpPoint(3,InRCount,InHCount))
+        call BuildArithmeticListAndCreatSpace_Tan(InRmin,InRMax,InRCount,pTmpRList)
+        call BuildArithmeticListAndCreatSpace_Tan(InHMin,InHMax,InHCount,pTmpHList)
+        call IOFaceObj%CreateSpace(InRCount,InHCount)
+        tmpI21=InInvObj%Z1/IOFaceObj%Z2
+        do i=1,InRCount
+            do j=1,InHCount
+                TmpFyd=GetFydByRH_Tan(pTmpRList(i),pTmpHList(j), InInvObj%rb, IOFaceObj%beta, InInvObj%Z1/IOFaceObj%Z2,IOFaceObj%SideNotation)
+                call CalTAndTheta1Aboutfyd_Tan(TmpFyd, pTmpHList(j), InInvObj%rb, IOFaceObj%beta, tmpI21, IOFaceObj%TTable(i,j),IOFaceObj%Theta1Table(i,j))
+                call ExplicitFaceGearSurf_Tan(IOFaceObj%Theta1Table(i,j), IOFaceObj%TTable(i,j), InInvObj%rb, IOFaceObj%beta, tmpI21, pTmpPoint(:,i,j))
+                call RotVectorByAxisAtXY_Tan(IOFaceObj%InitialAngle,pTmpPoint(1:2,i,j),pTmpPoint(1:2,i,j))
+            end do
+        end do    
+        call BuildCubicSurfObject_Tan(pTmpRList,pTmpHList,pTmpPoint,IOFaceObj%Surf)
+        deallocate(pTmpPoint)
+        deallocate(pTmpRList)
+        deallocate(pTmpHList)
+        !deallocate(pTmpFydTable)
+        return
+    end subroutine
+    
+
+    !第三部分,相对坐标系有偏移面齿轮曲面方程,对应Ftheta1AboutfydCorrect2和FtAboutfydCorrect2
+    subroutine CalTheta1AndTAboutFydAndHH_TAN( fyd, HH, i21, rb, FaceGearRMean, beta, ThetaCX,  CUX, CUY, CUZ, betaCorrect,t,theta1,OutOptH )
+    implicit none
+    real, intent(in) :: CUZ, FaceGearRMean, CUX, rb, fyd, beta, betaCorrect, ThetaCX, i21, CUY, HH
+    real, intent(out) :: t, theta1
+    real, optional, intent(out) :: OutOptH
+    REAL :: AA, BB
+    REAL :: cos_beta_correct, sin_beta_correct, cos_fyd, sin_fyd, cos_ThetaCX, sin_ThetaCX
+    REAL :: term1, term2, numerator_AA, numerator_tmph, denominator_common
+    REAL :: cos_i21_theta1, sin_i21_theta1, expr1, expr2, expr3
+    ! 预计算常用三角函数值
+    cos_beta_correct = COS(beta + betaCorrect)
+    sin_beta_correct = SIN(beta + betaCorrect)
+    cos_fyd = COS(fyd)
+    sin_fyd = SIN(fyd)
+    cos_ThetaCX = COS(ThetaCX)
+    sin_ThetaCX = SIN(ThetaCX)
+    ! 计算公共分母表达式
+    denominator_common = i21 * (cos_fyd * sin_beta_correct - cos_beta_correct * sin_fyd * sin_ThetaCX)
+    ! 计算AA的分子部分
+    numerator_AA = rb + i21 * cos_beta_correct * ((-rb + CUX * cos_fyd) * cos_ThetaCX + CUY * sin_fyd) + i21 * cos_fyd * sin_beta_correct * ((CUZ + FaceGearRMean) * cos_ThetaCX - CUY * sin_ThetaCX)
+    ! 计算AA
+    AA = CUZ * cos_beta_correct + FaceGearRMean * cos_beta_correct - CUX * sin_beta_correct + rb * cos_fyd * sin_beta_correct - rb * cos_beta_correct * sin_fyd * sin_ThetaCX - (cos_beta_correct * cos_ThetaCX * numerator_AA) / denominator_common
+    ! 计算BB
+    BB = -rb * sin_beta_correct * sin_fyd - rb * cos_beta_correct * cos_fyd * sin_ThetaCX
+    ! 计算t
+    t = (HH - AA) / BB
+    ! 计算theta1
+    theta1 = fyd + t
+    ! 计算tmph
+    if(PRESENT(OutOptH)) then
+        OutOptH=-(numerator_AA) / denominator_common
+    end if    
+    end subroutine
+    subroutine CalTheta1AndTAboutFydAndHHObj_TAN(this, fyd, HH,InInvGear,InMachineDev,OutT,OutTheta1,OutOptH )
+    implicit none
+    class(FaceGear_TAN)::this
+    REAL,intent(in) ::fyd, HH
+    type(InvGear_TAN),intent(in) ::InInvGear
+    type(FaceMachineDev_TAN),intent(in) ::InMachineDev
+    real,intent(out) ::OutT,OutTheta1
+    real, optional, intent(out) :: OutOptH
+    if(PRESENT(OutOptH)) then
+        call CalTheta1AndTAboutFydAndHH_TAN( fyd, HH, this%i21, InInvGear%rb, this%FaceGearRMean, this%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect,OutT,OutTheta1,OutOptH )
+    else
+        call CalTheta1AndTAboutFydAndHH_TAN( fyd, HH, this%i21, InInvGear%rb, this%FaceGearRMean, this%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect,OutT,OutTheta1 )
+    end if    
+    
+    !i21, rb, FaceGearRMean, beta, ThetaCX,  CUX, CUY, CUZ, betaCorrect,t,theta1
+    return
+    end subroutine
+    !基于fyd的半径方程
+    !function FFaceGearRByFydHHMachine_TAN(fyd, HH, i21, rb, FaceGearRMean, beta, ThetaCX,  CUX, CUY, CUZ, betaCorrect) result(RR)
+    !implicit none
+    !real, intent(in) :: CUZ, FaceGearRMean, CUX, rb, fyd, beta, betaCorrect, ThetaCX, i21, CUY, HH
+    !real :: RR
+    !real :: beta_sum, cos_bs, sin_bs, cos_fyd, sin_fyd, cos_tcx, sin_tcx
+    !real :: AA, BB, t, theta1, tmph
+    !real :: term1, term2, term3, term4, numerator, denominator
+    !real :: cos_i21_theta1, sin_i21_theta1, t_cos_fyd, t_sin_fyd
+    !real :: termX, termY, inner1, inner2, inner3, inner4
+    !! 1. 计算公共三角函数
+    !beta_sum = beta + betaCorrect
+    !cos_bs = cos(beta_sum)
+    !sin_bs = sin(beta_sum)
+    !cos_fyd = cos(fyd)
+    !sin_fyd = sin(fyd)
+    !cos_tcx = cos(ThetaCX)
+    !sin_tcx = sin(ThetaCX)
+    !! 2. 计算 AA
+    !term1 = CUZ*cos_bs + FaceGearRMean*cos_bs - CUX*sin_bs
+    !term2 = rb*cos_fyd*sin_bs
+    !term3 = rb*cos_bs*sin_fyd*sin_tcx
+    !term4 = (CUZ + FaceGearRMean)*cos_tcx - CUY*sin_tcx
+    !numerator = rb + i21*cos_bs*((-rb + CUX*cos_fyd)*cos_tcx + CUY*sin_fyd) + i21*cos_fyd*sin_bs*term4
+    !denominator = i21*(cos_fyd*sin_bs - cos_bs*sin_fyd*sin_tcx)
+    !AA = term1 + term2 - term3 - (cos_bs*cos_tcx*numerator)/denominator
+    !! 3. 计算 BB
+    !BB = -rb*sin_bs*sin_fyd - rb*cos_bs*cos_fyd*sin_tcx
+    !! 4. 计算 t
+    !t = (-AA + HH)/BB
+    !! 5. 计算 theta1
+    !theta1 = fyd + t
+    !! 6. 计算 tmph (h 的实际值)
+    !tmph = -numerator/(i21*denominator)
+    !! 7. 计算 RR
+    !t_cos_fyd = t*cos_fyd
+    !t_sin_fyd = t*sin_fyd
+    !cos_i21_theta1 = cos(i21*theta1)
+    !sin_i21_theta1 = sin(i21*theta1)
+    !! 第一部分的内部项
+    !inner1 = CUX - rb*cos_fyd + rb*t_sin_fyd
+    !inner2 = CUY - rb*cos_tcx*(t_cos_fyd + sin_fyd) - tmph*sin_tcx
+    !inner3 = CUZ + FaceGearRMean + tmph*cos_tcx - rb*(t_cos_fyd + sin_fyd)*sin_tcx
+    !termX = cos_bs*cos_i21_theta1*inner1 + sin_i21_theta1*inner2 + cos_i21_theta1*sin_bs*inner3
+    !! 第二部分的内部项
+    !inner4 = cos_bs*inner1 + sin_bs*inner3
+    !termY = cos_i21_theta1*inner2 - sin_i21_theta1*inner4
+    !! 计算 RR
+    !RR = sqrt(termX**2 + termY**2)
+    !end function FFaceGearRByFydHHMachine_TAN
+    function FFaceGearRByFydHHMachine_TAN(fyd, HH, i21, rb, FaceGearRMean, beta, ThetaCX,  CUX, CUY, CUZ, betaCorrect) result(RR)
+        implicit none
+        REAL, INTENT(IN) :: HH, CUZ, beta, betaCorrect, FaceGearRMean, CUX, rb, fyd, ThetaCX, i21, CUY
+        REAL:: RR
+        REAL :: AA, BB, t, theta1, tmph
+        REAL :: cos_beta_correct, sin_beta_correct, cos_fyd, sin_fyd, cos_ThetaCX, sin_ThetaCX
+        REAL :: term1, term2, numerator_AA, numerator_tmph, denominator_common
+        REAL :: cos_i21_theta1, sin_i21_theta1, expr1, expr2, expr3
+        ! 预计算常用三角函数值
+        cos_beta_correct = COS(beta + betaCorrect)
+        sin_beta_correct = SIN(beta + betaCorrect)
+        cos_fyd = COS(fyd)
+        sin_fyd = SIN(fyd)
+        cos_ThetaCX = COS(ThetaCX)
+        sin_ThetaCX = SIN(ThetaCX)
+        ! 计算公共分母表达式
+        denominator_common = i21 * (cos_fyd * sin_beta_correct - cos_beta_correct * sin_fyd * sin_ThetaCX)
+        ! 计算AA的分子部分
+        numerator_AA = rb + i21 * cos_beta_correct * ((-rb + CUX * cos_fyd) * cos_ThetaCX + CUY * sin_fyd) + i21 * cos_fyd * sin_beta_correct * ((CUZ + FaceGearRMean) * cos_ThetaCX - CUY * sin_ThetaCX)
+        ! 计算AA
+        AA = CUZ * cos_beta_correct + FaceGearRMean * cos_beta_correct - CUX * sin_beta_correct + rb * cos_fyd * sin_beta_correct - rb * cos_beta_correct * sin_fyd * sin_ThetaCX - (cos_beta_correct * cos_ThetaCX * numerator_AA) / denominator_common
+        ! 计算BB
+        BB = -rb * sin_beta_correct * sin_fyd - rb * cos_beta_correct * cos_fyd * sin_ThetaCX
+        ! 计算t
+        t = (HH - AA) / BB
+        ! 计算theta1
+        theta1 = fyd + t
+        ! 计算tmph
+        numerator_tmph = -(numerator_AA) / denominator_common
+        tmph = numerator_tmph
+        ! 预计算三角函数值
+        cos_i21_theta1 = COS(i21 * theta1)
+        sin_i21_theta1 = SIN(i21 * theta1)
+        ! 计算公共表达式
+        expr1 = CUX - rb * cos_fyd + rb * t * sin_fyd
+        expr2 = CUY - rb * cos_ThetaCX * (t * cos_fyd + sin_fyd) - tmph * sin_ThetaCX
+        expr3 = CUZ + FaceGearRMean + tmph * cos_ThetaCX - rb * (t * cos_fyd + sin_fyd) * sin_ThetaCX
+        ! 计算term1和term2
+        term1 = cos_beta_correct * cos_i21_theta1 * expr1 + sin_i21_theta1 * expr2 + cos_i21_theta1 * sin_beta_correct * expr3
+        term2 = cos_i21_theta1 * expr2 - sin_i21_theta1 * (cos_beta_correct * expr1 + sin_beta_correct * expr3)
+        ! 计算最终结果RR
+        RR = SQRT(term1**2 + term2**2)
+    end function FFaceGearRByFydHHMachine_TAN
+    !求解fyd
+    !通过优化算法求解fyd
+    real function AuxiliaryGetFydByFaceRMachine_Tan(InVar,InFuncObjPrtList) result (ans)
+        implicit none
+        real::InVar(:)
+        type(c_ptr),optional::InFuncObjPrtList(:)  
+        REAL,pointer::tmpRadius,tmpHH
+        type(FaceGear_TAN),pointer::InFaceGear
+        type(InvGear_TAN),pointer ::InInvGear
+        type(FaceMachineDev_TAN),pointer ::InMachineDev
+        !REAL,pointer::tmpRadius,tmpHH,tmprb,tmpbeta,tmpi21
+        call c_f_pointer(InFuncObjPrtList(1), tmpRadius)  
+        call c_f_pointer(InFuncObjPrtList(2), tmpHH)
+        call c_f_pointer(InFuncObjPrtList(3), InFaceGear)
+        call c_f_pointer(InFuncObjPrtList(4), InInvGear)
+        call c_f_pointer(InFuncObjPrtList(5), InMachineDev)
+        ans=FFaceGearRByFydHHMachine_TAN(InVar(1), tmpHH, InFaceGear%i21, InInvGear%rb, InFaceGear%FaceGearRMean, InFaceGear%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect)- tmpRadius
+        ans=ans
+        return
+    end function AuxiliaryGetFydByFaceRMachine_Tan    
+    real function GetFydByFaceRMachine_TAN(InRR,InHH,InInvGear,InFaceGearObj,InMachineDev) result(ans)
+        use TAN_NumericOptimization
+        use TAN_NumericSolveEqu
+        implicit none
+        real,target::InRR,InHH        
+        type(InvGear_TAN),target ::InInvGear
+        type(FaceGear_TAN),target::InFaceGearObj
+        type(FaceMachineDev_TAN),target ::InMachineDev
+        real,pointer:: pVar(:)
+        type(c_ptr),pointer::pTempFuncObjPrtList(:)
+        allocate(pVar(1))
+        allocate(pTempFuncObjPrtList(5))
+        !设置
+        pTempFuncObjPrtList(1)=c_loc(InRR)
+        pTempFuncObjPrtList(2)=c_loc(InHH)
+        pTempFuncObjPrtList(3)=c_loc(InFaceGearObj)
+        pTempFuncObjPrtList(4)=c_loc(InInvGear)
+        pTempFuncObjPrtList(5)=c_loc(InMachineDev)
+        pVar(1)=-InFaceGearObj%SideNotation
+        call FindScalarEquRootByIteration_Tan(AuxiliaryGetFydByFaceRMachine_Tan,pVar,pTempFuncObjPrtList)
+        !ans=FindMinValueWithoutConstrain_Tan(AuxiliaryGetFydByFaceRMachine_Tan,pVar,pTempFuncObjPrtList)
+        ans=pVar(1)    
+        deallocate(pVar)
+        deallocate(pTempFuncObjPrtList)
+        return
+    end function GetFydByFaceRMachine_TAN
+    real function GetFydByFaceRMachineObj_TAN(this,InRR,InHH,InInvGear,InMachineDev) result(ans)
+        implicit none
+        class(FaceGear_TAN),intent(in)::this
+        real,intent(in)::InRR,InHH
+        type(InvGear_TAN),intent(in) ::InInvGear        
+        type(FaceMachineDev_TAN),intent(in) ::InMachineDev
+        ans=GetFydByFaceRMachine_TAN(InRR,InHH,InInvGear,this,InMachineDev)
+        return
+    end function GetFydByFaceRMachineObj_TAN
+    !根据RH坐标值求面齿轮3维坐标值
+    !标准渐开线机床坐标系偏差下的面齿轮曲面坐标值
+    subroutine FaceGearSurfCorrect2(beta, betaCorrect, i21, theta1, CUX, rb, t, CUY, ThetaCX, h, CUZ, FaceGearRMean, OutVector)
+        real, intent(in) :: beta, betaCorrect, i21, theta1, CUX, rb, t, CUY, ThetaCX, h, CUZ, FaceGearRMean
+        real, intent(out) :: OutVector(4)        
+        ! 角度变量
+        real :: A, angle_beta, angle_i21        
+        ! 三角函数值
+        real :: cosA, sinA, cosThetaCX, sinThetaCX
+        real :: cos_beta, sin_beta, cos_i21, sin_i21        
+        ! 中间表达式
+        real :: expr1, expr2, expr3
+        real :: term1, term2, term3        
+        ! 1. 计算角度变量
+        A = t - theta1
+        angle_beta = beta + betaCorrect
+        angle_i21 = i21 * theta1        
+        ! 2. 计算所有三角函数值（避免重复计算）
+        cosA = cos(A)
+        sinA = sin(A)
+        cosThetaCX = cos(ThetaCX)
+        sinThetaCX = sin(ThetaCX)
+        cos_beta = cos(angle_beta)
+        sin_beta = sin(angle_beta)
+        cos_i21 = cos(angle_i21)
+        sin_i21 = sin(angle_i21)        
+        ! 3. 计算公共表达式
+        expr1 = cosA + t * sinA
+        expr2 = -t * cosA + sinA
+        expr3 = CUZ + FaceGearRMean + h * cosThetaCX        
+        ! 4. 计算主要项
+        term1 = CUX - rb * expr1
+        term2 = CUY + rb * cosThetaCX * expr2 - h * sinThetaCX
+        term3 = expr3 + rb * expr2 * sinThetaCX
+        ! 5. 计算四个分量
+        OutVector(1) = cos_beta * cos_i21 * term1+ sin_i21 * term2 + cos_i21 * sin_beta * term3        
+        OutVector(2) = cos_i21 * term2  - sin_i21 * (cos_beta * term1 + sin_beta * term3)        
+        OutVector(3) = sin_beta * (-CUX + rb * expr1)  + cos_beta * term3
+
+    end subroutine compute_components_optimized
+
+  
+end module TAN_FaceGear
