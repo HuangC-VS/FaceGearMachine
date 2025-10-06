@@ -18,8 +18,10 @@ module TAN_FaceWorm
         real::iw2=0
         real::iwg2=0
         type(CubicSurf_Tan)::Surf
+        
         real,pointer::CoorTable(:,:,:)!前三维坐标点，4-ThetaG1
-        type(vector_array_real)::InvProfile
+        !type(vector_array_real)::InvProfile
+        type(Spline_Tan)::WormInvCurve
         integer::CreatMethod=0
         !type(FaceCutPara_Tan)::CutPara
         type(FaceCutPara_Tan)::CutPara
@@ -91,7 +93,7 @@ contains
             this%CoorTable => null()
         end if
     end if
-    call this%InvProfile%destroy()
+    !call this%InvProfile%destroy()
     this%CreatMethod=0
     return
     end subroutine FaceWorm_DeleteSpace_Tan
@@ -104,7 +106,7 @@ contains
     call this%DeleteSpace()
     call CreatCubicSurfSpace(3,InThetaG2Count,InHCount,this%Surf)
     allocate (this%CoorTable(4,InThetaG2Count,InHCount))
-    call this%InvProfile%init(4,100)
+    !call this%InvProfile%init(4,100)
     this%CreatMethod=1
     return
     end subroutine FaceWorm_CreateSpace_Tan
@@ -113,6 +115,8 @@ contains
     subroutine FaceWorm_Destructor_Tan(this)
     implicit none
     type(FaceWorm_Tan), intent(inout) :: this
+    call this%CutPara%destroy()
+    call this%WormInvCurve%DeleteSpace()
     call this%DeleteSpace()
     end subroutine FaceWorm_Destructor_Tan
 
@@ -420,7 +424,7 @@ contains
     end subroutine M1SwForMachinePlusCoor
     
     !!得到外包轮廓点有向距离，蜗杆转动一周
-    subroutine GetWormMachineOuterProfileDist_Tan(InInvObj,InWormObj,InThetaGWCount,OutPointVector)
+    subroutine GetWormMachineOuterProfileDist_Tan(InInvObj,InWormObj,InThetaGWCount,OutPointVector,OutWormInv)
     use convex_hull_graham
     use iqr_outlier_module
     use TAN_CubicSpline
@@ -429,6 +433,7 @@ contains
     type(FaceWorm_Tan),intent(InOut)::InWormObj
     integer::InThetaGWCount!蜗杆转角离散数
     type(vector_array_real)::OutPointVector
+    type(Spline_Tan)::OutWormInv
     real,allocatable::pTmpRotVector(:)
     logical,allocatable::pTmpProfileMask(:)
     type(vector_array_real)::ptmpVectorList,pTmpProfileList
@@ -447,7 +452,7 @@ contains
     tmpXMin=-InInvObj%ra1-1d0
     tmpXMax=-InInvObj%rf1+1d0
     call ptmpVectorList%init(SIZE(InWormObj%CoorTable,1),2000)
-    call pTmpProfileList%init(SIZE(InWormObj%CoorTable,1),100)
+    call pTmpProfileList%init(SIZE(InWormObj%CoorTable,1)+2,100)!最后两维为理论齿廓点
     do i=1,InThetaGWCount
         do j=1,SIZE(InWormObj%CoorTable,2)
             do k=1,SIZE(InWormObj%CoorTable,3)
@@ -491,23 +496,28 @@ contains
             InInvObj%Curve,&
             tmpInvVar,&
             InOptNormalPlus=InInvObj%NormalPlus)
+        !计算标准对应轮廓点
+        call InInvObj%Curve%CalPoint(tmpInvVar,pTmpProfileList%data(5:6,i))
         !write(6,*) [pTmpProfileList%data(4,i),pTmpProfileList%data(3,i)]
     end do
     call pTmpProfileList%shrink_to_fit()
     !剔除异常点
     call iqr_outlier_mask(pTmpProfileList%data, baseline_index=3, k=1.5d0, mask=pTmpProfileMask)
     !call OutPointVector%clear()
-    call OutPointVector%init(4,60)
+    call OutPointVector%init(size(pTmpProfileList%data,1),60)
     do i=1,pTmpProfileList%size
         if(pTmpProfileMask(i)) then
             call OutPointVector%push_back(pTmpProfileList%data(:,i))
         else
             write(6,*) '剔除异常点:',pTmpProfileList%data(:,i)
-        end if
-        
+        end if        
     end do
     !pTmpProfileAfterMask(:,:)
     call OutPointVector%shrink_to_fit()
+    !构建修整ThetaG1与标准渐开线坐标的插值函数
+    !write(6,*) OutPointVector%data(5:6,57)
+    call BuildCubicSplineObject_Tan(OutPointVector%data(4,:),OutPointVector%data(5:6,:),OutWormInv)
+    !write(6,*) OutWormInv%Cscoef(:,2*OutWormInv%PointNum-1)
     !call convex_hull(ptmpVectorList%data,pTmpHullIndex,tmpHullCount)
     deallocate(pTempXYRangeTable)
     deallocate(pTmpRotVector)
@@ -567,10 +577,83 @@ contains
     type(FaceWorm_Tan)::InWormObj
     type(FaceCutPara_Tan)::OutCutPara
     type(vector_array_real)::TmpPointDistVector
-    call GetWormMachineOuterProfileDist_Tan(InInvObj,InWormObj,21,TmpPointDistVector)
+    call GetWormMachineOuterProfileDist_Tan(InInvObj,InWormObj,21,TmpPointDistVector,InWormObj%WormInvCurve)
     call FitWormModifyPara_Tan(InInvObj%alphan,TmpPointDistVector%data(3:4,:),InWormObj%CutPara,OutCutPara)
     return
     end subroutine GetWormProfileCutPara_Tan
-    
+    !根据误差曲面和机床反调量，得到反求的蜗杆加工参数
+    subroutine GetWormProfileCutParaByFaceToothCorrect_TAN(InDevSurfObj, InMachineDevObj, InFaceGearObj,InFaceWormObj,OutCutPara)
+    !use convex_hull_graham
+    !use iqr_outlier_module
+    use vector_array_module
+    use TAN_BasicFunction
+    use TAN_NumericAlgebra
+    use TAN_FaceGear
+    !use TAN_NumbericOptimization
+    implicit none
+    type(CubicSurf_TAN),target::InDevSurfObj
+    type(FaceMachineDev_TAN),target:: InMachineDevObj
+    type(FaceGear_Tan),target:: InFaceGearObj
+    type(FaceWorm_TAN):: InFaceWormObj
+    type(FaceCutPara_TAN)::OutCutPara
+    type(vector_array_real)::pTmpProfileList
+    integer::i
+    real,allocatable::pTmpTheta1RRHH(:,:)!6维度，后3维为坐标值    
+    real,allocatable::pTmpPitchVec(:,:)!3维度，后3维为坐标值
+    real,allocatable::pTempXYRangeTable(:,:)
+    real::TmpRotAngle,TmpXMin,TmpXMax
+    real::TmpVar
+    allocate(pTmpTheta1RRHH(6,15))
+    allocate(pTmpPitchVec(3,2))
+    call BuildArithmeticList_Tan(InDevSurfObj%vOriginParaList(1),InDevSurfObj%vOriginParaList(InDevSurfObj%vPointNum),pTmpTheta1RRHH(3,:))
+    !找节点重合的转角
+    pTmpPitchVec(3,1)=InFaceGearObj%HMean
+    pTmpPitchVec(2,1)=InFaceGearObj%RMean
+    call CalFaceGearTheta1TByRHMachine_Tan(pTmpPitchVec(2,1),pTmpPitchVec(3,1),InFaceGearObj%InvGearPtr,InFaceGearObj,InMachineDevObj,OutOptTheta1= pTmpPitchVec(1,1))
+    call CalTheta1AndRRHHByFaceToothCorrect_TAN(pTmpPitchVec(1:3,1),InFaceGearObj%InvGearPtr%rm1,0.0,InDevSurfObj, InMachineDevObj, InFaceGearObj,pTmpPitchVec(1:3,1))
+    call CalInvSurfByFaceToothCorrect1Point_Tan(pTmpPitchVec(1,1),pTmpPitchVec(2,1),pTmpPitchVec(3,1),InDevSurfObj, InMachineDevObj, InFaceGearObj, pTmpPitchVec(1:3,2))
+    TmpRotAngle=FGetRotAngToYOrigin(pTmpPitchVec(1,2),pTmpPitchVec(2,2))
+    !过滤序列
+    call pTmpProfileList%init(4,size(pTmpTheta1RRHH,2))!只考虑XY坐标，后两维为距离和对应的蜗杆转角thetaG1
+    !根据齿顶齿根进一步确定范围
+    allocate(pTempXYRangeTable(2,2))
+    pTempXYRangeTable(1:2,1)=InFaceWormObj%WormInvCurve%Cscoef(1:2,1)
+    pTempXYRangeTable(1:2,2)=InFaceWormObj%WormInvCurve%Cscoef(1:2,(2*InFaceWormObj%WormInvCurve%PointNum-1))
+    !call InFaceGearObj%InvGearPtr%GetPoint(InFaceGearObj%Inv,pTempXYRangeTable(:,1))
+    !call InFaceGearObj%InvGearPtr%GetPoint(InFaceGearObj%InvGearPtr%tInDa1,pTempXYRangeTable(:,2))
+    TmpXMin=minval(pTempXYRangeTable(1,:))
+    TmpXMax=maxval(pTempXYRangeTable(1,:))    
+    !生成Theta1RR值，得到渐开线轮廓点
+    !初始值
+    pTmpTheta1RRHH(2,:)=InFaceGearObj%RMean    
+    do i=1,size(pTmpTheta1RRHH,2)
+        call CalFaceGearTheta1TByRHMachine_Tan(pTmpTheta1RRHH(2,i),pTmpTheta1RRHH(3,i),InFaceGearObj%InvGearPtr,InFaceGearObj,InMachineDevObj,OutOptTheta1= pTmpTheta1RRHH(1,i))
+        call CalTheta1AndRRByFaceToothCorrect_TAN(pTmpTheta1RRHH(1:2,i),pTmpTheta1RRHH(3,i),0.0,InDevSurfObj, InMachineDevObj, InFaceGearObj,pTmpTheta1RRHH(1:2,i))
+        call CalInvSurfByFaceToothCorrect1Point_Tan(pTmpTheta1RRHH(1,i),pTmpTheta1RRHH(2,i),pTmpTheta1RRHH(3,i),InDevSurfObj, InMachineDevObj, InFaceGearObj, pTmpTheta1RRHH(4:6,i))
+        call RotVectorByAxisAtXY_Tan(TmpRotAngle,pTmpTheta1RRHH(4:5,i),pTmpTheta1RRHH(4:5,i))
+        !通过X坐标过滤
+        call pTmpProfileList%push_backInXRange(tmpXMin,tmpXMax,pTmpTheta1RRHH(4:5,i))        
+    end do
+    !获取距离
+    call pTmpProfileList%shrink_to_fit()
+    do i=1,pTmpProfileList%size
+        pTmpProfileList%data(4,i)=0.0
+        pTmpProfileList%data(3,i)=FindPointToCubicSplineMinL2DistancePower_Tan(pTmpProfileList%data(1:2,i),&
+            InFaceWormObj%WormInvCurve,&
+            pTmpProfileList%data(4,i),&
+            InOptNormalPlus=InFaceGearObj%InvGearPtr%NormalPlus)
+    end do
+    !反求蜗杆修整参数
+    call FitWormModifyPara_Tan(InFaceGearObj%alphan,pTmpProfileList%data(3:4,:),InFaceWormObj%CutPara,OutCutPara)
+    !获取修整坐标
+    deallocate(pTmpTheta1RRHH)
+    deallocate(pTmpPitchVec)
+    deallocate(pTempXYRangeTable)
+    call pTmpProfileList%destroy()
+    !pTmpPitchVec(1)
+    !找转角
+    !call Find    
+    return
+    end subroutine GetWormProfileCutParaByFaceToothCorrect_TAN
 
 end module TAN_FaceWorm

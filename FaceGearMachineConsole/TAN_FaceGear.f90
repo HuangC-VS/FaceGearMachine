@@ -28,6 +28,7 @@ module TAN_FaceGear
         ! Parameters consistent with Inv_Tan
         real::mmn=4!模数
         real::alphan=25*Degree!压力角
+        real::HMean=0!节点对应的齿高参数
         type(InvGear_Tan),pointer::InvGearPtr => null()  ! 关联的齿轮对象
         !机床坐标偏差
         real::RotAngForMachine=0d0
@@ -38,9 +39,8 @@ module TAN_FaceGear
         !real::DevVar(3)=[0.1,0.1,0.02*Degree]!机器坐标差分值
         real::DevVar(2)=[0.1,0.1]!机器坐标差分值
         integer::MeasureSurfRCount=9, MeasureSurfHCount=5
-        real,allocatable::MeasureSurfTable(:,:,:)!测量点坐标,前3维坐标，后3维法线
-        real,allocatable::DevSurfTable(:,:,:)  !齿面偏差表
-        
+        real,allocatable::MeasurePointTable(:,:,:)!测量点坐标,总共8维，前3维坐标，后3维法线,最后2维为R和H值
+        type(CubicSurf_Tan)::DevSurf  !误差齿面        
     contains
         procedure :: DefinePara=>TheoryFaceGearSurf_DefinePara_Tan
         procedure :: CalcParaWithoutInv=>TheoryFaceGearSurf_CalcPara_Tan
@@ -93,6 +93,7 @@ module TAN_FaceGear
     type(InvGear_TAN),target::InInv 
     ! 计算面齿轮相关参数
     call this%CalcParaWithoutInv(InInv%z1,InInv%InitialAngle)    
+    this%HMean=-InInv%rm1
     THIS%InvGearPtr => InInv
     return
     end subroutine TheoryFaceGearSurf_CalcParaByInv_Tan
@@ -112,13 +113,10 @@ module TAN_FaceGear
             this%TTable => null()
         end if 
     end if
-    if (ALLOCATED(this%MeasureSurfTable)) then
-        deallocate (this%MeasureSurfTable)
-    end if
-    if (ALLOCATED(this%DevSurfTable)) then
-        deallocate (this%DevSurfTable)
-    end if
-    
+    if (ALLOCATED(this%MeasurePointTable)) then
+        deallocate (this%MeasurePointTable)
+    end if    
+    call this%DevSurf%DeleteSpace()
     !THIS%InvGearPtr => null()
     this%CreatMethod=0
     return
@@ -502,6 +500,30 @@ module TAN_FaceGear
         OutVector(2) = cos_i21 * term2  - sin_i21 * (cos_beta * term1 + sin_beta * term3)        
         OutVector(3) = sin_beta * (-CUX + rb * expr1)  + cos_beta * term3
     end subroutine CalFaceGear1PointMachine_Tan
+    !FGetFaceSurftheta1ByRH,用于提供初值
+    subroutine CalFaceGearTheta1TByRHMachine_Tan( InRR,InHH,InInvGear,InFaceGear,InMachineDev,OutOptT,OutOptTheta1,OutOptHH)
+    implicit none
+    real,intent(in)::InRR,InHH
+    type(InvGear_TAN),intent(in) ::InInvGear
+    type(FaceGear_TAN),intent(in)::InFaceGear
+    type(FaceMachineDev_TAN),intent(in) ::InMachineDev
+    real,optional,intent(out)::OutOptT,OutOptTheta1,OutOptHH
+    real::tmpFyd,tmpT,tmpTheta1,tmpHH
+    tmpFyd=GetFydByFaceRMachine_TAN(InRR,InHH,InInvGear,InFaceGear,InMachineDev)
+    call CalTheta1AndTAboutFydAndHH_TAN( tmpFyd, InHH, InFaceGear%i21, InInvGear%rb, InFaceGear%RMean, InFaceGear%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect,tmpT,tmpTheta1,tmpHH)
+    if (PRESENT(OutOptT)) then
+        OutOptT=tmpT
+    end if
+    if (PRESENT(OutOptTheta1)) then
+        OutOptTheta1=tmpTheta1
+    end if
+    if (PRESENT(OutOptHH)) then
+        OutOptHH=tmpHH
+    end if
+    return
+    end subroutine CalFaceGearTheta1TByRHMachine_Tan
+    
+    !FGetFaceSurfPointByRH
     subroutine CalFaceGear1PointByRHMachine_Tan( InRR,InHH,InInvGear,InFaceGear,InMachineDev,OutVec)
         use TAN_NumericAlgebra
         implicit none
@@ -707,9 +729,436 @@ module TAN_FaceGear
     deallocate(pTmpDevVar)
     deallocate(pTmpRHPara)    
     end subroutine GenSensitiveMatrixForOneSide_TAN
-    !生成测量齿面点
+    !!生成测量齿面点
+    subroutine GenFaceGearMeasurePointByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceGearObj,OutOptPointTable)
+        use TAN_BasicFunction
+        use TAN_NumericAlgebra
+        use TAN_InvGear
+        implicit none
+        real::InRmin,InRMax,InHMin,InHMax
+        integer::InRCount,InHCount
+        type(FaceGear_TAN),target::InFaceGearObj        
+        REAL,optional,target::OutOptPointTable(:,:,:)
+        real,pointer::tmpPointTable(:,:,:)
+        real,pointer::pTmpRList(:),pTmpHList(:)
+        integer::i,j
+        call BuildArithmeticListAndCreatSpace_Tan(InRmin,InRMax,InRCount+2,pTmpRList)
+        call BuildArithmeticListAndCreatSpace_Tan(InHMin,InHMax,InHCount+2,pTmpHList)
+        if(present(OutOptPointTable)) then
+            tmpPointTable=>OutOptPointTable            
+        else
+            if(allocated(InFaceGearObj%MeasurePointTable)) then
+                deallocate(InFaceGearObj%MeasurePointTable)
+            end if
+            allocate(InFaceGearObj%MeasurePointTable(8,InRCount,InHCount))
+            tmpPointTable=>InFaceGearObj%MeasurePointTable
+            InFaceGearObj%MeasureSurfRCount=InRCount
+            InFaceGearObj%MeasureSurfHCount=InHCount
+        end if
+        !循环得到差曲面
+        do i=1,InRCount
+            do j=1,InHCount
+                call InFaceGearObj%Surf%CalPoint(pTmpRList(i+1),pTmpHList(j+1),tmpPointTable(1:3,i,j))
+                call InFaceGearObj%Surf%CalNormal(pTmpRList(i+1),pTmpHList(j+1),tmpPointTable(4:6,i,j))
+            end do
+        end do
+        tmpPointTable(7,1:InRCount,1)=pTmpRList(2:(InRCount+1))
+        tmpPointTable(8,1,1:InHCount)=pTmpHList(2:(InHCount+1))
+        if(InFaceGearObj%SideNotation==-1) then
+            tmpPointTable(4:6,:,:)=-tmpPointTable(4:6,:,:)
+        end if
+        deallocate(pTmpRList)
+        deallocate(pTmpHList)
+        !deallocate(pTmpFydTable)
+        return        
+    end subroutine
+    !根据条形偏差量生成误差曲面
+    subroutine GenFaceGearDevSurfObjByDevVector_Tan(InBarDevList,InFaceGearObj,OutOptDevSurf)
+        implicit none        
+        type(FaceGear_TAN),target::InFaceGearObj
+        real,intent(in)::InBarDevList(:)
+        type(CubicSurf_TAN),optional,target::OutOptDevSurf
+        real,allocatable::TmpPointDevTable(:,:,:)
+        !real::TestDistTable(9,5)
+        integer::i,j,k
+        real::tmpR,tmpH,tmpL,tmpAlpha
+        !if(size(InBarDevList)/2/=size(OutPointDevTable,1)) then
+        !    print*, "Error in MapBarDevToMeasurePoint_Tan: size of InBarDevList and OutPointDevTable do not match!"
+        !    stop
+        !end if
+        
+        !if(present(OutOptPointDevTable)) then
+        !    TmpPointDevTable=>OutOptPointDevTable
+        !else
+        !    if(allocated(InFaceGearObj%DevPointTable)) then
+        !        deallocate(InFaceGearObj%DevPointTable)
+        !    end if
+        !    allocate(InFaceGearObj%DevPointTable(3,InFaceGearObj%MeasureSurfRCount,InFaceGearObj%MeasureSurfHCount))
+        !    TmpPointDevTable=>InFaceGearObj%DevPointTable
+        !end if        
+        !tmpColumnCount=size(InFaceGearObj%MeasurePointTable,3)
+        allocate(TmpPointDevTable(3,InFaceGearObj%MeasureSurfRCount,InFaceGearObj%MeasureSurfHCount))
+        do k=1,size(InBarDevList)
+            i=(k-1)/InFaceGearObj%MeasureSurfHCount+1
+            j=mod(k-1,InFaceGearObj%MeasureSurfHCount)+1
+            if(j==0) then
+                j=InFaceGearObj%MeasureSurfHCount
+            end if
+            TmpPointDevTable(1:3,i,j)=InBarDevList(k)*InFaceGearObj%MeasurePointTable(4:6,i,j)+InFaceGearObj%MeasurePointTable(1:3,i,j)
+        end do
+        if(present(OutOptDevSurf)) then
+            call BuildCubicSurfObject_Tan(InFaceGearObj%MeasurePointTable(7,:,1),InFaceGearObj%MeasurePointTable(8,1,:),TmpPointDevTable,OutOptDevSurf)
+        else
+            call BuildCubicSurfObject_Tan(InFaceGearObj%MeasurePointTable(7,:,1),InFaceGearObj%MeasurePointTable(8,1,:),TmpPointDevTable,InFaceGearObj%DevSurf)
+        end if        
+        deallocate(TmpPointDevTable)
+        return
+    end subroutine
     
-  
+    !生成相对速度矩阵，对应V12InS2FaceToothCorrect
+    subroutine GenV12InS2FaceToothCorrectMatrix_TAN(theta1, i21, beta, FaceGearRMean, ThetaCX,  CUX,CUY, CUZ, betaCorrect,  M)
+    use TAN_BasicFunction
+    implicit none
+    REAL, INTENT(IN) :: i21, beta, betaCorrect, ThetaCX, theta1, CUY, CUZ, FaceGearRMean, CUX
+    REAL:: M(3,4)
+    REAL:: cb, sb, ct, st, cbt, sbt, ci, si  ! 预计算中间变量
+    ! 计算常用中间变量（优化计算速度）
+    cb = COS(beta)
+    sb = SIN(beta)
+    ct = COS(ThetaCX)
+    st = SIN(ThetaCX)
+    cbt = COS(beta + betaCorrect)
+    sbt = SIN(beta + betaCorrect)
+    ci = COS(i21 * theta1)
+    si = SIN(i21 * theta1)
+    ! 初始化矩阵为0
+    M = 0.0D0
+    ! 第1行元素
+    M(1,1) = 0.0D0
+    M(1,2) = -i21 + cbt * ct
+    M(1,3) = ct * sbt * si + ci * st
+    M(1,4) = -cbt * ci * (CUY * ct + (CUZ + FaceGearRMean) * st) + CUX * (ct * si + ci * sbt * st)
+    ! 第2行元素（利用反对称性）
+    M(2,1) = -M(1,2)  ! = i21 - cbt * ct
+    M(2,2) = 0.0D0
+    M(2,3) = ci * ct * sbt - si * st
+    M(2,4) = CUX * ci * ct + si * (-CUX * sbt * st + cbt * (CUY * ct + (CUZ + FaceGearRMean) * st))
+    ! 第3行元素（利用反对称性）
+    M(3,1) = -M(1,3)  ! = -ct * sbt * si - ci * st
+    M(3,2) = -M(2,3)  ! = -ci * ct * sbt + si * st
+    M(3,3) = 0.0D0
+    M(3,4) = CUX * cbt * st + sbt * (CUY * ct + (CUZ + FaceGearRMean) * st)
+    ! 第4行元素（全为0）
+    ! M(4,1:4) = 0.0D0  ! 已初始化
+    return
+    end subroutine GenV12InS2FaceToothCorrectMatrix_TAN
+    !生成相对速度矩阵，对应V12InS2FaceToothCorrect
+    subroutine GenV12InS2FaceToothCorrectMatrixByObj_TAN(theta1, InFaceObj, InDevObj,  OutMatrix)
+    implicit none
+    REAL, INTENT(IN) :: theta1
+    type(FaceGear_TAN),intent(in)::InFaceObj
+    type(FaceMachineDev_TAN),intent(in)::InDevObj
+    real, intent(out) :: OutMatrix(3,4)
+    call GenV12InS2FaceToothCorrectMatrix_TAN(theta1, InFaceObj%i21, InFaceObj%beta, InFaceObj%RMean, InDevObj%ThetaCX,  InDevObj%CUX,InDevObj%CUY, InDevObj%CUZ, InDevObj%betaCorrect,  OutMatrix)
+    return
+    end subroutine GenV12InS2FaceToothCorrectMatrixByObj_TAN
+    !计算文本4，根据机床反调量进一步求渐开线齿轮偏差
+    !对应MeshEquFaceToothCorrect[theta1, RR, HH]
+    !啮合方程
+    real function MesheEquFaceToothCorrect(theta1,InRR,InHH,InDevSurfObj, InMachineDevObj, InFaceGearObj ) result(ans)  
+    use TAN_NumericAlgebra
+    implicit none
+    real::theta1,InRR,InHH
+    type(CubicSurf_TAN)::InDevSurfObj
+    type(FaceMachineDev_TAN):: InMachineDevObj
+    type(FaceGear_Tan):: InFaceGearObj
+    real,allocatable::Vec(:),NVec(:)
+    real,allocatable::V12Matrix(:,:)
+    !申请内存空间存放点向量和法向量
+    allocate(Vec(3),NVec(3))
+    allocate(V12Matrix(3,4))
+    !!计算法向量和点向量
+    call InDevSurfObj%CalPoint(InRR,InHH,Vec)
+    call InDevSurfObj%CalNormal(InRR,InHH,NVec)
+    call GenV12InS2FaceToothCorrectMatrixByObj_TAN(theta1, InFaceGearObj, InMachineDevObj,V12Matrix)
+    call CalMatrixMultiVector_Tan(V12Matrix(1:3,1:3),Vec,Vec)
+    Vec=Vec+V12Matrix(1:3,4)
+    ans=FCalDotProduct_Tan(NVec,Vec)
+    !释放内存
+    deallocate(Vec,NVec)
+    deallocate(V12Matrix)
+    return
+    end function MesheEquFaceToothCorrect
+    !计算反求渐开线Z坐标
+    real function GetInvSurfByFaceToothCorrectZ_TAN(theta1,InRR,InHH,InDevSurfObj, InMachineDevObj, InFaceGearObj) result(OutZ)
+    IMPLICIT NONE
+    type(CubicSurf_TAN), INTENT(IN) :: InDevSurfObj
+    TYPE(FaceMachineDev_TAN), INTENT(IN) :: InMachineDevObj
+    TYPE(FaceGear_Tan), INTENT(IN) :: InFaceGearObj
+    REAL,INTENT(IN) :: theta1,InRR,InHH
+    REAL,allocatable :: Vec(:)  ! 三维向量
+    ! 局部变量
+    REAL :: ThetaCX, CUY, CUZ, betaCorrect
+    REAL :: i21, beta, FaceGearRMean
+    REAL :: cbt, sbt, ci1, si1, ct, st
+    REAL :: temp1, temp2, temp3
+    allocate(Vec(3))
+    call InDevSurfObj%CalPoint(InRR,InHH,Vec)
+    ! 从派生类型中提取参数
+    ThetaCX = InMachineDevObj%ThetaCX
+    CUY = InMachineDevObj%CUY
+    CUZ = InMachineDevObj%CUZ
+    betaCorrect = InMachineDevObj%betaCorrect
+    i21 = InFaceGearObj%i21
+    beta = InFaceGearObj%beta
+    FaceGearRMean = InFaceGearObj%RMean
+    ! 预计算常用三角函数值
+    cbt = COS(beta + betaCorrect)
+    sbt = SIN(beta + betaCorrect)
+    ci1 = COS(i21 * theta1)
+    si1 = SIN(i21 * theta1)
+    ct = COS(ThetaCX)
+    st = SIN(ThetaCX)
+    ! 计算表达式各部分
+    temp1 = CUZ + FaceGearRMean - cbt * Vec(3) + sbt * (-ci1 * Vec(1) + Vec(2) * si1)
+    temp2 = CUY - ci1 * Vec(2) - Vec(1) * si1
+    ! 最终结果计算
+    OutZ = -ct * temp1 + temp2 * st
+    deallocate(Vec)
+    return
+    end function GetInvSurfByFaceToothCorrectZ_TAN
+    !基于theta1,InRR,InHH的反求渐开线齿面方程
+    subroutine CalInvSurfByFaceToothCorrect1Point_Tan(theta1,InRR,InHH,InDevSurfObj, InMachineDevObj, InFaceGearObj, ResultVec)    
+    implicit none
+    real,INTENT(IN) :: theta1,InRR,InHH
+    type(CubicSurf_TAN) :: InDevSurfObj
+    TYPE(FaceMachineDev_TAN):: InMachineDevObj
+    TYPE(FaceGear_Tan) :: InFaceGearObj
+    REAL:: ResultVec(3)
+    real,allocatable::Vec(:)    
+    REAL:: t1,ct1,st1,cth,sth,cb,ci1,si1
+    allocate(Vec(3))
+    call InDevSurfObj%CalPoint(InRR,InHH,Vec)
+    t1 = InFaceGearObj%i21*theta1
+    ct1 = COS(theta1)
+    st1 = SIN(theta1)
+    cth = COS(InMachineDevObj%ThetaCX)
+    sth = SIN(InMachineDevObj%ThetaCX)
+    cb = COS(InFaceGearObj%beta+InMachineDevObj%betaCorrect)
+    ci1 = COS(t1)
+    si1 = SIN(t1)
+    ResultVec(1) = -ct1*(InMachineDevObj%CUX+Vec(3)*SIN(InFaceGearObj%beta+InMachineDevObj%betaCorrect)+cb*(-ci1*Vec(1)+Vec(2)*si1))+st1*(cth*(-InMachineDevObj%CUY+ci1*Vec(2)+Vec(1)*si1)-(InFaceGearObj%RMean+InMachineDevObj%CUZ-cb*Vec(3)+SIN(InFaceGearObj%beta+InMachineDevObj%betaCorrect)*(-ci1*Vec(1)+Vec(2)*si1))*sth)
+    ResultVec(2) = st1*(InMachineDevObj%CUX+Vec(3)*SIN(InFaceGearObj%beta+InMachineDevObj%betaCorrect)+cb*(-ci1*Vec(1)+Vec(2)*si1))+ct1*(cth*(-InMachineDevObj%CUY+ci1*Vec(2)+Vec(1)*si1)-(InFaceGearObj%RMean+InMachineDevObj%CUZ-cb*Vec(3)+SIN(InFaceGearObj%beta+InMachineDevObj%betaCorrect)*(-ci1*Vec(1)+Vec(2)*si1))*sth)
+    ResultVec(3) = -cth*(InFaceGearObj%RMean+InMachineDevObj%CUZ-cb*Vec(3)+SIN(InFaceGearObj%beta+InMachineDevObj%betaCorrect)*(-ci1*Vec(1)+Vec(2)*si1))+(InMachineDevObj%CUY-ci1*Vec(2)-Vec(1)*si1)*sth
+    deallocate(Vec)
+    end subroutine CalInvSurfByFaceToothCorrect1Point_Tan
+    
+    !构建辅助函数以求解theta1和RR
+    real function AuxiliaryCalTheta1AndRR_TAN(InVarList, InFFuncObjPrtList) result(ans)
+    implicit none
+    real :: InVarList(:)!对应theta1和RR
+    type(c_ptr),optional:: InFFuncObjPrtList(:)
+    real::Equ1,Equ2
+    real,pointer::tmpHH
+    type(CubicSurf_TAN),pointer::tmpDevSurfObj
+    type(FaceMachineDev_TAN),pointer:: tmpMachineDevObj
+    type(FaceGear_Tan),pointer:: tmpFaceGearObj
+    real,pointer::tmpZ
+    call c_f_pointer(InFFuncObjPrtList(1), tmpHH)
+    call c_f_pointer(InFFuncObjPrtList(2), tmpDevSurfObj)
+    call c_f_pointer(InFFuncObjPrtList(3), tmpMachineDevObj)
+    call c_f_pointer(InFFuncObjPrtList(4), tmpFaceGearObj)
+    call c_f_pointer(InFFuncObjPrtList(5), tmpZ)
+    Equ1=MesheEquFaceToothCorrect(InVarList(1),InVarList(2),tmpHH,tmpDevSurfObj, tmpMachineDevObj, tmpFaceGearObj )
+    Equ2=GetInvSurfByFaceToothCorrectZ_TAN(InVarList(1),InVarList(2),tmpHH,tmpDevSurfObj, tmpMachineDevObj, tmpFaceGearObj )-tmpZ
+    ans=Equ1*Equ1+Equ2*Equ2
+    return
+    end function AuxiliaryCalTheta1AndRR_TAN
+    !基于最优化方法，根据误差曲面和机床反调量，反求渐开线齿轮的theta1和RR
+    subroutine CalTheta1AndRRByFaceToothCorrect_TAN(InInitialTheta1RR,InHH,InInvZ,InDevSurfObj, InMachineDevObj, InFaceGearObj,OutTheta1RR)
+    use TAN_NumericOptimization
+    implicit none
+    real::InInitialTheta1RR(2)!输入输出参数，输入为初值
+    real,target::InHH,InInvZ
+    type(CubicSurf_TAN),target::InDevSurfObj
+    type(FaceMachineDev_TAN),target:: InMachineDevObj
+    type(FaceGear_Tan),target:: InFaceGearObj
+    type(c_ptr),allocatable,target:: pTmpFFuncObjPrtList(:)
+    real::OutTheta1RR(2)
+    real,allocatable::pTmpVarList(:)    
+    allocate(pTmpVarList(2))
+    pTmpVarList(1:2)=InInitialTheta1RR(1:2)
+    allocate(pTmpFFuncObjPrtList(5))
+    pTmpFFuncObjPrtList(1)=c_loc(InHH)
+    pTmpFFuncObjPrtList(2)=c_loc(InDevSurfObj)
+    pTmpFFuncObjPrtList(3)=c_loc(InMachineDevObj)
+    pTmpFFuncObjPrtList(4)=c_loc(InFaceGearObj)
+    pTmpFFuncObjPrtList(5)=c_loc(InInvZ)
+    OutTheta1RR(1)=FindMinValueWithoutConstrain_Tan(AuxiliaryCalTheta1AndRR_TAN,pTmpVarList,pTmpFFuncObjPrtList)
+    OutTheta1RR(1:2)=pTmpVarList(1:2)
+    deallocate(pTmpVarList)
+    deallocate(pTmpFFuncObjPrtList)
+    return
+    end subroutine CalTheta1AndRRByFaceToothCorrect_TAN
+    !构建辅助函数以求解对应渐开线坐标的theta1、RR和HH
+    real function AuxiliaryCalTheta1RRHHByInvRRAndZ_TAN(InVarList, InFFuncObjPrtList) result(ans)
+    implicit none
+    real :: InVarList(:)!对应theta1和RR
+    type(c_ptr),optional:: InFFuncObjPrtList(:)
+    real::Equ1,Equ2,Equ3
+    real,pointer::tmpInvRR
+    type(CubicSurf_TAN),pointer::tmpDevSurfObj
+    type(FaceMachineDev_TAN),pointer:: tmpMachineDevObj
+    type(FaceGear_Tan),pointer:: tmpFaceGearObj
+    real,pointer::tmpZ
+    real,allocatable::tmpInvPoint(:)
+    call c_f_pointer(InFFuncObjPrtList(1), tmpInvRR)
+    call c_f_pointer(InFFuncObjPrtList(2), tmpDevSurfObj)
+    call c_f_pointer(InFFuncObjPrtList(3), tmpMachineDevObj)
+    call c_f_pointer(InFFuncObjPrtList(4), tmpFaceGearObj)
+    call c_f_pointer(InFFuncObjPrtList(5), tmpZ)
+    allocate(tmpInvPoint(3))
+    call CalInvSurfByFaceToothCorrect1Point_Tan(InVarList(1),InVarList(2),InVarList(3),tmpDevSurfObj, tmpMachineDevObj, tmpFaceGearObj ,tmpInvPoint)
+    Equ1=tmpInvPoint(1)**2+tmpInvPoint(2)**2-(tmpInvRR**2)
+    Equ2=tmpInvPoint(3)-tmpZ
+    Equ3=MesheEquFaceToothCorrect(InVarList(1),InVarList(2),InVarList(3),tmpDevSurfObj, tmpMachineDevObj, tmpFaceGearObj )
+    ans=Equ1*Equ1+Equ2*Equ2+Equ3*Equ3
+    deallocate(tmpInvPoint)
+    return
+    end function AuxiliaryCalTheta1RRHHByInvRRAndZ_TAN
+    !基于最优化方法，根据误差曲面和机床反调量，由渐开线半径Z坐标,反求渐开线齿轮的theta1和RR
+    subroutine CalTheta1AndRRHHByFaceToothCorrect_TAN(InInitialTheta1RR,InInvR,InInvZ,InDevSurfObj, InMachineDevObj, InFaceGearObj,OutTheta1RR)
+    use TAN_NumericOptimization
+    implicit none
+    real::InInitialTheta1RR(3)!输入输出参数，输入为初值
+    real,target::InInvR,InInvZ
+    type(CubicSurf_TAN),target::InDevSurfObj
+    type(FaceMachineDev_TAN),target:: InMachineDevObj
+    type(FaceGear_Tan),target:: InFaceGearObj
+    type(c_ptr),allocatable,target:: pTmpFFuncObjPrtList(:)
+    real::OutTheta1RR(3)
+    real,allocatable::pTmpVarList(:)    
+    allocate(pTmpVarList(3))
+    pTmpVarList(1:3)=InInitialTheta1RR(1:3)
+    allocate(pTmpFFuncObjPrtList(5))
+    pTmpFFuncObjPrtList(1)=c_loc(InInvR)
+    pTmpFFuncObjPrtList(2)=c_loc(InDevSurfObj)
+    pTmpFFuncObjPrtList(3)=c_loc(InMachineDevObj)
+    pTmpFFuncObjPrtList(4)=c_loc(InFaceGearObj)
+    pTmpFFuncObjPrtList(5)=c_loc(InInvZ)
+    OutTheta1RR(1)=FindMinValueWithoutConstrain_Tan(AuxiliaryCalTheta1RRHHByInvRRAndZ_TAN,pTmpVarList,pTmpFFuncObjPrtList)
+    OutTheta1RR(1:3)=pTmpVarList(1:3)
+    deallocate(pTmpVarList)
+    deallocate(pTmpFFuncObjPrtList)
+    return
+    end subroutine CalTheta1AndRRHHByFaceToothCorrect_TAN
+    
+    
+
+    !计算文本4，根据机床反调量进一步求渐开线齿轮偏差
+    !对应MeshEquFaceToothCorrect[theta1, RR, HH]
+    !啮合方程
+    !real function MesheEquFaceToothCorrect(theta1,InRR,InHH,InDevSurfObj, InMachineDevObj, InFaceGearObj ) result(ans)    
+    !implicit none
+    !real::theta1,InRR,InHH
+    !type(CubicSurf_TAN)::InDevSurfObj
+    !type(FaceMachineDev_TAN):: InMachineDevObj
+    !type(FaceGear_Tan):: InFaceGearObj
+    !real,allocatable::Vec(:),NVec(:)
+    !
+    !! 从对象中提取变量
+    !real :: i21,ThetaCX, CUX, CUY, CUZ, betaCorrect
+    !real :: beta, FaceGearRMean
+    !real :: bs, cos_bs, sin_bs, cos_tcx, sin_tcx, cos_i21t1, sin_i21t1
+    !real :: term1, term2, term3, term4, term5, term6, term7, term8, term9, term10, term11
+    !!申请内存空间存放点向量和法向量
+    !allocate(Vec(3),NVec(3))
+    !! 从 FaceMachineDev_TAN 对象提取变量
+    !i21 = InFaceGearObj%i21
+    !ThetaCX = InMachineDevObj%ThetaCX
+    !CUX = InMachineDevObj%CUX
+    !CUY = InMachineDevObj%CUY
+    !CUZ = InMachineDevObj%CUZ
+    !betaCorrect = InMachineDevObj%betaCorrect    
+    !! 从 FaceGear_Tan 对象提取变量
+    !beta = InFaceGearObj%beta
+    !FaceGearRMean = InFaceGearObj%RMean
+    !
+    !! 预先计算三角函数
+    !bs = beta + betaCorrect
+    !cos_bs = cos(bs); sin_bs = sin(bs)
+    !cos_tcx = cos(ThetaCX); sin_tcx = sin(ThetaCX)
+    !cos_i21t1 = cos(i21*theta1); sin_i21t1 = sin(i21*theta1)
+    !
+    !! 计算各项
+    !term1 = i21 * (NVec(2)*Vec(1) - NVec(1)*Vec(2))
+    !term2 = cos_tcx * CUY * NVec(3) * sin_bs
+    !term3 = cos_tcx * cos_i21t1 * (CUX*NVec(2) + (-NVec(3)*Vec(2) + NVec(2)*Vec(3)) * sin_bs
+    !term4 = cos_tcx * sin_i21t1 * (CUX*NVec(1) + (-NVec(3)*Vec(1) + NVec(1)*Vec(3)) * sin_bs
+    !term5 = sin_tcx * (CUZ + FaceGearRMean) * NVec(3) * sin_bs
+    !term6 = sin_tcx * cos_i21t1 * (-NVec(3)*Vec(1) + NVec(1)*Vec(3) + CUX*NVec(1)*sin_bs)
+    !term7 = sin_tcx * sin_i21t1 * (NVec(3)*Vec(2) - NVec(2)*Vec(3) - CUX*NVec(2)*sin_bs)
+    !term8 = cos_bs * (-cos_tcx*NVec(2)*Vec(1) + cos_tcx*NVec(1)*Vec(2))
+    !term9 = cos_bs * CUX*NVec(3)*sin_tcx
+    !term10 = cos_bs * (-cos_i21t1*NVec(1)*(CUY*cos_tcx + (CUZ+FaceGearRMean)*sin_tcx))
+    !term11 = cos_bs * (NVec(2)*sin_i21t1*(CUY*cos_tcx + (CUZ+FaceGearRMean)*sin_tcx))
+    !
+    !! 组合结果
+    !ans = term1 + term2 + term3 + term4 + term5 + term6 + term7 + term8 + term9 + term10 + term11
+    !!释放内存
+    !deallocate(Vec,NVec)
+    !return
+    !end function MesheEquFaceToothCorrect
+    !real function MesheEquFaceToothCorrect(theta1,InRR,InHH,InDevSurfObj, InMachineDevObj, InFaceGearObj ) result(expr)    
+    !implicit none
+    !real::theta1,InRR,InHH
+    !type(CubicSurf_TAN)::InDevSurfObj
+    !type(FaceMachineDev_TAN):: InMachineDevObj
+    !type(FaceGear_Tan):: InFaceGearObj
+    !real,allocatable::Vec(:),NVec(:)
+    !real :: ThetaCX, CUX, CUY, CUZ, betaCorrect
+    !real :: i21, beta, FaceGearRMean
+    !real :: cos_i21_theta1, sin_i21_theta1
+    !real :: t_beta_bc, s_beta_bc, c_beta_bc
+    !real :: s_thetaCX, c_thetaCX
+    !real :: common_CUY_CUZ_thetaCX
+    !real :: CUX_N1, CUX_N2, CUX_N3
+    !real :: CUX_sbeta_N1, CUX_sbeta_N2
+    !real :: cross12, cross13, cross23
+    !!申请内存空间存放点向量和法向量
+    !allocate(Vec(3),NVec(3))
+    !!计算法向量和点向量
+    !call InDevSurfObj%CalPoint(InRR,InHH,Vec)
+    !call InDevSurfObj%CalNormal(InRR,InHH,NVec)
+    !ThetaCX      = InMachineDevObj%ThetaCX
+    !CUX          = InMachineDevObj%CUX
+    !CUY          = InMachineDevObj%CUY
+    !CUZ          = InMachineDevObj%CUZ
+    !betaCorrect  = InMachineDevObj%betaCorrect
+    !i21          = InFaceGearObj%i21    ! 已确认为实数
+    !beta         = InFaceGearObj%beta
+    !FaceGearRMean= InFaceGearObj%RMean
+    !cos_i21_theta1 = cos(i21 * theta1)
+    !sin_i21_theta1 = sin(i21 * theta1)
+    !t_beta_bc = beta + betaCorrect
+    !s_beta_bc = sin(t_beta_bc)
+    !c_beta_bc = cos(t_beta_bc)
+    !s_thetaCX = sin(ThetaCX)
+    !c_thetaCX = cos(ThetaCX)
+    !common_CUY_CUZ_thetaCX = CUY * c_thetaCX + (CUZ + FaceGearRMean) * s_thetaCX
+    !CUX_N1 = CUX * NVec(1)
+    !CUX_N2 = CUX * NVec(2)
+    !CUX_N3 = CUX * NVec(3)
+    !CUX_sbeta_N1 = CUX_N1 * s_beta_bc
+    !CUX_sbeta_N2 = CUX_N2 * s_beta_bc
+    !cross12 = -NVec(3) * Vec(2) + NVec(2) * Vec(3)
+    !cross13 = -NVec(3) * Vec(1) + NVec(1) * Vec(3)
+    !cross23 =  NVec(3) * Vec(2) - NVec(2) * Vec(3)
+    !expr = i21 * ( NVec(2) * Vec(1) - NVec(1) * Vec(2) ) + c_thetaCX * ( CUY * NVec(3) * s_beta_bc + cos_i21_theta1 * ( CUX_N2 + cross12 * s_beta_bc ) +  ( CUX_N1 + cross13 * s_beta_bc ) * sin_i21_theta1 ) +  s_thetaCX * ( ( CUZ + FaceGearRMean ) * NVec(3) * s_beta_bc +  cos_i21_theta1 * ( cross13 + CUX_sbeta_N1 ) + ( cross23 - CUX_sbeta_N2 ) * sin_i21_theta1 ) +  c_beta_bc * ( - c_thetaCX * NVec(2) * Vec(1) + c_thetaCX * NVec(1) * Vec(2) + CUX_N3 * s_thetaCX - cos_i21_theta1 * NVec(1) * common_CUY_CUZ_thetaCX + NVec(2) * sin_i21_theta1 * common_CUY_CUZ_thetaCX )
+    !deallocate(Vec,NVec)
+    !return
+    !end function MesheEquFaceToothCorrect
+
 
 
   

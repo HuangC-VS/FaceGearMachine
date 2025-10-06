@@ -12,7 +12,7 @@ program main
     implicit none
     type(FaceGearPair_Tan),target::testFaceGear,testFaceGear2
     type(FaceGearPairMachine_TAN)::TestMachine
-    type(FaceMachineDev_TAN)::TestMachineDev
+    type(FaceMachineDev_TAN)::TestMachineDev,testMachineDev2
     type(c_ptr),pointer::testFunPtr(:)
     type(FaceGearPairInput_Tan)::gear
     type(FaceCutPara_Tan)::testCutPara
@@ -33,10 +33,10 @@ program main
     allocate(testFunPtr(5))
     allocate(TestvectorMachine(90))
     
-        allocate(TestMatrix(90,4))
+    allocate(TestMatrix(90,4))
     TestMachineDev%CUX=0.5
     TestMachineDev%CUY=-0.2
-    TestMachineDev%betaCorrect=0.0*degree
+    TestMachineDev%betaCorrect=0.1*degree
     
 !    基本参数定义
      ! 齿轮副基本参数赋值
@@ -64,17 +64,10 @@ program main
     call testCutPara%init(1.0)
     call TestMachine%GearSideP%DefinePara(gear)
     call TestMachine%GearSideP%GenBasicFace()
-    !call GenSensitiveMatrixForOneSide_TAN(162.,182.,9,-51.,-42.,5,testFaceGear%FaceGear,TestMatrix(1:45,1:3))
-    call GenDevVarVector_TAN(162.,182.,9,-51.,-42.,5,TestMachine%GearSideP%FaceGear,TestMachineDev,TestvectorMachine(1:45))
-    write(6,*)'机床坐标偏差测试'
-    write(6,*) TestMatrix(1:45,4)
-    write(6,*)'第二面机床坐标偏差测试'
     gear%SideNotation=-1
     call TestMachine%GearSideN%DefinePara(gear)
     call TestMachine%GearSideN%GenBasicFace()
-    call GenDevVarVector_TAN(162.,182.,9,-51.,-42.,5,TestMachine%GearSideN%FaceGear,TestMachineDev,TestvectorMachine(46:90))
-    write(6,*) TestMatrix(46:90,4)
-    call CalOriginDevByTwoSide_Tan(9,5,TestvectorMachine,TestMachine,TestMachine%MachineDev)
+    !call GenSensitiveMatrixForOneSide_TAN(162.,182.,9,-51.,-42.,5,testFaceGear%FaceGear,TestMatrix(1:45,1:3))
     !齿廓偏差测试
     write(6,*)'第一面齿廓偏差测试'
     call GetWormProfileCutPara_Tan(TestMachine%GearSideP%InvGear,TestMachine%GearSideP%Worm,TestMachine%GearSideP%Worm%CutPara)
@@ -82,6 +75,31 @@ program main
     write(6,*)'第二面齿廓偏差测试'
     call GetWormProfileCutPara_Tan(TestMachine%GearSideN%InvGear,TestMachine%GearSideN%Worm,TestMachine%GearSideN%Worm%CutPara)
     write(6,*) TestMachine%GearSideN%Worm%CutPara%ItgCoef
+    write(6,*)'机床坐标偏差测试'
+    call GenDevVarVector_TAN(162.,182.,9,-51.,-42.,5,TestMachine%GearSideP%FaceGear,TestMachineDev,TestvectorMachine(1:45))    
+    write(6,*) TestMatrix(1:45,4)
+    write(6,*)'第二面机床坐标偏差测试'
+
+    call GenDevVarVector_TAN(162.,182.,9,-51.,-42.,5,TestMachine%GearSideN%FaceGear,TestMachineDev,TestvectorMachine(46:90))
+    !write(6,*) TestMatrix(46:90,4)
+    call CalOriginDevByTwoSide_Tan(9,5,TestvectorMachine,TestMachine,TestMachine%MachineDev)
+    !测量曲面生成
+    write(6,*)'测量曲面生成'
+    call GenFaceGearMeasurePointByRH_Tan(162.,182.,9,-51.,-42.,5,TestMachine%GearSideP%FaceGear)
+    call GenFaceGearDevSurfObjByDevVector_Tan(TestvectorMachine(1:45),TestMachine%GearSideP%FaceGear)
+    call ExportUGSurfPoint(TestMachine%GearSideP%FaceGear%DevSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FDevFaceSurf.dat')
+    !计算文本4测试
+    TestvectorMachine(1:45)=0d0
+    call GenFaceGearDevSurfObjByDevVector_Tan(TestvectorMachine(1:45),TestMachine%GearSideP%FaceGear)
+    call ExportUGSurfPoint(TestMachine%GearSideP%FaceGear%DevSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FDevFaceSurf.dat')
+    CALL TestMachine%GearSideP%FaceGear%DevSurf%CalPoint(171.2,-47.,TestvectorMachine)
+    write(6,*) MesheEquFaceToothCorrect(0.1,171.2,-47.,TestMachine%GearSideP%FaceGear%DevSurf, testMachineDev2, TestMachine%GearSideP%FaceGear )
+    call GenV12InS2FaceToothCorrectMatrixByObj_TAN(0.1,TestMachine%GearSideP%FaceGear,testMachineDev,TestMatrix(1:3,1:4))
+    write(6,*) TestvectorMachine(1:3)
+    write(6,*) GetInvSurfByFaceToothCorrectZ_TAN(0.1,171.2,-47.,TestMachine%GearSideP%FaceGear%DevSurf, testMachineDev2, TestMachine%GearSideP%FaceGear)
+    call CalTheta1AndRRByFaceToothCorrect_TAN([0.242277,172.],-49.5,0.0,TestMachine%GearSideP%FaceGear%DevSurf, testMachineDev2, TestMachine%GearSideP%FaceGear,TestMatrix(1:2,1))
+    call GetWormProfileCutParaByFaceToothCorrect_TAN(TestMachine%GearSideP%FaceGear%DevSurf, testMachineDev2, TestMachine%GearSideP%FaceGear,TestMachine%GearSideP%Worm,TestMachine%GearSideP%Worm%CutPara)
+
 !    call GenDevVarVector_TAN(162.,182.,9,-51.,-42.,5,testFaceGear%FaceGear,TestMachineDev,TestMatrix(1:45,4))
 !    write(6,*) TestMatrix(1:45,4)
 !    write(6,*)'第二面齿廓偏差测试'
