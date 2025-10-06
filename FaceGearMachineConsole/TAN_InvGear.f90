@@ -60,7 +60,7 @@ module TAN_InvGear
     integer::InSideNotation
     real::Inalphan,InMn,InZ1,InHaX,InHfX,InBB
     this%SideNotation=InSideNotation
-    this%alphan=Inalphan
+    this%alphan=InSideNotation*abs(Inalphan)
     this%mmn=InMn
     this%z1=InZ1
     this%haX=InHaX

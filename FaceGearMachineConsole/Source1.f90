@@ -9,12 +9,14 @@ program main
     use convex_hull_graham
     use iso_c_binding, only: c_ptr, c_f_pointer,c_loc
     implicit none
-    type(FaceGearPair_Tan),target::testFaceGear
+    type(FaceGearPair_Tan),target::testFaceGear,testFaceGear2
     type(FaceMachineDev_TAN)::TestMachineDev
     type(c_ptr),pointer::testFunPtr(:)
     integer::i,j
-    REAL::testMatrix(4,4),testCoor(10)
+    REAL::testCoor(10)
     real,pointer::ptestHList(:),ptestTList(:),pTestInvPoint(:,:,:),pTestPoint(:,:,:)
+    real,allocatable,target::testVector(:),testVector2(:),Testvector3(:)
+    real,allocatable,target::TestMatrix(:,:)
     integer::testHCount=21,testTCount=15
     real,target::TestThetaG2,TestH
     real,allocatable::TestOutPointTable(:,:,:)
@@ -25,11 +27,12 @@ program main
     allocate(pTestInvPoint(4,testTCount,testHCount))
     allocate(pTestPoint(4,41,29))
     allocate(testFunPtr(5))
+    
 !    
 !    
 !    
 !    基本参数定义
-    call CalTheoryFaceToothPara_Tan(1,-90.*Degree,25.*Degree,4.,23.,86.,20.,1.25,1.,testFaceGear)
+    call CalTheoryFaceToothPara_Tan(-1,-90.*Degree,25.*Degree,4.,23.,86.,20.,1.25,1.,testFaceGear)
 !    call DefineFaceRollerPara_Tan(160.,20*degree,1.3,1.0,45.,testFaceGear)
 !    call DefineFaceWormPara_Tan(250.,-1,testFaceGear)
 !    测试标准渐开线
@@ -66,7 +69,7 @@ program main
     call ExportUGSurfPoint(testFaceGear%InvGear%Surf,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FInvSurf.dat')
 
     !蜗杆参数定义    
-    call testFaceGear%Worm%Roller%DefinePara(160.,20*degree,1.3,1.0,45.)
+    call testFaceGear%Worm%Roller%DefinePara(160.,-20*degree,1.3,1.0,45.)
     call testFaceGear%Worm%Roller%calcPara(testFaceGear%InvGear)
     testFaceGear%Worm%Roller%rcm=testFaceGear%Worm%Roller%GetRcm(testFaceGear%InvGear%hf1)
     call testFaceGear%Worm%DefinePara(1.,250.,-1)
@@ -77,7 +80,7 @@ program main
     testFunPtr(2)=c_loc(TestH)
     testFunPtr(3)=c_loc(testFaceGear%Worm)
     ptestTList(1)=-1
-    write(6,*) AuxiliaryMeshEquForwtForthetaG1ForRollWithLessPara_Tan(ptestTList(1:1),testFunPtr)  
+    !write(6,*) AuxiliaryMeshEquForwtForthetaG1ForRollWithLessPara_Tan(ptestTList(1:1),testFunPtr)  
 !    write(6,*) GetRollerThetaG1ByThetaG2H_Tan(0., 0.,testFaceGear,0.)
 !    !write(6,*) GetRollerThetaG1ByThetaG2H_Tan(-4d-3, -0.1,testFaceGear,0.)
 !    
@@ -106,13 +109,37 @@ program main
     call ExportUGCurvePoint_Tan(testFaceGear%Worm%InvProfile%data(1:2,:),'D:\WorkSpace\HengXiang\120\Data\FWormInvLine.dat')
     !机床坐标偏差测试
     write(6,*)'机床坐标偏差测试'
-    TestMachineDev%CUX=0
+    TestMachineDev%CUY=0
     
     !call testFaceGear%FaceGear%CalMachineT( 1., 165.,testFaceGear%InvGear,TestMachineDev,ptestTList(1),ptestTList(2) )
-    write(6,*) GetFydByFaceRMachine_TAN(162.,-41.,testFaceGear%InvGear,testFaceGear%FaceGear,TestMachineDev)
-    !call testFaceGear%FaceGear%CalRotAngMachine(TestMachineDev)
-    write(6,*) FFaceGearRotAngleMachine_Tan(testFaceGear%FaceGear,TestMachineDev)
-    call GenDevFaceSurfByRH_Tan(162.,182.,9,-51.,-42.,5,testFaceGear%FaceGear,TestMachineDev,TestOutPointTable)
+    !write(6,*) GetFydByFaceRMachine_TAN(162.,-41.,testFaceGear%InvGear,testFaceGear%FaceGear,TestMachineDev)
+    !!call testFaceGear%FaceGear%CalRotAngMachine(TestMachineDev)
+    !write(6,*) FFaceGearRotAngleMachine_Tan(testFaceGear%FaceGear,TestMachineDev)
+    !call GenDevFaceSurfByRH_Tan(162.,182.,9,-51.,-42.,5,testFaceGear%FaceGear,TestMachineDev,TestOutPointTable)
+    !ptestTList(1)=172
+    !ptestTList(2)=-46.5
+    !write(6,*) FindPointToCubicSurfMinL2DirectedDistance_Tan([-174.40286166326,12.27517305730,-44.08980127225],testFaceGear%FaceGear%Surf,-1,ptestTList)
+    !allocate(Testvector2(6))    
+    !allocate(testVector3(5))
+    !allocate(testVector(9*5))
+    !Testvector2=[162.,182.,9.,-51.,-42.,5.]
+    !testVector3=0d0
+    !testFunPtr(1)=c_loc(testFaceGear%FaceGear)
+    !testFunPtr(2)=c_loc(Testvector2)
+    !testVector3(2)=1
+    !call AuxiliaryCalDevCoefToFaceSurfDist_TAN(testVector3,testVector,testFunPtr)
+    allocate(TestMatrix(45,3))
+    call GenSensitiveMatrixForOneSide_TAN(162.,182.,9,-51.,-42.,5,testFaceGear%FaceGear,TestMatrix)
+    !定义第二个齿面
+    !call CalTheoryFaceToothPara_Tan(-1,-90.*Degree,25.*Degree,4.,23.,86.,20.,1.25,1.,testFaceGear2)
+    !call GenTheroyFaceSurfByRH_Tan(162.,182.,21,-51.,-42.,11,testFaceGear2%InvGear,testFaceGear2%FaceGear)
+    !call ExportUGSurfPoint(testFaceGear2%FaceGear%Surf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MahineTool\FFaceSurf2.dat')
+    !
+    !call testFaceGear2%Worm%CutPara%init(testFaceGear2%InvGear%rm1)
+    !CALL GenTheroyModifyInvSurfByRW_Tan(51.,42.,11,-10.,10.,21,testFaceGear2%Worm%CutPara,testFaceGear2%InvGear)
+    !call ExportUGSurfPoint(testFaceGear2%InvGear%Surf,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FInvSurf2.dat')
+    !
+        
     !call CalFaceGear1PointByRHMachine_Tan(162.,-41.,testFaceGear%InvGear,testFaceGear%FaceGear,TestMachineDev,pTestPoint(:,1,1))
     !write(6,*) testFaceGear%FaceGear%GetFydByRMachine(162.,-41.,testFaceGear%InvGear,TestMachineDev)
 !    

@@ -12,11 +12,12 @@ module TAN_FaceGear
     type::FaceGear_Tan
         type(CubicSurf_Tan)::Surf
         real,pointer::Theta1Table(:,:) => null(),TTable(:,:) => null()
+        
         integer::CreatMethod=0
         ! Properties moved from FaceGear_Tan with name changes
         real::Z2=86                 ! z2 -> ZZ
         real::i21=0
-        real::FaceGearRMin=162, FaceGearRMax=182, FaceGearRMean
+        real::RMin=162, RMax=182, RMean
         real::InitialAngle=0           ! ThoeryFaceRotAng -> InitialAngle
         real::delta=0                  ! delta2 -> delta
         real::TransDistance            ! TransDistance (moved from FaceGear_Tan)
@@ -30,7 +31,16 @@ module TAN_FaceGear
         type(InvGear_Tan),pointer::InvGearPtr => null()  ! 关联的齿轮对象
         !机床坐标偏差
         real::RotAngForMachine=0d0
-        real,allocatable::DevPointTable(:,:,:)!偏差曲面点
+        integer::MachineNormalNotation=1
+        !real,allocatable::DevPointTable(:,:,:)!偏差曲面点
+        !integer::DevIndex(3)=[2,3,5]!机器坐标偏差计数
+        integer::DevIndex(2)=[2,3]!机器坐标偏差计数
+        !real::DevVar(3)=[0.1,0.1,0.02*Degree]!机器坐标差分值
+        real::DevVar(2)=[0.1,0.1]!机器坐标差分值
+        integer::MeasureSurfRCount=9, MeasureSurfHCount=5
+        real,allocatable::MeasureSurfTable(:,:,:)!测量点坐标,前3维坐标，后3维法线
+        real,allocatable::DevSurfTable(:,:,:)  !齿面偏差表
+        
     contains
         procedure :: DefinePara=>TheoryFaceGearSurf_DefinePara_Tan
         procedure :: CalcParaWithoutInv=>TheoryFaceGearSurf_CalcPara_Tan
@@ -69,11 +79,12 @@ module TAN_FaceGear
     real::InZ1,InStandardInvInitialAngle    
     ! 计算面齿轮相关参数
     this%delta=ATAN(this%Z2/InZ1)
-    this%FaceGearRMean=this%Z2*this%mmn/2
+    this%RMean=this%Z2*this%mmn/2
     this%i21=InZ1/this%Z2
-    this%FaceGearRMin=this%FaceGearRMean-this%BB/2
-    this%FaceGearRMax=this%FaceGearRMean+this%BB/2
-    this%InitialAngle=InStandardInvInitialAngle    
+    this%RMin=this%RMean-this%BB/2
+    this%RMax=this%RMean+this%BB/2
+    this%InitialAngle=this%i21*InStandardInvInitialAngle  
+    this%MachineNormalNotation=this%SideNotation
     return
     end subroutine TheoryFaceGearSurf_CalcPara_Tan
     subroutine TheoryFaceGearSurf_CalcParaByInv_Tan(this,InInv)
@@ -101,9 +112,13 @@ module TAN_FaceGear
             this%TTable => null()
         end if 
     end if
-    if (ALLOCATED(this%DevPointTable)) then
-        deallocate (this%DevPointTable)
+    if (ALLOCATED(this%MeasureSurfTable)) then
+        deallocate (this%MeasureSurfTable)
     end if
+    if (ALLOCATED(this%DevSurfTable)) then
+        deallocate (this%DevSurfTable)
+    end if
+    
     !THIS%InvGearPtr => null()
     this%CreatMethod=0
     return
@@ -343,9 +358,9 @@ module TAN_FaceGear
     real,intent(out) ::OutT,OutTheta1
     real, optional, intent(out) :: OutOptH
     if(PRESENT(OutOptH)) then
-        call CalTheta1AndTAboutFydAndHH_TAN( fyd, HH, InFaceGear%i21, InInvGear%rb, InFaceGear%FaceGearRMean, InFaceGear%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect,OutT,OutTheta1,OutOptH )
+        call CalTheta1AndTAboutFydAndHH_TAN( fyd, HH, InFaceGear%i21, InInvGear%rb, InFaceGear%RMean, InFaceGear%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect,OutT,OutTheta1,OutOptH )
     else
-        call CalTheta1AndTAboutFydAndHH_TAN( fyd, HH, InFaceGear%i21, InInvGear%rb, InFaceGear%FaceGearRMean, InFaceGear%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect,OutT,OutTheta1 )
+        call CalTheta1AndTAboutFydAndHH_TAN( fyd, HH, InFaceGear%i21, InInvGear%rb, InFaceGear%RMean, InFaceGear%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect,OutT,OutTheta1 )
     end if    
     return
     end subroutine
@@ -409,7 +424,7 @@ module TAN_FaceGear
         call c_f_pointer(InFuncObjPrtList(3), InFaceGear)
         call c_f_pointer(InFuncObjPrtList(4), InInvGear)
         call c_f_pointer(InFuncObjPrtList(5), InMachineDev)
-        ans=FFaceGearRByFydHHMachine_TAN(InVar(1), tmpHH, InFaceGear%i21, InInvGear%rb, InFaceGear%FaceGearRMean, InFaceGear%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect)- tmpRadius
+        ans=FFaceGearRByFydHHMachine_TAN(InVar(1), tmpHH, InFaceGear%i21, InInvGear%rb, InFaceGear%RMean, InFaceGear%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect)- tmpRadius
         ans=ans
         return
     end function AuxiliaryGetFydByFaceRMachine_Tan    
@@ -497,8 +512,8 @@ module TAN_FaceGear
         real,intent(out)::OutVec(3)
         real::tmpFyd,tmpT,tmpTheta1,tmpHH
         tmpFyd=GetFydByFaceRMachine_TAN(InRR,InHH,InInvGear,InFaceGear,InMachineDev)
-        call CalTheta1AndTAboutFydAndHH_TAN( tmpFyd, InHH, InFaceGear%i21, InInvGear%rb, InFaceGear%FaceGearRMean, InFaceGear%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect,tmpT,tmpTheta1,tmpHH )
-        call CalFaceGear1PointMachine_Tan( tmpTheta1, tmpT, tmpHH, InFaceGear%i21, InInvGear%rb, InFaceGear%FaceGearRMean, InFaceGear%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect,  OutVec)
+        call CalTheta1AndTAboutFydAndHH_TAN( tmpFyd, InHH, InFaceGear%i21, InInvGear%rb, InFaceGear%RMean, InFaceGear%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect,tmpT,tmpTheta1,tmpHH )
+        call CalFaceGear1PointMachine_Tan( tmpTheta1, tmpT, tmpHH, InFaceGear%i21, InInvGear%rb, InFaceGear%RMean, InFaceGear%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect,  OutVec)
         !需要的转角
         call RotVectorByAxisAtXY_Tan(InFaceGear%RotAngForMachine,OutVec,OutVec)
         return
@@ -520,7 +535,8 @@ module TAN_FaceGear
         type(FaceMachineDev_TAN),intent(in) ::InMachineDev
         REAL,allocatable::pTmpCoor(:)
         allocate(pTmpCoor(3))
-        call InFaceGearObj%CalRH1PointMachine(InFaceGearObj%FaceGearRMean,-InFaceGearObj%InvGearPtr%rm1,InMachineDev,pTmpCoor)
+        InFaceGearObj%RotAngForMachine=0d0
+        call InFaceGearObj%CalRH1PointMachine(InFaceGearObj%RMean,-InFaceGearObj%InvGearPtr%rm1,InMachineDev,pTmpCoor)
         ans=FGetRotAngToYOrigin(pTmpCoor(1),pTmpCoor(2))        
         deallocate(pTmpCoor)
         return
@@ -535,7 +551,7 @@ module TAN_FaceGear
     end subroutine CalFaceGearRotAngleMachineObj_Tan
     !生成误差曲面
     !误差曲面会往里面收缩段距离，误差曲面点第一维度为5维，后2维为求解距离需要的初值
-    subroutine GenDevFaceSurfByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceGearObj,InMachineDevObj,OutPointTable)!
+    subroutine GenDevFaceSurfByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceGearObj,InMachineDevObj,OutPointTable)
         use TAN_BasicFunction
         use TAN_NumericAlgebra
         use TAN_InvGear
@@ -544,17 +560,9 @@ module TAN_FaceGear
         integer::InRCount,InHCount
         type(FaceGear_TAN)::InFaceGearObj
         type(FaceMachineDev_TAN)::InMachineDevObj
-        REAL,allocatable::OutPointTable(:,:,:)
-        !type(TheoryFaceGearSurf_Tan)::OutObj
+        REAL::OutPointTable(:,:,:)
         real,pointer::pTmpRList(:),pTmpHList(:)
         integer::i,j
-        !call CreateTheorySurfSpace_Tan(InRCount,InHCount,InFaceObj)    
-        !分配内存空间
-        !allocate(pTmpFydTable(InRCount,InHCount))
-        if(ALLOCATED(OutPointTable)) then
-            deallocate(OutPointTable)
-        end if        
-        allocate(OutPointTable(5,InRCount,InHCount))
         call BuildArithmeticListAndCreatSpace_Tan(InRmin,InRMax,InRCount+2,pTmpRList)
         call BuildArithmeticListAndCreatSpace_Tan(InHMin,InHMax,InHCount+2,pTmpHList)
         !计算转角
@@ -572,6 +580,137 @@ module TAN_FaceGear
         !deallocate(pTmpFydTable)
         return
     end subroutine
+    !生成误差敏感矩阵
+    !生成误差向量
+    subroutine GenDevVarVector_TAN(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceGearObj,InMachineDevObj,OutDevVarVector)
+    implicit none
+    real::InRmin,InRMax,InHMin,InHMax
+    integer::InRCount,InHCount
+    type(FaceGear_TAN)::InFaceGearObj
+    type(FaceMachineDev_TAN)::InMachineDevObj    
+    real,allocatable::pTmpPointTable(:,:,:)
+    real::OutDevVarVector(:)
+    real,allocatable::pTmpUV(:)
+    integer::i,j,k
+    allocate(pTmpPointTable(5,InRCount,InHCount))
+    allocate(pTmpUV(2))
+    call GenDevFaceSurfByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceGearObj,InMachineDevObj,pTmpPointTable)
+    k=1
+    do i=1,size(pTmpPointTable,2)
+        do j=1,size(pTmpPointTable,3)
+            pTmpUV(1:2)=pTmpPointTable(4:5,i,j)
+            OutDevVarVector(k)=FindPointToCubicSurfMinL2DirectedDistance_Tan(pTmpPointTable(1:3,i,j),InFaceGearObj%Surf, InFaceGearObj%MachineNormalNotation,pTmpUV)
+            k=k+1
+        end do
+    end do
+    deallocate(pTmpPointTable)
+    deallocate(pTmpUV)
+    return
+    end subroutine GenDevVarVector_TAN
+    !为了向量化误差对面齿轮啮合影响的敏感度，构建距离向量函数
+    subroutine AuxiliaryCalDevCoefToFaceSurfDist_TAN(InDevList, OutDistVector, InFFuncObjPrtList)
+    implicit none
+    real :: InDevList(:)
+    real :: OutDistVector(:)
+    type(c_ptr),optional:: InFFuncObjPrtList(:)
+    type(FaceGear_TAN),pointer::TmpFaceGear
+    real,pointer::TmpRHPara(:)
+    type(FaceMachineDev_TAN),pointer::pTmpMachineDevObj
+    integer::i,j,k
+    !real,pointer::TmpRmin,TmpRMax,TmpHMin,TmpHMax
+    integer::TmpRCount,TmpHCount        
+    call c_f_pointer(InFFuncObjPrtList(1), TmpFaceGear)
+    call c_f_pointer(InFFuncObjPrtList(2), TmpRHPara,[6])
+    TmpRCount=int(TmpRHPara(3))
+    TmpHCount=int(TmpRHPara(6))
+    allocate(pTmpMachineDevObj)
+    pTmpMachineDevObj%ThetaCX=InDevList(1)
+    pTmpMachineDevObj%CUX=InDevList(2)
+    pTmpMachineDevObj%CUY=InDevList(3)
+    pTmpMachineDevObj%CUZ=InDevList(4)
+    pTmpMachineDevObj%betaCorrect=InDevList(5)
+    !得到差曲面
+    call GenDevVarVector_TAN(TmpRHPara(1),TmpRHPara(2),TmpRCount,TmpRHPara(4),TmpRHPara(5),TmpHCount,TmpFaceGear,pTmpMachineDevObj,OutDistVector)
+    deallocate(pTmpMachineDevObj)
+    return
+    end subroutine AuxiliaryCalDevCoefToFaceSurfDist_TAN
+    !subroutine AuxiliaryCalDevCoefToFaceSurfDist_TAN(InDevList, OutDistVector, InFFuncObjPrtList)
+    !implicit none
+    !real :: InDevList(:)
+    !real :: OutDistVector(:)
+    !type(c_ptr),optional:: InFFuncObjPrtList(:)
+    !type(FaceGear_TAN),pointer::TmpFaceGear
+    !real,pointer::TmpRHPara(:)
+    !type(FaceMachineDev_TAN),pointer::pTmpMachineDevObj
+    !real,allocatable::pTmpPointTable(:,:,:)
+    !real,allocatable::pTmpUV(:)
+    !integer::i,j,k
+    !!real,pointer::TmpRmin,TmpRMax,TmpHMin,TmpHMax
+    !integer::TmpRCount,TmpHCount        
+    !call c_f_pointer(InFFuncObjPrtList(1), TmpFaceGear)
+    !call c_f_pointer(InFFuncObjPrtList(2), TmpRHPara,[6])
+    !TmpRCount=int(TmpRHPara(3))
+    !TmpHCount=int(TmpRHPara(6))
+    !allocate(pTmpMachineDevObj)
+    !allocate(pTmpPointTable(5,TmpRCount,TmpHCount))
+    !allocate(pTmpUV(2))
+    !pTmpMachineDevObj%ThetaCX=InDevList(1)
+    !pTmpMachineDevObj%CUX=InDevList(2)
+    !pTmpMachineDevObj%CUY=InDevList(3)
+    !pTmpMachineDevObj%CUZ=InDevList(4)
+    !pTmpMachineDevObj%betaCorrect=InDevList(5)
+    !!得到差曲面
+    !call GenDevFaceSurfByRH_Tan(TmpRHPara(1),TmpRHPara(2),TmpRCount,TmpRHPara(4),TmpRHPara(5),TmpHCount,TmpFaceGear,pTmpMachineDevObj,pTmpPointTable)
+    !!遍历pTmpPointTable，计算pTmpPointTable到TmpFaceGear的Surf距离,并存到向量OutDistVector中
+    !k=1
+    !do i=1,size(pTmpPointTable,2)
+    !    do j=1,size(pTmpPointTable,3)
+    !        pTmpUV(1:2)=pTmpPointTable(4:5,i,j)
+    !        OutDistVector(k)=FindPointToCubicSurfMinL2DirectedDistance_Tan(pTmpPointTable(1:3,i,j),TmpFaceGear%Surf, TmpFaceGear%MachineNormalNotation,pTmpUV)
+    !        k=k+1
+    !    end do
+    !end do
+    !deallocate(pTmpMachineDevObj)
+    !deallocate(pTmpPointTable)
+    !deallocate(pTmpUV)
+    !return
+    !end subroutine AuxiliaryCalDevCoefToFaceSurfDist_TAN
+    !生成误差敏感矩阵
+  !  !转置后才为标准误差敏感矩阵
+    subroutine GenSensitiveMatrixForOneSide_TAN(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount, InObj1, ResultMatrix)
+    use TAN_NumericDiff
+    implicit none
+    real, intent(in) :: InRmin,InRMax,InHMin,InHMax
+    integer, intent(in) :: InRCount,InHCount
+    type(FaceGear_TAN), intent(in),target :: InObj1
+    real, intent(out) :: ResultMatrix(:,:)    
+    integer :: i
+    type(c_ptr),allocatable:: pTmpFFuncObjPrtList(:)
+    real,allocatable::pTmpDevVar(:,:)
+    real,allocatable,target::pTmpRHPara(:)
+    allocate(pTmpFFuncObjPrtList(2))
+    allocate(pTmpDevVar(5,2))!5个误差变量，第二维为差分值
+    !allocate(pTmpDevVarIndex(InObj1%DevCount))
+    allocate(pTmpRHPara(6))
+    pTmpRHPara=[InRmin,InRMax,real(InRCount),InHMin,InHMax,real(InHCount)]
+    pTmpFFuncObjPrtList(1)=c_loc(InObj1)
+    pTmpFFuncObjPrtList(2)=c_loc(pTmpRHPara)
+    
+    !pTmpDevVarIndex=[2,3,5]
+    
+    pTmpDevVar=0d0
+    pTmpDevVar(1:size(InObj1%DevVar),2)=InObj1%DevVar
+    do i=1,size(InObj1%DevIndex)
+        call FPartialDeriveVectorFunctionByCentralDiff_Tan(pTmpDevVar(:,1),AuxiliaryCalDevCoefToFaceSurfDist_TAN,InObj1%DevIndex(i),ResultMatrix(:,i),pTmpFFuncObjPrtList,pTmpDevVar(i,2))
+    end do
+    deallocate(pTmpFFuncObjPrtList)
+    deallocate(pTmpDevVar)
+    deallocate(pTmpRHPara)    
+    end subroutine GenSensitiveMatrixForOneSide_TAN
+    !生成测量齿面点
+    
+  
+
 
   
 end module TAN_FaceGear
