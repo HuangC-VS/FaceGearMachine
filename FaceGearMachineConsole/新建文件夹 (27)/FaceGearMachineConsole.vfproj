@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VisualStudioProject ProjectCreator="Intel Fortran" Keyword="Console Application" Version="11.0" ProjectIdGuid="{AD24281F-A6FE-4D51-8D06-49A34CF17703}">
+	<Platforms>
+		<Platform Name="Win32"/>
+		<Platform Name="x64"/>
+	</Platforms>
+	<Configurations>
+		<Configuration Name="Debug|Win32" UseCompiler="ifortCompiler">
+			<Tool Name="VFFortranCompilerTool" SuppressStartupBanner="true" DebugInformationFormat="debugEnabled" Optimization="optimizeDisabled" WarnInterfaces="true" Traceback="true" BoundsCheck="true" StackFrameCheck="true" RuntimeLibrary="rtMultiThreadedDebugDLL"/>
+			<Tool Name="VFLinkerTool" LinkIncremental="linkIncrementalNo" SuppressStartupBanner="true" GenerateDebugInformation="true" SubSystem="subSystemConsole"/>
+			<Tool Name="VFResourceCompilerTool"/>
+			<Tool Name="VFMidlTool" SuppressStartupBanner="true"/>
+			<Tool Name="VFCustomBuildTool"/>
+			<Tool Name="VFPreLinkEventTool"/>
+			<Tool Name="VFPreBuildEventTool"/>
+			<Tool Name="VFPostBuildEventTool"/>
+			<Tool Name="VFManifestTool" SuppressStartupBanner="true"/>
+		</Configuration>
+		<Configuration Name="Debug|x64" UseCompiler="ifxCompiler">
+			<Tool Name="VFFortranCompilerTool" SuppressStartupBanner="true" DebugInformationFormat="debugEnabled" Optimization="optimizeDisabled" WarnInterfaces="true" RealKIND="realKIND8" Traceback="true" BoundsCheck="true" StackFrameCheck="true" RuntimeLibrary="rtMultiThreadedDebugDLL" UseMkl="mklParallel"/>
+			<Tool Name="VFLinkerTool" LinkIncremental="linkIncrementalNo" SuppressStartupBanner="true" GenerateDebugInformation="true" SubSystem="subSystemConsole" AdditionalDependencies="mkl_lapack95_lp64.lib mkl_blas95_lp64.lib"/>
+			<Tool Name="VFResourceCompilerTool"/>
+			<Tool Name="VFMidlTool" SuppressStartupBanner="true" TargetEnvironment="midlTargetAMD64"/>
+			<Tool Name="VFCustomBuildTool"/>
+			<Tool Name="VFPreLinkEventTool"/>
+			<Tool Name="VFPreBuildEventTool"/>
+			<Tool Name="VFPostBuildEventTool"/>
+			<Tool Name="VFManifestTool" SuppressStartupBanner="true"/>
+		</Configuration>
+		<Configuration Name="Release|Win32" UseCompiler="ifortCompiler">
+			<Tool Name="VFFortranCompilerTool" SuppressStartupBanner="true" RuntimeLibrary="rtMultiThreadedDLL"/>
+			<Tool Name="VFLinkerTool" LinkIncremental="linkIncrementalNo" SuppressStartupBanner="true" SubSystem="subSystemConsole"/>
+			<Tool Name="VFResourceCompilerTool"/>
+			<Tool Name="VFMidlTool" SuppressStartupBanner="true"/>
+			<Tool Name="VFCustomBuildTool"/>
+			<Tool Name="VFPreLinkEventTool"/>
+			<Tool Name="VFPreBuildEventTool"/>
+			<Tool Name="VFPostBuildEventTool"/>
+			<Tool Name="VFManifestTool" SuppressStartupBanner="true"/>
+		</Configuration>
+		<Configuration Name="Release|x64" UseCompiler="ifxCompiler">
+			<Tool Name="VFFortranCompilerTool" SuppressStartupBanner="true" RealKIND="realKIND8" RuntimeLibrary="rtMultiThreadedDLL" UseMkl="mklParallel"/>
+			<Tool Name="VFLinkerTool" LinkIncremental="linkIncrementalNo" SuppressStartupBanner="true" SubSystem="subSystemConsole" AdditionalDependencies="mkl_lapack95_lp64.lib mkl_blas95_lp64.lib"/>
+			<Tool Name="VFResourceCompilerTool"/>
+			<Tool Name="VFMidlTool" SuppressStartupBanner="true" TargetEnvironment="midlTargetAMD64"/>
+			<Tool Name="VFCustomBuildTool"/>
+			<Tool Name="VFPreLinkEventTool"/>
+			<Tool Name="VFPreBuildEventTool"/>
+			<Tool Name="VFPostBuildEventTool"/>
+			<Tool Name="VFManifestTool" SuppressStartupBanner="true"/>
+		</Configuration>
+	</Configurations>
+	<Files>
+		<Filter Name="Header Files" Filter="fi;fd;h;inc"/>
+		<Filter Name="Mathematica">
+			<File RelativePath=".\转码\BasicFunction.m"/>
+			<File RelativePath=".\转码\Cross4d.m"/>
+			<File RelativePath=".\转码\CRtransform.m"/>
+			<File RelativePath=".\转码\CRtransformV.m"/>
+			<File RelativePath=".\转码\Curve.m"/>
+			<File RelativePath=".\转码\ExportUG.m"/>
+			<File RelativePath=".\转码\FRframe.m"/>
+			<File RelativePath=".\转码\Revel.m"/>
+			<File RelativePath=".\转码\数控代码-0-根据机床运动坐标重调加工运动-3-二次传动误差-第一侧-滚轮-压力角修正-输出样条点.txt">
+			</File>
+			<File RelativePath=".\转码\数控代码-2-两端面-2-X.txt">
+			</File>
+		</Filter>
+		<Filter Name="Resource Files" Filter="rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe">
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicCoef.f90"/>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicFunction.f90"/>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicMath.f90"/>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_CDATA.f90">
+			</File>
+			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_CubicSpline.f90"/>
+			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_CubicSurf.f90"/>
+			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_DifferentialGeometry.f90"/>
+			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_GeometryCone.f90"/>
+			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_GeometryCurve.f90"/>
+			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_GeometryLine.f90"/>
+			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_ImportData.f90"/>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_NumericAlgebra.f90"/>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_NumericDiff.f90"/>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_NumericIntegral.f90"/>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_NumericOptimization.f90"/>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_NumericSolveEqu.f90"/>
+		</Filter>
+		<Filter Name="Source Files" Filter="f90;for;f;fpp;ftn;def;odl;idl">
+			<File RelativePath=".\Source2.f90">
+			</File>
+			<File RelativePath=".\TAN_FaceCutPara.f90"/>
+			<File RelativePath=".\TAN_FaceGear.f90"/>
+			<File RelativePath=".\TAN_FaceGearPair.f90"/>
+			<File RelativePath=".\TAN_FaceGearPairMachine.f90"/>
+			<File RelativePath=".\TAN_FaceRoller.f90"/>
+			<File RelativePath=".\TAN_FaceWorm.f90"/>
+			<File RelativePath=".\TAN_InvGear.f90"/>
+			<File RelativePath=".\TAN_MachineModify.f90">
+			</File>
+			<File RelativePath=".\TAN_MachineModifyExCircle.f90">
+			</File>
+			<File RelativePath=".\TAN_MachineRoller.f90">
+			</File>
+			<File RelativePath=".\TAN_MachineWorm.f90">
+			</File>
+		</Filter>
+	</Files>
+	<Globals/>
+</VisualStudioProject>

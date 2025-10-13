@@ -1,0 +1,236 @@
+In[428]:= (*开粗*)
+In[429]:= Clear[FiToothUzByThetaG]
+In[430]:= (*WormXOffset=XOffset*)
+WormYOffset=0
+WormZOffset=0
+ToothAngleAxisOffset=0
+Out[430]= 0
+Out[431]= 0
+Out[432]= 0
+In[433]:= 
+In[434]:= (*A轴不动时砂轮理论坐标系变换*)
+In[435]:= Clear[mw0StpAFix]
+mw0StpAFix[
+thetaG3_,(*齿条展成渐开线对应运动*)
+thetaG2_(*虚拟齿轮展成蜗杆对应运动*)
+]=mwStpSimple[thetaG2+thetaG3,(*齿条展成渐开线对应运动*)
+FiToothUzByThetaG[thetaG2+thetaG3,itg1,a,thetaGm],(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+0]
+mtpSw0AFix[thetaG3_,(*齿条展成渐开线对应运动*)thetaG2_]=FullSimplify[Inverse[mw0StpAFix[thetaG3,(*齿条展成渐开线对应运动*)thetaG2]]]
+(*刀具平移坐标系到蜗杆坐标系的坐标变换*)
+mw0StAFix[
+thetaG3_,(*齿条展成渐开线对应运动*)
+thetaG2_(*虚拟齿轮展成蜗杆对应运动*)
+]=FullSimplify[mwSt[
+thetaG3+thetaG2,(*齿条展成渐开线对应运动*)
+FiToothUzByThetaG[thetaG2+thetaG3,itg1,a,thetaGm],(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+0,(*蜗杆运动*)
+ToothHeightAxisOffset(*齿轮绝对坐标系，齿条平移方向偏置，亦即初始相位差*),
+ToothAngleAxisOffset(*齿轮绝对坐标系，齿高方向偏置*),
+WormXOffset,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)
+]]
+mtSw0AFix[
+thetaG3_,(*齿条展成渐开线对应运动*)
+thetaG2_(*虚拟齿轮展成蜗杆对应运动*)
+]=FullSimplify[Inverse[mw0StAFix[thetaG3,thetaG2]]]
+Out[436]= {{Cos[CorrectAngle-thetaG3],0,-Sin[CorrectAngle-thetaG3],-WormXOffset+ToothHeightAxisOffset Cos[thetaG3]+FiToothUzByThetaG[thetaG2+thetaG3,itg1,a,thetaGm] Sin[thetaG3]},{0,1,0,0},{Sin[CorrectAngle-thetaG3],0,Cos[CorrectAngle-thetaG3],Cos[thetaG3] FiToothUzByThetaG[thetaG2+thetaG3,itg1,a,thetaGm]-ToothHeightAxisOffset Sin[thetaG3]},{0,0,0,1}}
+Out[437]= {{Cos[CorrectAngle-thetaG3],0,Sin[CorrectAngle-thetaG3],-ToothHeightAxisOffset Cos[CorrectAngle]+WormXOffset Cos[CorrectAngle-thetaG3]-FiToothUzByThetaG[thetaG2+thetaG3,itg1,a,thetaGm] Sin[CorrectAngle]},{0,1,0,0},{-Sin[CorrectAngle-thetaG3],0,Cos[CorrectAngle-thetaG3],-Cos[CorrectAngle] FiToothUzByThetaG[thetaG2+thetaG3,itg1,a,thetaGm]+ToothHeightAxisOffset Sin[CorrectAngle]-WormXOffset Sin[CorrectAngle-thetaG3]},{0,0,0,1}}
+Out[438]= {{Cos[thetaG3],0,Sin[thetaG3],-WormXOffset+ToothHeightAxisOffset Cos[thetaG3]+FiToothUzByThetaG[thetaG2+thetaG3,itg1,a,thetaGm] Sin[thetaG3]},{0,1,0,0},{-Sin[thetaG3],0,Cos[thetaG3],Cos[thetaG3] FiToothUzByThetaG[thetaG2+thetaG3,itg1,a,thetaGm]-ToothHeightAxisOffset Sin[thetaG3]},{0,0,0,1}}
+Out[439]= {{Cos[thetaG3],0,-Sin[thetaG3],-ToothHeightAxisOffset+WormXOffset Cos[thetaG3]},{0,1,0,0},{Sin[thetaG3],0,Cos[thetaG3],-FiToothUzByThetaG[thetaG2+thetaG3,itg1,a,thetaGm]+WormXOffset Sin[thetaG3]},{0,0,0,1}}
+In[440]:= parwtRollModify1=parwtRollCorrect2;
+parwtRollModify2=parwtRollCorrect2;
+parwtRollModify2[[2]]=alphan->-(alphan/.parwtRollModify1);
+parwtRollModify2[[3]]=alphanTooth->-(alphanTooth/.parwtRollModify1);
+parwtRollModify2[[-1]]=CorrectAngle->-(CorrectAngle/.parwtRollModify1);
+parwtRollModify2[[-3]]=Rollalphan->-(Rollalphan/.parwtRollModify1);
+(*两侧对应的fy*)
+NFfybythetaG1AndhForRoll1[
+thetaG1_,(*齿条展成渐开线对应运动*)
+h_]=(fy/.Solve[MeshEquForwtForthetaG1ForRoll[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,fy]==0,fy][[2(*这里要修改，两侧齿面有差别，另外一面是第2个解*)]]/.Subscript[\[ConstantC], 1]->0)/.parwtRollModify1
+NFfybythetaG1AndhForRoll2[
+thetaG1_,(*齿条展成渐开线对应运动*)
+h_]=(fy/.Solve[MeshEquForwtForthetaG1ForRoll[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,fy]==0,fy][[1(*这里要修改，两侧齿面有差别，另外一面是第2个解*)]]/.Subscript[\[ConstantC], 1]->0)/.parwtRollModify2
+Out[446]= ArcCos[(-74.8527-46 thetaG1 Sin[5 °])/(-74.8527+h Sec[20 °]^2+46 thetaG1 Cos[5 °] Tan[20 °])]
+Out[447]= -ArcCos[(-74.8527+46 thetaG1 Sin[5 °])/(-74.8527+h Sec[20 °]^2-46 thetaG1 Cos[5 °] Tan[20 °])]
+In[448]:= (*(*转动一个导程的thetaG2转角*)
+testThetaG2=2*Pi/iwg2/.parwt2*)
+In[449]:= 
+testSAngle=2*Pi/z1/2/.parwt2
+Out[449]= \[Pi]/23
+In[450]:= (*获得齿厚*)
+FGetToothThick[InMn_,InDm1_,InDeltaS_]:=Module[{tmpThickness,tmpAngleRange},
+tmpThickness=InMn*Pi/2;
+tmpThickness=tmpThickness-InDeltaS;
+Return[tmpThickness]];
+(*齿厚对应转角*)
+FGetToothThickAngle[InMn_,InDm1_,InDeltaS_]:=Module[{tmpThickness,tmpAngleRange},
+tmpThickness=InMn*Pi/2;
+tmpThickness=tmpThickness-InDeltaS;
+tmpAngleRange=tmpThickness/(InDm1/2);
+Return[{-tmpAngleRange/2,tmpAngleRange/2}]];
+
+In[452]:= MachineModifyToothBaseObj
+Out[452]= <|UYFix->-225.,UZFix->1068.44,WormXOffset->-74.,WormYOffset->138,RaHeightOffset->131.,Ra->51.02,SafeUX->0,SafeUYNegative->-64.,SafeUYPositive->-110.,SafeUZ->862.363,WormXFixOffset->-0.5,WormZFixOffset->-138,WormOAUZ->29.315,MachineUYOffset->-195.685,MachineUZOffset->1068.94,hMin->-4,hMax->5.,ThetaG2AddAngle->0,WormAddAngle->0,GearSm->2 \[Pi],GearAxisOffset->74.,HMinCut->-4 Cos[20 °] Sec[25 °],HMaxCut->5.18418,RollerHg->1,RollerTipPT->Null,RollerCutterPT->Null,TheoryTipPT->Null,TheoryRootPT->Null,ParRollModify->Null,RollerObj->Null,WormEdgeZ->{-21.1,21.1},ZInterpDist->1,ZFeedRate->0.1,DepthFeed->1,ThetaG2Interp->0.00349066,ThetaG3Count->41,SideTolerance->0.02,ThetaG2MeshRange->0,ThetaG2ModifyRange->0,ThetaG3ModifyRange->0,SideNotation->0|>
+In[453]:= (*刀盘平放开槽时的点位*)
+Clear[STheoryRollLineInSt,STheoryRollLineInStDh,STheoryRollLineInStDh]
+STheoryRollLineInSt[h_]=FullSimplify[mtStp[CorrectAngle].SToothSurfInSt[h,0]]
+STheoryRollLineInStDh=FullSimplify[D[STheoryRollLineInSt[h],h]/Sqrt[D[STheoryRollLineInSt[h],h].D[STheoryRollLineInSt[h],h]],Rollalphan>-Pi/2&&Rollalphan<Pi/2]
+STheoryRollLineInStpDh=FullSimplify[D[SToothSurfInSt[h,0],h]/Sqrt[D[SToothSurfInSt[h,0],h].D[SToothSurfInSt[h,0],h]],Rollalphan>-Pi/2&&Rollalphan<Pi/2]
+FGetHByThoeryLineHightInSt[InH_]=h/.Solve[STheoryRollLineInSt[h][[1]]==InH,{h}][[1]]
+FGetPointByThoeryLineHightInSt[InH_]=STheoryRollLineInSt[FGetHByThoeryLineHightInSt[InH]]
+Out[454]= {h Cos[CorrectAngle+Rollalphan] Sec[Rollalphan],0,h Sec[Rollalphan] Sin[CorrectAngle+Rollalphan],1}
+Out[455]= {Cos[CorrectAngle+Rollalphan],0,Sin[CorrectAngle+Rollalphan],0}
+Out[456]= {Cos[Rollalphan],0,Sin[Rollalphan],0}
+Out[457]= InH Cos[Rollalphan] Sec[CorrectAngle+Rollalphan]
+Out[458]= {InH,0,InH Tan[CorrectAngle+Rollalphan],1}
+In[459]:= MachineModifyToothBaseObj=MachineModifyExternalObj
+MachineModifyToothBaseObj=Join[MachineModifyToothBaseObj,
+<|(*"hMin"->hMin-RollerGeometryObj["HgForWormTooth"]/.parwtRollModify1,(*额外插入的距离，以便使用Hg偏置*)*)
+"hMin"->hMin/.parwtRollModify1,(*额外插入的距离后续通过直接运动控制来实现*)
+"hMax"->hMax/.parwtRollModify1,(*额外插入的距离后续通过直接运动控制来实现*)
+"Ra"->0.02+da1/2/.parwtRollModify1,(*切削完成对应的外圆半径*)
+"ThetaG2AddAngle"->0,(*对应齿廓两边的thetaG2转动角度*)
+"WormAddAngle"->0,(*对应齿廓两边的蜗杆附加角度*)
+"GearSm"->0,
+"GearAxisOffset"->0,
+"HMinCut"->0,(*加工时对应齿廓范围的最小高度*)
+"HMaxCut"->0,(*加工时对应齿廓范围的最大高度*)
+"RollerHg"->RollerGeometryObj["HgForWormTooth"],
+"RollerTipPT"->Null,(*顶端点的位置向量和切向量*)
+(*"RollerRootPT"->Null,(*顶端点的位置向量和切向量*)*)
+"RollerCutterPT"->Null,(*进行切削用的点位*)
+"TheoryTipPT"->Null,
+"TheoryRootPT"->Null,
+"ParRollModify"->Null,
+"RollerObj"->Null,
+"WormEdgeZ"->0,
+"ZInterpDist"->1,(*Z向插补距离*)
+"ZFeedRate"->0.1,(*无用*)
+"DepthFeed"->1,(*每轮循环深度进给量*)
+"ThetaG2Interp"->0.2Degree,(*刀具转角增量，对应deltafys？*)
+"ThetaG3Count"->41,(*单面螺旋线数*)
+"SideTolerance"->0.02(*侧边余量*),
+"ThetaG2MeshRange"->0,(*ThetaG2展成加工范围*)
+"ThetaG2ModifyRange"->0,(*ThetaG2展成加工范围*)
+"ThetaG3ModifyRange"->0,(*ThetaG3修整加工范围*)
+"SideNotation"->0|>];
+MachineModifyToothBaseObj["WormEdgeZ"]={-WormObj["Tw"]/2-0.1,WormObj["Tw"]/2+0.1}
+MachineModifyToothBaseObj["GearSm"]=FGetToothThick[mmn,dm1,0]/.parwtRollModify1
+MachineModifyToothBaseObj["GearAxisOffset"]=WormObj["Dwa"]/2-da1/2/.par2
+
+MachineModifyToothBaseObj["HMinCut"]=FGetHByThoeryLineHightInSt[MachineModifyToothBaseObj["hMin"]](*由于刀倾转，实际加工的滚轮有效高度要多一点*)/.parwtRollModify1
+MachineModifyToothBaseObj["HMaxCut"]=FGetHByThoeryLineHightInSt[hMax]/.CutterWidth->0/.parwtRollModify1(*由于刀倾转，实际加工的滚轮有效高度要多一点*)
+
+MachineRoughModifyObjPositive=MachineModifyToothBaseObj;
+MachineRoughModifyObjNegative=MachineModifyToothBaseObj;
+MachineRoughModifyObjPositive["ParRollModify"]=parwtRollModify1;
+MachineRoughModifyObjNegative["ParRollModify"]=parwtRollModify2;
+
+
+{MachineRoughModifyObjNegative["ThetaG2AddAngle"],MachineRoughModifyObjPositive["ThetaG2AddAngle"]}=FGetToothThickAngle[mmn,dm1,0]/.MachineRoughModifyObjPositive["ParRollModify"]
+{MachineRoughModifyObjNegative["WormAddAngle"],MachineRoughModifyObjPositive["WormAddAngle"]}={iwg2*MachineRoughModifyObjNegative["ThetaG2AddAngle"]-2*Pi,iwg2*MachineRoughModifyObjPositive["ThetaG2AddAngle"]}/.MachineRoughModifyObjPositive["ParRollModify"]
+MachineRoughModifyObjPositive["SideNotation"]=Sign[alphan/.MachineRoughModifyObjPositive["ParRollModify"]]
+MachineRoughModifyObjNegative["SideNotation"]=Sign[alphan/.MachineRoughModifyObjNegative["ParRollModify"]]
+(*MachineModifyToothBaseObj["ThetaG2Interp"]=0.2Degree*)
+
+Out[459]= <|UYFix->-225.,UZFix->1068.44,WormXOffset->-74.,WormYOffset->138,RaHeightOffset->131.,Ra->51.,SafeUX->0,SafeUYNegative->-64.,SafeUYPositive->-110.,SafeUZ->862.363,WormXFixOffset->-0.5,WormZFixOffset->-138,WormOAUZ->29.315,MachineUYOffset->-195.685,MachineUZOffset->1068.94|>
+Out[461]= {-21.1,21.1}
+Out[462]= 2 \[Pi]
+Out[463]= 74.
+Out[464]= -4 Cos[20 °] Sec[25 °]
+Out[465]= 5.18418
+Out[470]= {-(\[Pi]/46),\[Pi]/46}
+Out[471]= {-((3 \[Pi])/2),-(\[Pi]/2)}
+Out[472]= 1
+Out[473]= -1
+In[474]:= (*滚刀和理论切削刃基本参数*)
+(*MachineRoughModifyToothObj=MachineModifyToothBaseObj;*)
+In[475]:= hList=GenValueList[(hMin/.parwtSolve),(hMax/.parwtSolve),Round[((hMax/.parwtSolve)-(hMin/.parwtSolve))*2+1]];
+fyList=GenValueList[-Pi/8,Pi/8,21];
+TestRollSurf=Table[(mw0StpAFix[0Degree,MachineRoughModifyObjPositive["ThetaG2AddAngle"]]/.MachineRoughModifyObjPositive["ParRollModify"]).SToothSurfInSt[hList[[i]],fyList[[j]]]/.MachineRoughModifyObjPositive["ParRollModify"]/.CutterWidth->0,{i,Length[hList]},{j,Length[fyList]}];
+ExportUGSurf3D[CADModelPath<>"RollSurfInt1.dat",TestRollSurf]
+TestRollSurf=Table[(mw0StpAFix[0,MachineRoughModifyObjNegative["ThetaG2AddAngle"]]/.MachineRoughModifyObjNegative["ParRollModify"]).SToothSurfInSt[hList[[i]],fyList[[j]]]/.MachineRoughModifyObjNegative["ParRollModify"]/.CutterWidth->0,{i,Length[hList]},{j,Length[fyList]}];
+ExportUGSurf3D[CADModelPath<>"RollSurfInt2.dat",TestRollSurf]
+Out[478]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\RollSurfInt1.dat
+Out[480]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\RollSurfInt2.dat
+In[481]:= (*根据齿高参数得出两端理论点坐标和切向*)
+FGetTheoryPointAndTangentInSt[InH_]:=Module[{tmpResult},
+tmpResult=Table[0,{2},{2}];
+tmpResult[[1,2]]=STheoryRollLineInStpDh/.parwtRollModify1;(*理论刀切线*)
+tmpResult[[2,2]]=STheoryRollLineInStpDh/.parwtRollModify2;(*理论刀切线*)
+tmpResult[[1,1]]=STheoryRollLineInSt[InH]/.parwtRollModify1(*理论点*);
+tmpResult[[2,1]]=STheoryRollLineInSt[InH]/.parwtRollModify2;
+Return[tmpResult];
+];
+FGetTheoryPointAndTangentInStForOneSideRough[InH_,InMachineObj_]:=Module[{tmpResult},
+tmpResult=Table[0,{2}];
+
+tmpResult[[2]]=STheoryRollLineInStpDh/.InMachineObj["ParRollModify"];(*理论刀切线*)
+tmpResult[[1]]=STheoryRollLineInSt[InH]/.InMachineObj["ParRollModify"](*理论点*);
+Return[tmpResult];
+];
+In[483]:= FGetTheoryPointAndTangentInSt[4]
+Out[483]= {{{4 Cos[25 °] Sec[20 °],0,4 Sec[20 °] Sin[25 °],1},{Cos[20 °],0,Sin[20 °],0}},{{4 Cos[25 °] Sec[20 °],0,-4 Sec[20 °] Sin[25 °],1},{Cos[20 °],0,-Sin[20 °],0}}}
+In[484]:= RollerObjForWorm
+Out[484]= <|alphan->20 °,Tg->45,Da->158,Ra->79,Ha->4,Sa->2.02794,Sm->4.9397,Dm->150,Rm->75.|>
+In[485]:= (*根据滚轮生成参数*)
+Clear[FGetMachineRollerObj]
+FGetMachineRollerObj[InRollerObj_,InMachineObj_]:=Module[{ResultMachineObj,tmpSideNotation},
+ResultMachineObj=InMachineObj;
+ResultMachineObj["RollerObj"]=InRollerObj;
+tmpSideNotation=Sign[alphanTooth/.InMachineObj["ParRollModify"]]*1;
+If[tmpSideNotation>0(*正面*),
+ResultMachineObj["RollerTipPT"]={{-ResultMachineObj["RollerObj"][["Da"]]/2,0,ResultMachineObj["RollerObj"][["Sa"]]/2,1},
+Normalize[(D[SToothLineInStModify[h],h]/.Rollalphan->ResultMachineObj["RollerObj"]["alphan"])]},
+(*负面*)
+ResultMachineObj["RollerObj"]["alphan"]=-ResultMachineObj["RollerObj"]["alphan"];
+ResultMachineObj["RollerTipPT"]={{-ResultMachineObj["RollerObj"][["Da"]]/2,0,-ResultMachineObj["RollerObj"][["Sa"]]/2,1},
+Normalize[(D[SToothLineInStModify[h],h]/.Rollalphan->ResultMachineObj["RollerObj"]["alphan"])]}
+
+
+];
+(*Print[ResultMachineObj["RollerObj"]];*)
+ResultMachineObj["TheoryTipPT"]=FGetTheoryPointAndTangentInStForOneSideRough[ResultMachineObj["HMinCut"],ResultMachineObj];
+ResultMachineObj["TheoryRootPT"]=FGetTheoryPointAndTangentInStForOneSideRough[ResultMachineObj["HMaxCut"],ResultMachineObj];
+ResultMachineObj["RollerCutterPT"]=ResultMachineObj["RollerTipPT"];
+Return[ResultMachineObj];
+
+]
+In[487]:= RollerObjForWormRough=FGetRollerObj[RollerGeometryObj,0,Abs[MachineRoughModifyObjPositive["HMinCut"]]];
+MachineRoughModifyObjPositive=FGetMachineRollerObj[RollerObjForWormRough,MachineRoughModifyObjPositive];
+MachineRoughModifyObjNegative=FGetMachineRollerObj[RollerObjForWormRough,MachineRoughModifyObjNegative];
+In[490]:= (*获取理论坐标点*)
+FGetTheoryPointByRollerInSw0[InThetaG3_,InThetaG2_,InTeoryCP_,InTeoryCT_,InParWtRollModify_]:=Module[{},Return[{
+mw0StAFix[InThetaG3,InThetaG2].InTeoryCP/.InParWtRollModify,
+mw0StAFix[InThetaG3,InThetaG2].InTeoryCT/.InParWtRollModify}
+]]
+In[491]:= Clear[FGetMachineCoorByPointAtSt1,FGetMachineCoorByTipPointAtSt]
+In[492]:= mw0StAFix[InThetaG3,InThetaG2].{x,y,z,0}
+Out[492]= {x Cos[InThetaG3]+z Sin[InThetaG3],y,z Cos[InThetaG3]-x Sin[InThetaG3],0}
+In[493]:= (*根据在平移坐标系中的顶点和相位求对应转轴坐标*)
+FGetRotAByVectorModify[InWt_,InRt_]:=FGetRotA[InWt[[1]],InWt[[3]],InRt[[1]],InRt[[3]]];
+FGetMachineCoorByVectorModify[InWt_,InRt_,RotA_,InMachineModifyExternalObj_]:=FGetMachineCoorExternal[InWt[[1]],InWt[[3]],InRt[[1]],InRt[[3]],RotA,InMachineModifyExternalObj]
+FGetMachineCoorByPointAtStWithRotA[InThetaG3_,InThetaG2_,InRotA_,InTeoryCP_,InMachineObj_]:=Module[{tmpTheoryPointInSw,tmpU,tmpRotB},
+tmpTheoryPointInSw=mw0StAFix[InThetaG3,InThetaG2].InTeoryCP/.InMachineObj["ParRollModify"];
+(*tmpTheoryPointInSw=mw0StAFix[InThetaG3,InThetaG2].InTeoryCP/.parwtRollModify1;
+tmpTheoryTangentInSw=mw0StAFix[InThetaG3,InThetaG2].InTeoryCT/.parwtRollModify1;*)
+(*tmpRotA=FGetRotAByVectorModify[tmpTheoryTangentInSw,InRT];*)
+tmpU=FGetMachineCoorByVectorModify[tmpTheoryPointInSw,InMachineObj["RollerCutterPT"][[1]],InRotA,InMachineObj];
+tmpRotB=InMachineObj["WormAddAngle"]+(iwg2*InThetaG2/.InMachineObj["ParRollModify"]);
+Return[N[Join[tmpU[[1;;3]],{InRotA,tmpRotB}]]];
+]
+(*同时计算A轴转角*)
+FGetMachineCoorByPointAtSt[InThetaG3_,InThetaG2_,InTeoryCP_,InTeoryCT_,InMachineObj_]:=Module[{tmpTheoryPointInSw,tmpTheoryTangentInSw,tmpRotA,tmpU,tmpRotB},
+{tmpTheoryPointInSw,tmpTheoryTangentInSw}=FGetTheoryPointByRollerInSw0[InThetaG3,InThetaG2,InTeoryCP,InTeoryCT,InMachineObj["ParRollModify"]];
+tmpRotA=FGetRotAByVectorModify[tmpTheoryTangentInSw,InMachineObj["RollerCutterPT"][[2]]];
+tmpU=FGetMachineCoorByVectorModify[tmpTheoryPointInSw,InMachineObj["RollerCutterPT"][[1]],tmpRotA,InMachineObj];
+tmpRotB=InMachineObj["WormAddAngle"]+(iwg2*InThetaG2/.InMachineObj["ParRollModify"]);
+Return[N[Join[tmpU[[1;;3]],{tmpRotA,tmpRotB}]]];
+]
+
+In[497]:= 
+In[498]:= 

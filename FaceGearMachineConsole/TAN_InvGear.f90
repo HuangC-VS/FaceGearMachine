@@ -22,6 +22,10 @@ module TAN_InvGear
         real::alphan=25*Degree!压力角
         real::BB=25!齿宽
         
+        ! 添加新的成员变量
+        real::DeltaS=0.0!齿厚修正量
+        real::ThetaG2AddAngle=0.0!ThetaG2附加转角
+        
         ! Properties from TheoryModifyInv_Tan
         type(Spline_Tan)::Curve!2维曲线
         real,pointer::Surf(:,:,:) => null()
@@ -35,6 +39,10 @@ module TAN_InvGear
         procedure :: CalcPara=>InvGear_CalcPara_Tan
         procedure :: DeleteSpace=>InvGear_DeleteSpace_Tan
         procedure :: CreateSpace=>InvGear_CreateSpace_Tan
+        ! 添加新的函数
+        procedure :: GetToothThick => InvGear_GetToothThick_Tan
+        procedure :: GetToothThickAngle => InvGear_GetToothThickAngle_Tan!半齿厚对应转角访问
+        procedure :: SetToothThickCorrection => InvGear_SetToothThickCorrection_Tan!该边对应的半齿厚转角
         final :: InvGear_Destructor_Tan
     end type InvGear_Tan
     
@@ -69,13 +77,13 @@ module TAN_InvGear
     return
     end subroutine InvGear_DefinePara_Tan
     !第一部分，理论渐开线齿轮参数计算
-    !计算渐开线齿轮参数
+    !计算渐开线相关参数
     subroutine InvGear_CalcPara_Tan(this,InZ2)
     implicit none
     class(InvGear_Tan)::this
     real::InZ2
     
-    ! 计算渐开线齿轮相关参数
+    ! 计算渐开线相关参数
     this%delta=ATAN(this%z1/InZ2)!面齿轮节锥角,目前只适用于90度的情况
     this%ha1=this%haX*this%mmn
     this%hf1=this%hfX*this%mmn
@@ -94,9 +102,69 @@ module TAN_InvGear
     
     ! 计算半齿厚
     this%SemiToothThickness=pi*this%rm1/this%z1
-    
+    ! 计算半齿厚对应转角范围
+    call this%SetToothThickCorrection(this%DeltaS)
     return
     end subroutine InvGear_CalcPara_Tan
+    
+    !获得齿厚 - 对应Mathematica的FGetToothThick函数
+    real function InvGear_GetToothThick_Tan(this, InDeltaS) result(ToothThickness)
+    implicit none
+    class(InvGear_Tan), intent(in) :: this
+    real, intent(in) :: InDeltaS
+    
+    ! 根据Mathematica代码: tmpThickness=InMn*Pi/2; tmpThickness=tmpThickness-InDeltaS;
+    ToothThickness = this%mmn * PI / 2.0
+    ToothThickness = ToothThickness - InDeltaS
+    
+    end function InvGear_GetToothThick_Tan
+    
+    !齿厚对应转角 - 对应Mathematica的FGetToothThickAngle函数  
+    subroutine InvGear_GetToothThickAngle_Tan(this, InDeltaS, AngleRange)
+    implicit none
+    class(InvGear_Tan), intent(in) :: this
+    real, intent(in) :: InDeltaS
+    real, intent(out) :: AngleRange(2)
+    real :: tmpThickness, tmpAngleRange
+    
+    ! 根据Mathematica代码计算齿厚
+    tmpThickness = this%mmn * PI / 2.0
+    tmpThickness = tmpThickness - InDeltaS
+    
+    ! 计算对应的转角范围
+    tmpAngleRange = tmpThickness / (this%dm1 / 2.0)
+    
+    ! 返回角度范围 {-tmpAngleRange/2, tmpAngleRange/2}
+    AngleRange(1) = -tmpAngleRange / 2.0
+    AngleRange(2) = tmpAngleRange / 2.0
+    
+    end subroutine InvGear_GetToothThickAngle_Tan
+    
+    !设置齿厚修正和ThetaG2AddAngle - 根据SideNotation条件设置
+    subroutine InvGear_SetToothThickCorrection_Tan(this, InDeltaS)
+    implicit none
+    class(InvGear_Tan), intent(inout) :: this
+    real, intent(in) :: InDeltaS
+    real :: AngleRange(2), tmpAngleRange
+    
+    ! 设置DeltaS
+    this%DeltaS = InDeltaS
+    
+    ! 计算齿厚对应的转角范围
+    call this%GetToothThickAngle(InDeltaS, AngleRange)
+    tmpAngleRange = AngleRange(2) - AngleRange(1)  ! 总转角范围
+    
+    ! 根据SideNotation条件设置ThetaG2AddAngle
+    if (this%SideNotation == 1) then
+        ! 当SideNotation==1时，ThetaG2AddAngle=tmpAngleRange
+        this%ThetaG2AddAngle = tmpAngleRange/2.0
+    else
+        ! 否则ThetaG2AddAngle=-tmpAngleRange/2
+        this%ThetaG2AddAngle = -tmpAngleRange / 2.0
+    end if
+    
+    end subroutine InvGear_SetToothThickCorrection_Tan
+    
     !第二部分，理论渐开线齿廓曲面计算
     !删除理论修正渐开线齿轮空间
     subroutine InvGear_DeleteSpace_Tan(this)  

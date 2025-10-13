@@ -1,0 +1,58 @@
+In[1256]:= Clear[mmwuzSw,mmwrSmwuz,mmwrSmwuz,mmwrSmwuz,mrSmwr,mmrSmw]
+In[1257]:= mmwr0Smwr[Pi/2].{1,0,0,0}
+Out[1257]= {0,0,1,0}
+In[1258]:= Clear[mmwrSmwr0,mmwr0Smwuz]
+In[1259]:= 
+In[1260]:= (*建立蜗杆理论模型运动坐标系到蜗杆机床运动坐标系的坐标变换,Clear[mtwSmw,mmwStw],以OA点为轴向基准，*)
+
+mmwuzSmw[WormZFixOffset_(*将砂轮中心调整到坐标系原点的固定偏置*)]=CRtransform[xy,0,0,0,WormZFixOffset];(*蜗杆理论坐标系到蜗杆基准平移坐标系的变换*)
+mmwrSmwuz[WormUZ_,WormXFixOffset_]=CRtransform[xy,0,-WormXFixOffset,0,WormUZ];(*蜗杆平移坐标系到蜗杆转动坐标系坐标变换,WormUZ=0时代表蜗杆安装基准面与OA重合*)
+mmwuzSmwr[WormUZ_,WormXFixOffset_]=FullSimplify[Inverse[mmwrSmwuz[WormUZ,WormXFixOffset]]]
+mmwrSmwr0[RotA_]=CRtransform[zx,-RotA,0,0,0];
+mmwr0Smwr[RotA_]=FullSimplify[Inverse[mmwrSmwr0[RotA]]];
+mmrSmwr0[WormOAUX_,WormOAUY_(*滚轮到OA的偏置量，Y向为0*),WormOAUZ_]=CRtransform[xy,0,WormOAUX,WormOAUY,WormOAUZ];(*蜗杆旋转中心点到滚轮坐标系偏置量*)
+mmr0Smwr[WormOAUX_,WormOAUY_(*滚轮到OA的偏置量，Y向为0*),WormOAUZ_]=FullSimplify[Inverse[mmrSmwr0[WormOAUX,WormOAUY,WormOAUZ]]]
+(*加工时从蜗杆坐标系到滚轮坐标系的坐标变换*)
+
+mmrSmw[RotA_,WormOAUX_(*加工坐标系Z向*),WormOAUY_(*加工坐标系X向*),WormUZ_(*加工坐标系Y向*),(*后面为固定参数*)WormXFixOffset_,WormZFixOffset_,WormOAUZ_(*对应delataac*)]=FullSimplify[
+mmrSmwr0[WormOAUX,WormOAUY(*滚轮到OA的偏置量，Y向为0*),WormOAUZ].mmwr0Smwr[RotA].mmwrSmwuz[WormUZ,WormXFixOffset].mmwuzSmw[WormZFixOffset]]
+mmwSmr[RotA_,WormOAUX_(*加工坐标系Z向*),WormOAUY_(*加工坐标系X向*),WormUZ_(*加工坐标系Y向*),(*后面为固定参数*)WormXFixOffset_,WormZFixOffset_,WormOAUZ_(*对应delataac*)]=FullSimplify[Inverse[mmrSmw[RotA,WormOAUX,WormOAUY(*滚轮到OA的偏置量，Y向为0*),WormUZ,(*后面为固定参数*)WormXFixOffset,WormZFixOffset,WormOAUZ(*对应delataac*)]]]
+Out[1262]= {{1,0,0,WormXFixOffset},{0,1,0,0},{0,0,1,-WormUZ},{0,0,0,1}}
+Out[1266]= {{1,0,0,-WormOAUX},{0,1,0,-WormOAUY},{0,0,1,-WormOAUZ},{0,0,0,1}}
+Out[1267]= {{Cos[RotA],0,-Sin[RotA],WormOAUX-WormXFixOffset Cos[RotA]-(WormUZ+WormZFixOffset) Sin[RotA]},{0,1,0,WormOAUY},{Sin[RotA],0,Cos[RotA],WormOAUZ+(WormUZ+WormZFixOffset) Cos[RotA]-WormXFixOffset Sin[RotA]},{0,0,0,1}}
+Out[1268]= {{Cos[RotA],0,Sin[RotA],WormXFixOffset-WormOAUX Cos[RotA]-WormOAUZ Sin[RotA]},{0,1,0,-WormOAUY},{-Sin[RotA],0,Cos[RotA],-WormUZ-WormZFixOffset-WormOAUZ Cos[RotA]+WormOAUX Sin[RotA]},{0,0,0,1}}
+In[1269]:= MachineModifyExternalObj["WormXFixOffset"]=MachineObj["deltaab"]
+MachineModifyExternalObj["WormZFixOffset"]=-WormObj["TMeanToW"]
+MachineModifyExternalObj["WormOAUZ"]=MachineObj["deltaac"]-(MachineObj["Ypw"]-MachineObj["Ycw"])-RollerObjForExternal["Tg"]/2
+MachineModifyExternalObj["MachineUYOffset"]=MachineObj["Ycw"]+MachineObj["deltaac"]
+MachineModifyExternalObj["MachineUZOffset"]=MachineObj["zbd"]-MachineObj["deltaab"]
+Out[1269]= -0.5
+Out[1270]= -138
+Out[1271]= 29.315
+Out[1272]= -195.685
+Out[1273]= 1068.94
+In[1275]:= mmrSmwForExternal[RotA_,WormOAUX_(*加工坐标系Z向*),WormUZ_(*加工坐标系Y向*)]=mmrSmw[RotA,WormOAUX(*加工坐标系Z向*),0(*加工坐标系X向*),WormUZ(*加工坐标系Y向*),MachineModifyExternalObj["WormXFixOffset"],MachineModifyExternalObj["WormZFixOffset"],MachineModifyExternalObj["WormOAUZ"]];
+mmwSmrForExternal[RotA_,WormOAUX_(*加工坐标系Z向*),WormUZ_(*加工坐标系Y向*)]=mmwSmr[RotA,WormOAUX(*加工坐标系Z向*),0(*加工坐标系X向*),WormUZ(*加工坐标系Y向*),MachineModifyExternalObj["WormXFixOffset"],MachineModifyExternalObj["WormZFixOffset"],MachineModifyExternalObj["WormOAUZ"]]
+Out[1276]= {{Cos[RotA],0,Sin[RotA],-0.5-WormOAUX Cos[RotA]-29.315 Sin[RotA]},{0,1,0,0},{-Sin[RotA],0,Cos[RotA],138-WormUZ-29.315 Cos[RotA]+WormOAUX Sin[RotA]},{0,0,0,1}}
+In[1277]:= mmrSmwForExternal[Pi/2,0,0].{0,0,0,1}
+Out[1277]= {138.,0.,29.815,1.}
+In[1278]:= (*根据所需向量求解A轴转角*)
+tmpSolveVector=mmwSmrForExternal[RotA,WormOAUX(*加工坐标系Z向*),WormUZ(*加工坐标系Y向*)].{Rtx,0,Rtz,0};
+FGetRotA[Wtx_,Wtz_,Rtx_,Rtz_]=RotA/.(Solve[tmpSolveVector[[1]]/tmpSolveVector[[3]]==Wtx/Wtz,{RotA}]/.Subscript[\[ConstantC], 1]->0)[[2]]
+Out[1279]= ArcTan[(Rtx Wtx+Rtz Wtz)/Sqrt[Rtx^2 Wtx^2+Rtz^2 Wtx^2+Rtx^2 Wtz^2+Rtz^2 Wtz^2],((Rtx Rtz Wtx^2)/Sqrt[(Rtx^2+Rtz^2) (Wtx^2+Wtz^2)]-(Rtx^2 Wtx Wtz)/Sqrt[(Rtx^2+Rtz^2) (Wtx^2+Wtz^2)]+(Rtz^2 Wtx Wtz)/Sqrt[(Rtx^2+Rtz^2) (Wtx^2+Wtz^2)]-(Rtx Rtz Wtz^2)/Sqrt[(Rtx^2+Rtz^2) (Wtx^2+Wtz^2)])/(Rtx Wtx+Rtz Wtz)]
+In[1280]:= Clear[FGetOAUXUZExternal]
+In[1282]:= (*根据滚轮坐标系点与蜗杆坐标系点重合求WormOAUX，WormUZ值*)
+FGetOAUXUZExternal[Wx_,Wz_,Rx_,Rz_,RotA_,(*后面为固定参数*)WormXFixOffset_,WormZFixOffset_,WormOAUZ_]={WormOAUX,WormUZ}/.FullSimplify[Solve[(mmwSmr[RotA,WormOAUX(*加工坐标系Z向*),0,WormUZ(*加工坐标系Y向*),(*后面为固定参数*)WormXFixOffset,WormZFixOffset,WormOAUZ(*对应delataac*)].{Rx,0,Rz,1})[[{1,3}]]=={Wx,Wz},{WormOAUX,WormUZ}][[1]]]
+(*FGetOAUXUZ[Wx_,Wz_,Rx_,Rz_,RotA_]={WormOAUX,WormUZ}/.Solve[(mmwSmrForExternal[RotA,WormOAUX(*加工坐标系Z向*),WormUZ(*加工坐标系Y向*)].{Rx,0,Rz,1})[[{1,3}]]=={Wx,Wz},{WormOAUX,WormUZ}]*)
+Out[1282]= {Rx+(WormXFixOffset-Wx) Sec[RotA]+(Rz-WormOAUZ) Tan[RotA],-Sec[RotA] (-Rz+WormOAUZ+(WormZFixOffset+Wz) Cos[RotA]+(-WormXFixOffset+Wx) Sin[RotA])}
+In[1284]:= FGetMachineCoorExternal[Wx_,Wz_,Rx_,Rz_,RotA_,InMachineModifyExternalObj_]:=Module[{tmpOffset,tmpCoorInSr,tmpMachineCoor},
+tmpOffset=FGetOAUXUZExternal[Wx,Wz,Rx,Rz,RotA,InMachineModifyExternalObj["WormXFixOffset"],InMachineModifyExternalObj["WormZFixOffset"],InMachineModifyExternalObj["WormOAUZ"]];
+(*Print[InMachineModifyExternalObj["WormZFixOffset"]];
+Print[tmpOffset];*)
+(*是确定各运动轴坐标，而不是绝对坐标*)
+tmpMachineCoor={0,tmpOffset[[2]]+InMachineModifyExternalObj["MachineUYOffset"],tmpOffset[[1]]+InMachineModifyExternalObj["MachineUZOffset"],1};(*
+tmpCoorInSr=mmrSmw[RotA,tmpOffset[[1]],0,tmpOffset[[2]],InMachineModifyExternalObj["WormXFixOffset"],0,InMachineModifyExternalObj["WormOAUZ"]].{0,0,0,1};
+tmpMachineCoor=mmSrForExternal[0,InMachineModifyExternalObj["UYFix"],InMachineModifyExternalObj["UZFix"]].tmpCoorInSr;*)
+Return[tmpMachineCoor]
+
+]

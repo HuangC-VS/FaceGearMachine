@@ -1,0 +1,964 @@
+In[1]:= (*预定义基本函数*)
+Clear["Global`*"]
+currentDirectory=NotebookDirectory[]
+CADModelPath="D:\\WorkSpace\\HengXiang\\120\\CADModel\\20250714-MachineTool\\"
+Get["Cross4d`",Path->currentDirectory]
+Get["Revel`",Path->currentDirectory]
+Get["CRtransform`",Path->currentDirectory]
+Get["CRtransformV`",Path->currentDirectory]
+Get["Curve`",Path->currentDirectory]
+Get["FRframe`",Path->currentDirectory]
+Get["ExportUG`",Path->currentDirectory]
+Get["BasicFunction`",Path->currentDirectory]
+?Cycloid
+?Revel
+?CRtransform
+?FRframe
+?Cross4d
+?NoInvolute
+?ExportUGCurve
+?ExportUGSurf3D
+?GenValueList
+Out[2]= D:\WorkSpace\HengXiang\120\算法\执行期\机床运动\转码\
+Out[3]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\
+Out[12]=  Symbol	
+Cycloid[theta3_,R1_,m_,k1_,t_]求标准摆线方程	
+	\[SpanFromLeft]
+
+
+Out[13]=  Symbol	
+Revel[w1_,w2_,m01_,r1_,e_,v1_,v2_]求相对速度	
+	\[SpanFromLeft]
+
+
+Out[14]=  Symbol	
+CRtransform[xy_,theta_,c_,d_,e_]齐次坐标变换矩阵,从老坐标到新坐标逆时针旋转为正，c，d，e为老坐标原点在新坐标中的表示	
+	\[SpanFromLeft]
+
+
+Out[15]=  Symbol	
+FRframe[r1_,t_]求Frenet标架	
+	\[SpanFromLeft]
+
+
+Out[16]=  Symbol	
+Cross4d[r1_,r2_]齐次坐标的叉积	
+	\[SpanFromLeft]
+
+
+Out[17]=  Symbol	
+NoInvolute[R1_,t_]普通渐开线方程	
+	\[SpanFromLeft]
+
+
+Out[18]=  Symbol	
+ExportUGCurve[ExportPath_,InData_]导出UG数据文件	
+	\[SpanFromLeft]
+
+
+Out[19]=  Symbol	
+ExportUGSurf3D[ExportPath,InData]导出UG数据文件	
+	\[SpanFromLeft]
+
+
+Out[20]=  Symbol	
+GenValueList[StartValue_,EndValue_,ValueNum_]生成矢量列表	
+	\[SpanFromLeft]
+
+
+In[21]:= (*
+
+第一部分
+
+渐开线齿廓和面齿轮方程求取*)
+In[22]:= (*定义坐标系*)
+(*小齿轮与面齿轮的坐标变换矩阵，0-标准渐开线齿轮对应静坐标系，1-标准渐开线齿轮对应动坐标系，p-标准面齿轮对应静坐标系，以及机床坐标系，2-标准面齿轮对应动坐标系，均以Z轴为转轴，轴交角为beta角*)
+m10[theta1_]=CRtransform[xy,theta1,0,0,0]
+m01[theta1_]=FullSimplify[Inverse[m10[theta1]]]
+mp0[beta_]=CRtransform[zx,-beta,0,0,0]
+m0p[beta_]=FullSimplify[Inverse[mp0[beta]]]
+m2p[theta1_,i21_]=CRtransform[xy,i21*theta1,0,0,0]
+mp2[theta1_,i21_]=FullSimplify[Inverse[m2p[theta1,i21]]]
+m21[theta1_,beta_,i21_]=FullSimplify[m2p[theta1,i21].mp0[beta].Inverse[m10[theta1]]]
+m12[theta1_,beta_,i21_]=FullSimplify[Inverse[m21[theta1,beta,i21]]]
+Out[22]= {{Cos[theta1],Sin[theta1],0,0},{-Sin[theta1],Cos[theta1],0,0},{0,0,1,0},{0,0,0,1}}
+Out[23]= {{Cos[theta1],-Sin[theta1],0,0},{Sin[theta1],Cos[theta1],0,0},{0,0,1,0},{0,0,0,1}}
+Out[24]= {{Cos[beta],0,Sin[beta],0},{0,1,0,0},{-Sin[beta],0,Cos[beta],0},{0,0,0,1}}
+Out[25]= {{Cos[beta],0,-Sin[beta],0},{0,1,0,0},{Sin[beta],0,Cos[beta],0},{0,0,0,1}}
+Out[26]= {{Cos[i21 theta1],Sin[i21 theta1],0,0},{-Sin[i21 theta1],Cos[i21 theta1],0,0},{0,0,1,0},{0,0,0,1}}
+Out[27]= {{Cos[i21 theta1],-Sin[i21 theta1],0,0},{Sin[i21 theta1],Cos[i21 theta1],0,0},{0,0,1,0},{0,0,0,1}}
+Out[28]= {{Cos[beta] Cos[theta1] Cos[i21 theta1]+Sin[theta1] Sin[i21 theta1],-Cos[beta] Cos[i21 theta1] Sin[theta1]+Cos[theta1] Sin[i21 theta1],Cos[i21 theta1] Sin[beta],0},{Cos[i21 theta1] Sin[theta1]-Cos[beta] Cos[theta1] Sin[i21 theta1],Cos[theta1] Cos[i21 theta1]+Cos[beta] Sin[theta1] Sin[i21 theta1],-Sin[beta] Sin[i21 theta1],0},{-Cos[theta1] Sin[beta],Sin[beta] Sin[theta1],Cos[beta],0},{0,0,0,1}}
+Out[29]= {{Cos[beta] Cos[theta1] Cos[i21 theta1]+Sin[theta1] Sin[i21 theta1],Cos[i21 theta1] Sin[theta1]-Cos[beta] Cos[theta1] Sin[i21 theta1],-Cos[theta1] Sin[beta],0},{-Cos[beta] Cos[i21 theta1] Sin[theta1]+Cos[theta1] Sin[i21 theta1],Cos[theta1] Cos[i21 theta1]+Cos[beta] Sin[theta1] Sin[i21 theta1],Sin[beta] Sin[theta1],0},{Cos[i21 theta1] Sin[beta],-Sin[beta] Sin[i21 theta1],Cos[beta],0},{0,0,0,1}}
+In[30]:= (*定义渐开线齿廓方程*)
+(*渐开线齿廓方程*)
+Clear[rInv,SInv]
+InvCurve[t_,rb_]=CRtransform[xy,-Pi/2,0,0,0].{rb*(Sin[t]-t*Cos[t]),rb*(Cos[t]+t*Sin[t]),0,1}(*曲线方程*)
+InvSurf[t_,h_,rb_]=InvCurve[t,rb]+{0,0,h,0}(*齿廓方程*)
+Out[31]= {-rb (Cos[t]+t Sin[t]),rb (-t Cos[t]+Sin[t]),0,1}
+Out[32]= {-rb (Cos[t]+t Sin[t]),rb (-t Cos[t]+Sin[t]),h,1}
+In[33]:= 
+(*基本几何参数*)
+CADModelPath="D:\\WorkSpace\\HengXiang\\120\\CADModel\\20250714-MachineTool\\"(*定义输出文件目录*)
+par1={beta->-90Degree,alphan->25Degree,alphanTooth->20Degree(*这里要修改，两侧齿面有差别，差正负号*),mmn->4,z1->23,z2->86,B->25,ha1->1.25,hf1->1,WormN->1(*蜗杆头数*)};
+par2=Join[par1,
+{
+TransDistance->mmn*(z1-z12)/2,(*由于虚拟齿轮理论齿数和实际加工齿数有差别，计算出的面齿轮坐标和之前基准齿廓Z轴节点有一定偏置，为便于对比，将齿面沿Z轴平移以使其与基准齿廓节点重合*)
+i21->z1/z2,
+i1w->WormN/z1,
+i2w->WormN/z2,
+iw1->z1/WormN,
+iw2->z2/WormN,
+delta1->ArcTan[z1/z2](*渐开线齿轮节锥角*),delta2->ArcTan[z2/z1](*面齿轮节锥角*),
+dm1->mmn*z1,da1->mmn*z1+2*ha1*mmn,df1->mmn*z1-2*hf1*mmn,
+rb->mmn*z1/2*Cos[alphan],
+FaceGearRMin->162,FaceGearRMax->182,FaceGearRMean->mmn*z2/2
+
+}/.par1]
+Out[33]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\
+Out[35]= {beta->-90 °,alphan->25 °,alphanTooth->20 °,mmn->4,z1->23,z2->86,B->25,ha1->1.25,hf1->1,WormN->1,TransDistance->2 (23-z12),i21->23/86,i1w->1/23,i2w->1/86,iw1->23,iw2->86,delta1->ArcTan[23/86],delta2->ArcTan[86/23],dm1->92,da1->102.,df1->84,rb->46 Cos[25 °],FaceGearRMin->162,FaceGearRMax->182,FaceGearRMean->172}
+In[36]:= (*根据半径计算渐开线参数*)
+Clear[GetInvParaByRadius]
+GetInvParaByRadius[Radius_,t0_,rb_]:=If[Radius>rb,t/.FindRoot[InvCurve[t,rb][[1;;3]].InvCurve[t,rb][[1;;3]]==Radius*Radius,{t,t0}],Print["半径小于基圆半径"];Return[0.001]]
+tInDm1=GetInvParaByRadius[(dm1/2/.par2),0.1,rb/.par2]
+tInDa1=GetInvParaByRadius[(da1/2/.par2),0.1,rb/.par2]
+tInDf1=GetInvParaByRadius[(df1/2/.par2),0.1,rb/.par2]
+Out[38]= 0.466308
+Out[39]= 0.704619
+Out[40]= 0.122144
+In[41]:= (*渐开线齿面对应半径齿线转到X坐标为0位置时所需角度，两解分别对应左右齿面*)
+InvRadius[t_,rb_]=Sqrt[FullSimplify[(InvCurve[t,rb][[1;;2]]).(InvCurve[t,rb][[1;;2]])]];
+tForInvRadius[InR_,rb_]=t/.Solve[InvRadius[t,rb]==InR,{t}];
+IniRotFor[InR_,rb_]=Table[IniRot/.FullSimplify[Solve[FullSimplify[(CRtransform[xy,-IniRot(*初始偏角*),0,0,0].InvCurve[tForInvRadius[InR,rb][[i]],rb])][[2]]==0,IniRot]][[2+i]],{i,2}]
+\:6B63\:5728\:8BA1\:7B97In[41]:= Solve::nongen: 可能存在使某些解或所有解都无效的参数值.
+\:6B63\:5728\:8BA1\:7B97In[41]:= Solve::ifun: Solve 正在使用反函数，因此可能无法找到某些解；请使用 Reduce 来获取完整的解信息.
+\:6B63\:5728\:8BA1\:7B97In[41]:= Solve::ifun: Solve 正在使用反函数，因此可能无法找到某些解；请使用 Reduce 来获取完整的解信息.
+Out[43]= {-ArcSec[(Sqrt[2] InR)/Sqrt[InR^2-(InR^2-2 rb^2) Cos[(2 Sqrt[(InR-rb) (InR+rb)])/rb]+2 rb Sqrt[(InR-rb) (InR+rb)] Sin[(2 Sqrt[(InR-rb) (InR+rb)])/rb]]],ArcSec[(Sqrt[2] InR)/Sqrt[InR^2-(InR^2-2 rb^2) Cos[(2 Sqrt[(InR-rb) (InR+rb)])/rb]+2 rb Sqrt[(InR-rb) (InR+rb)] Sin[(2 Sqrt[(InR-rb) (InR+rb)])/rb]]]}
+In[44]:= (*输出UG渐开线齿面方程*)
+InvSurfRotAngle=N[IniRotFor[dm1/2,rb][[2(*这里要修改，对应两侧的解不同*)]]/.par2];(*保证齿面在节点位置啮合时的初始转角*)
+FaceGearSurfRotAngle=InvSurfRotAngle*i21/.par2;(*保证面齿轮齿面在节点位置啮合时的初始转角*)
+(*InvSurfRotAngle=0;(*InvSurfRotAngle=0时与ResearchSTDGearModel23-86WithoutInitialAngel一致*)*)
+hStart=dm1/2*Cot[delta1]-B/2/.par2;
+hEnd=dm1/2*Cot[delta1]+B/2/.par2;
+hList=GenValueList[FaceGearRMin,FaceGearRMax,21]/.par2;
+tList=GenValueList[tInDf1,tInDa1,15];
+PinionSurfInUG=Table[CRtransform[xy,-InvSurfRotAngle,0,0,0].InvSurf[tList[[i]],hList[[j]],rb]/.par2,{i,Length[tList]},{j,Length[hList]}];
+ExportUGSurf3D[CADModelPath<>"Pinion.dat",PinionSurfInUG];
+In[52]:= (*得到的标准渐开线齿廓*)
+In[53]:= (*基于标准渐开线齿廓，通过n.v=0求取对应面齿轮方程*)
+(*建立啮合方程*)
+Clear[V12In1,InvSurfNormalInS1,MeshEqu,FhBytheta1Andt,FaceGearSurf]
+(*相对速度矩阵*)
+V12InS1[theta1_,beta_,i21_]=FullSimplify[m12[theta1,beta,i21].D[m21[theta1,beta,i21],theta1]]
+(*渐开线齿廓法矢量*)
+InvSurfNormalInS1[t_,h_,rb_]=FullSimplify[Cross4d[D[InvSurf[t,h,rb],t],D[InvSurf[t,h,rb],h]]]
+(*啮合方程*)
+MeshEqu[theta1_,t_,h_,rb_,beta_,i21_]=FullSimplify[InvSurfNormalInS1[t,h,rb].V12InS1[theta1,beta,i21].InvSurf[t,h,rb]]
+(*啮合方程解析解*)
+FhBytheta1Andt[theta1_,t_,rb_,beta_,i21_]=h/.Solve[MeshEqu[theta1,t,h,rb,beta,i21]==0,h][[1]]
+Out[54]= {{0,-1+i21 Cos[beta],-i21 Sin[beta] Sin[theta1],0},{1-i21 Cos[beta],0,-i21 Cos[theta1] Sin[beta],0},{i21 Sin[beta] Sin[theta1],i21 Cos[theta1] Sin[beta],0,0},{0,0,0,0}}
+Out[55]= {rb t Sin[t],rb t Cos[t],0,0}
+Out[56]= rb t (-rb+i21 rb Cos[beta]-h i21 Cos[t-theta1] Sin[beta])
+Out[57]= (rb (-1+i21 Cos[beta]) Csc[beta] Sec[t-theta1])/i21
+In[58]:= 
+In[59]:= (*渐开线齿轮的坐标变换方程*)
+FaceGearSurf[theta1_,t_,h_,rb_,beta_,i21_]=FullSimplify[m21[theta1,beta,i21].InvSurf[t,h,rb]]
+(*标准面齿轮显式齿廓方程*)
+ExplicitFaceGearSurf[theta1_,t_,rb_,beta_,i21_]=FullSimplify[FaceGearSurf[theta1,t,FhBytheta1Andt[theta1,t,rb,beta,i21],rb,beta,i21]]
+Out[59]= {h Cos[i21 theta1] Sin[beta]-rb Cos[beta] Cos[i21 theta1] (Cos[t-theta1]+t Sin[t-theta1])+rb (-t Cos[t-theta1]+Sin[t-theta1]) Sin[i21 theta1],-h Sin[beta] Sin[i21 theta1]-rb (Cos[t]+t Sin[t]) (Cos[i21 theta1] Sin[theta1]-Cos[beta] Cos[theta1] Sin[i21 theta1])+rb (-t Cos[t]+Sin[t]) (Cos[theta1] Cos[i21 theta1]+Cos[beta] Sin[theta1] Sin[i21 theta1]),h Cos[beta]+rb Sin[beta] (Cos[t-theta1]+t Sin[t-theta1]),1}
+Out[60]= {rb ((-t Cos[t-theta1]+Sin[t-theta1]) Sin[i21 theta1]-(Cos[i21 theta1] (Sec[t-theta1]+i21 Cos[beta] Sin[t-theta1] (t-Tan[t-theta1])))/i21),(rb Sec[t-theta1] Sin[i21 theta1])/i21+rb Cos[t-theta1] (t-Tan[t-theta1]) (-Cos[i21 theta1]+Cos[beta] Sin[i21 theta1] Tan[t-theta1]),(rb (-1+i21 Cos[beta]) Cot[beta] Sec[t-theta1])/i21+rb Sin[beta] (Cos[t-theta1]+t Sin[t-theta1]),1}
+In[61]:= (*根据面齿轮齿面显式解析方程，导出齿面点径向半轴R(对应齿宽方向)和轴向坐标Z(对应齿高方向)方程*)
+FaceGearREqu[theta1_,t_,rb_,beta_,i21_]=Sqrt[ExplicitFaceGearSurf[theta1,t,rb,beta,i21][[1;;2]].ExplicitFaceGearSurf[theta1,t,rb,beta,i21][[1;;2]]]
+FaceGearHEqu[theta1_,t_,rb_,beta_,i21_]=ExplicitFaceGearSurf[theta1,t,rb,beta,i21][[3]]
+NFaceGearREqu[theta1_,t_]=N[FaceGearREqu[theta1,t,rb,beta,i21]/.par2](*导出给常量赋值后的方程*)
+NFaceGearHEqu[theta1_,t_]=N[FaceGearHEqu[theta1,t,rb,beta,i21]/.par2](*导出给常量赋值后的方程*)
+(*通过fyd将对网格方程进行转换以通过一元迭代式求解求解*)
+Clear[FtAboutfyd,Ftheta1Aboutfyd,FaceGearREquByFyd,NFaceGearREquByFyd]
+FtAboutfyd[fyd_,H_,rb_,beta_,i21_]=t/.FullSimplify[Solve[FaceGearHEqu[fyd+t,t,rb,beta,i21]==H,t][[1]]]
+Ftheta1Aboutfyd[fyd_,H_,rb_,beta_,i21_]=fyd+FtAboutfyd[fyd,H,rb,beta,i21]
+FaceGearREquByFyd[fyd_,H_,rb_,beta_,i21_]=FaceGearREqu[Ftheta1Aboutfyd[fyd,H,rb,beta,i21],FtAboutfyd[fyd,H,rb,beta,i21],rb,beta,i21]
+NFaceGearREquByFyd[fyd_,H_]=N[FaceGearREquByFyd[fyd,H,rb,beta,i21]/.par2]
+Out[61]= \[Sqrt](rb^2 ((-t Cos[t-theta1]+Sin[t-theta1]) Sin[i21 theta1]-(Cos[i21 theta1] (Sec[t-theta1]+i21 Cos[beta] Sin[t-theta1] (t-Tan[t-theta1])))/i21)^2+((rb Sec[t-theta1] Sin[i21 theta1])/i21+rb Cos[t-theta1] (t-Tan[t-theta1]) (-Cos[i21 theta1]+Cos[beta] Sin[i21 theta1] Tan[t-theta1]))^2)
+Out[62]= (rb (-1+i21 Cos[beta]) Cot[beta] Sec[t-theta1])/i21+rb Sin[beta] (Cos[t-theta1]+t Sin[t-theta1])
+Out[63]= \[Sqrt](1738.07 (-3.73913 Cos[0.267442 theta1] Sec[t-1. theta1]+(-1. t Cos[t-1. theta1]+Sin[t-1. theta1]) Sin[0.267442 theta1])^2+(155.885 Sec[t-1. theta1] Sin[0.267442 theta1]-41.6902 Cos[t-1. theta1] Cos[0.267442 theta1] (t-1. Tan[t-1. theta1]))^2)
+Out[64]= -41.6902 (Cos[t-1. theta1]+t Sin[t-1. theta1])
+Out[66]= Cot[fyd]+(Csc[beta] Csc[fyd] (-H i21+rb (-1+i21 Cos[beta]) Cot[beta] Sec[fyd]))/(i21 rb)
+Out[67]= fyd+Cot[fyd]+(Csc[beta] Csc[fyd] (-H i21+rb (-1+i21 Cos[beta]) Cot[beta] Sec[fyd]))/(i21 rb)
+Out[68]= \[Sqrt](((rb Sec[fyd] Sin[i21 (fyd+Cot[fyd]+(Csc[beta] Csc[fyd] (-H i21+rb (-1+i21 Cos[beta]) Cot[beta] Sec[fyd]))/(i21 rb))])/i21+rb Cos[fyd] (Cot[fyd]+(Csc[beta] Csc[fyd] (-H i21+rb (-1+i21 Cos[beta]) Cot[beta] Sec[fyd]))/(i21 rb)+Tan[fyd]) (-Cos[i21 (fyd+Cot[fyd]+(Csc[beta] Csc[fyd] (-H i21+rb (-1+i21 Cos[beta]) Cot[beta] Sec[fyd]))/(i21 rb))]-Cos[beta] Sin[i21 (fyd+Cot[fyd]+(Csc[beta] Csc[fyd] (-H i21+rb (-1+i21 Cos[beta]) Cot[beta] Sec[fyd]))/(i21 rb))] Tan[fyd]))^2+rb^2 ((-Cos[fyd] (Cot[fyd]+(Csc[beta] Csc[fyd] (-H i21+rb (-1+i21 Cos[beta]) Cot[beta] Sec[fyd]))/(i21 rb))-Sin[fyd]) Sin[i21 (fyd+Cot[fyd]+(Csc[beta] Csc[fyd] (-H i21+rb (-1+i21 Cos[beta]) Cot[beta] Sec[fyd]))/(i21 rb))]-1/i21 Cos[i21 (fyd+Cot[fyd]+(Csc[beta] Csc[fyd] (-H i21+rb (-1+i21 Cos[beta]) Cot[beta] Sec[fyd]))/(i21 rb))] (Sec[fyd]-i21 Cos[beta] Sin[fyd] (Cot[fyd]+(Csc[beta] Csc[fyd] (-H i21+rb (-1+i21 Cos[beta]) Cot[beta] Sec[fyd]))/(i21 rb)+Tan[fyd])))^2)
+Out[69]= \[Sqrt](1738.07 (-3.73913 Cos[0.267442 (fyd+Cot[fyd]+0.0239865 H Csc[fyd])] Sec[fyd]+(-1. Cos[fyd] (Cot[fyd]+0.0239865 H Csc[fyd])-1. Sin[fyd]) Sin[0.267442 (fyd+Cot[fyd]+0.0239865 H Csc[fyd])])^2+(155.885 Sec[fyd] Sin[0.267442 (fyd+Cot[fyd]+0.0239865 H Csc[fyd])]-41.6902 Cos[fyd] Cos[0.267442 (fyd+Cot[fyd]+0.0239865 H Csc[fyd])] (Cot[fyd]+0.0239865 H Csc[fyd]+Tan[fyd]))^2)
+In[70]:= (*在UG中输出规整后的齿面点*)
+FaceGearRect={{FaceGearRMin,FaceGearRMax},{-(da1/2),-(df1/2)}}/.par2(*内径，外径，齿根坐标，齿顶坐标*)
+WidthNum=21;
+HeightNum=11;
+FaceGearRList=GenValueList[FaceGearRect[[1,1]],FaceGearRect[[1,2]],WidthNum];
+FaceGearHList=GenValueList[FaceGearRect[[2,1]],FaceGearRect[[2,2]],HeightNum];
+fydSolveTable=Table[fyd/.FindRoot[NFaceGearREquByFyd[fyd,FaceGearHList[[j]]]==FaceGearRList[[i]],{fyd,-1}],{i,Length[FaceGearRList]},{j,Length[FaceGearHList]}]
+tList=Table[FtAboutfyd[fydSolveTable[[i,j]],FaceGearHList[[j]],rb,beta,i21]/.par2,{i,Length[FaceGearRList]},{j,Length[FaceGearHList]}]
+theta1List=Table[Ftheta1Aboutfyd[fydSolveTable[[i,j]],FaceGearHList[[j]],rb,beta,i21]/.par2,{i,Length[FaceGearRList]},{j,Length[FaceGearHList]}]
+GearSurfInUG=Table[CRtransform[xy,-FaceGearSurfRotAngle,0,0,0].N[ExplicitFaceGearSurf[theta1List[[i,j]],tList[[i,j]],rb,beta,i21]/.par2],{i,Length[FaceGearRList]},{j,Length[FaceGearHList]}];
+ExportUGSurf3D[CADModelPath<>"Gear.dat",GearSurfInUG]
+Out[70]= {{162,182},{-51.,-42}}
+\:6B63\:5728\:8BA1\:7B97In[70]:= FindRoot::lstol: 线搜索把步长降低到由 AccuracyGoal 和 PrecisionGoal 指定的容差范围内，但是无法使优化目标函数的值减小得足够多. 您可能需要多于 MachinePrecision 位的工作精度以满足这些容差.
+\:6B63\:5728\:8BA1\:7B97In[70]:= FindRoot::lstol: 线搜索把步长降低到由 AccuracyGoal 和 PrecisionGoal 指定的容差范围内，但是无法使优化目标函数的值减小得足够多. 您可能需要多于 MachinePrecision 位的工作精度以满足这些容差.
+\:6B63\:5728\:8BA1\:7B97In[70]:= FindRoot::lstol: 线搜索把步长降低到由 AccuracyGoal 和 PrecisionGoal 指定的容差范围内，但是无法使优化目标函数的值减小得足够多. 您可能需要多于 MachinePrecision 位的工作精度以满足这些容差.
+\:6B63\:5728\:8BA1\:7B97In[70]:= General::stop: 在本次计算中，FindRoot::lstol 的进一步输出将被抑制.
+Out[75]= {{-0.238508,-0.227113,-0.215022,-0.240817,-0.256852,-0.265517,-0.270829,-0.273969,-0.275443,-0.275483,-0.274174},{-0.238508,-0.227113,-0.263807,-0.277054,-0.285049,-0.290306,-0.293723,-0.295723,-0.296525,-0.29624,-0.2949},{-0.260751,-0.284348,-0.295757,-0.303181,-0.308326,-0.311886,-0.314217,-0.315516,-0.315896,-0.315411,-0.314077},{-0.303154,-0.31323,-0.320162,-0.325164,-0.328786,-0.331328,-0.332963,-0.333798,-0.333896,-0.333287,-0.331975},{-0.32967,-0.33617,-0.341015,-0.344649,-0.347322,-0.349188,-0.350346,-0.350859,-0.350763,-0.350076,-0.348795},{-0.351342,-0.356026,-0.359637,-0.362388,-0.364414,-0.365806,-0.366622,-0.366903,-0.36667,-0.365933,-0.364688},{-0.370308,-0.373874,-0.376665,-0.378801,-0.380362,-0.381405,-0.381969,-0.382078,-0.381746,-0.38098,-0.379774},{-0.387454,-0.390259,-0.392467,-0.394153,-0.395367,-0.396147,-0.396519,-0.396499,-0.396096,-0.395313,-0.394145},{-0.403253,-0.405507,-0.407282,-0.408626,-0.409574,-0.41015,-0.410374,-0.410255,-0.409801,-0.409011,-0.407881},{-0.417993,-0.419832,-0.421274,-0.422352,-0.42309,-0.423507,-0.423614,-0.42342,-0.422928,-0.422138,-0.421046},{-0.431868,-0.433383,-0.434563,-0.43543,-0.436002,-0.43629,-0.436306,-0.436053,-0.435534,-0.434748,-0.433692},{-0.445013,-0.446272,-0.447241,-0.447938,-0.448374,-0.44856,-0.448502,-0.448203,-0.447665,-0.446887,-0.445865},{-0.457532,-0.458582,-0.45938,-0.459937,-0.460263,-0.460365,-0.460247,-0.459913,-0.459362,-0.458594,-0.457606},{-0.469501,-0.470381,-0.471037,-0.471478,-0.471713,-0.471746,-0.471581,-0.471219,-0.47066,-0.469904,-0.468948},{-0.480984,-0.481721,-0.482259,-0.482604,-0.482763,-0.482739,-0.482535,-0.482151,-0.481589,-0.480846,-0.47992},{-0.492029,-0.492647,-0.493086,-0.49335,-0.493446,-0.493374,-0.493139,-0.492739,-0.492175,-0.491446,-0.490549},{-0.50268,-0.503196,-0.50355,-0.503747,-0.503788,-0.503678,-0.503417,-0.503005,-0.502442,-0.501727,-0.500858},{-0.512969,-0.513399,-0.513682,-0.51382,-0.513816,-0.513673,-0.513391,-0.51297,-0.512411,-0.51171,-0.510868},{-0.522927,-0.523283,-0.523504,-0.523593,-0.523551,-0.52338,-0.523082,-0.522655,-0.522099,-0.521414,-0.520597},{-0.53258,-0.532871,-0.533039,-0.533085,-0.533011,-0.532818,-0.532506,-0.532075,-0.531525,-0.530854,-0.530061},{-0.541948,-0.542185,-0.542307,-0.542316,-0.542214,-0.542002,-0.541679,-0.541246,-0.540702,-0.540046,-0.539276}}
+Out[76]= {{1.06504,1.00993,0.952169,0.785772,0.668267,0.573207,0.4868,0.40469,0.324675,0.245305,0.165402},{1.06504,1.00993,0.823486,0.719067,0.630542,0.549231,0.471856,0.396676,0.322555,0.248621,0.174099},{0.997313,0.862211,0.767,0.683805,0.606715,0.5332,0.461849,0.391738,0.322174,0.252576,0.182399},{0.900777,0.812569,0.733827,0.66032,0.59005,0.521858,0.454972,0.38882,0.322937,0.256908,0.190333},{0.856147,0.7812,0.710788,0.64331,0.577798,0.513599,0.45023,0.387303,0.324482,0.261461,0.197933},{0.82636,0.758661,0.693623,0.630434,0.568533,0.507505,0.447018,0.386793,0.326579,0.266137,0.20523},{0.804345,0.74147,0.680325,0.620427,0.561414,0.502999,0.444941,0.387029,0.32907,0.270874,0.21225},{0.787218,0.727896,0.66977,0.612523,0.555901,0.499697,0.443729,0.387831,0.331848,0.275629,0.219018},{0.773475,0.716935,0.661257,0.606216,0.551628,0.497333,0.44319,0.389066,0.334836,0.280374,0.225552},{0.762218,0.707949,0.654318,0.60116,0.548333,0.495712,0.443184,0.39064,0.337977,0.28509,0.231873},{0.752864,0.700504,0.648626,0.597103,0.545824,0.494689,0.443604,0.39248,0.341229,0.289765,0.237996},{0.745012,0.694291,0.64394,0.593858,0.543957,0.494153,0.444369,0.39453,0.344561,0.294389,0.243935},{0.738372,0.689083,0.640081,0.591285,0.542621,0.49402,0.445417,0.396747,0.347949,0.298956,0.249703},{0.732727,0.684707,0.63691,0.589271,0.541727,0.494221,0.446697,0.399099,0.351372,0.303463,0.255312},{0.727913,0.681028,0.634318,0.587728,0.541207,0.494703,0.448168,0.401556,0.354818,0.307907,0.260771},{0.7238,0.67794,0.632218,0.586587,0.541002,0.49542,0.4498,0.404098,0.358275,0.312287,0.26609},{0.720285,0.675358,0.63054,0.58579,0.541068,0.496339,0.451564,0.406707,0.361733,0.316602,0.271277},{0.717284,0.673213,0.629226,0.585288,0.541366,0.497427,0.453439,0.409369,0.365184,0.320852,0.276339},{0.71473,0.671446,0.628227,0.585043,0.541864,0.498662,0.455407,0.412071,0.368625,0.325039,0.281283},{0.712565,0.670009,0.627504,0.585021,0.542535,0.500021,0.457452,0.414804,0.372049,0.329162,0.286115},{0.710742,0.668863,0.627022,0.585194,0.543357,0.501488,0.459562,0.417559,0.375453,0.333222,0.290841}}
+Out[77]= {{0.826529,0.78282,0.737147,0.544955,0.411415,0.30769,0.215971,0.130721,0.0492321,-0.0301778,-0.108772},{0.826529,0.78282,0.559678,0.442012,0.345493,0.258924,0.178133,0.100953,0.0260295,-0.0476187,-0.120801},{0.736562,0.577863,0.471244,0.380623,0.298389,0.221314,0.147632,0.0762221,0.0062785,-0.0628354,-0.131678},{0.597623,0.499339,0.413666,0.335156,0.261264,0.190531,0.12201,0.0550224,-0.0109591,-0.0763791,-0.141642},{0.526477,0.445031,0.369773,0.298661,0.230476,0.164411,0.0998838,0.0364434,-0.0262808,-0.0886144,-0.150862},{0.475018,0.402635,0.333986,0.268046,0.204119,0.141699,0.0803955,0.01989,-0.0400911,-0.0997952,-0.159458},{0.434037,0.367596,0.303661,0.241627,0.181052,0.121593,0.0629717,0.00495144,-0.0526766,-0.110106,-0.167523},{0.399764,0.337637,0.277303,0.21837,0.160535,0.10355,0.0472099,-0.00866818,-0.0642481,-0.119684,-0.175128},{0.370222,0.311429,0.253975,0.19759,0.142054,0.087183,0.0328161,-0.0211892,-0.074965,-0.128637,-0.182329},{0.344225,0.288118,0.233044,0.178808,0.125242,0.0722049,0.0195692,-0.0327802,-0.0849512,-0.137048,-0.189173},{0.320997,0.267121,0.214063,0.161673,0.109822,0.0583981,0.00729791,-0.0435731,-0.0943044,-0.144983,-0.195696},{0.299999,0.248019,0.196699,0.145921,0.0955829,0.0455932,-0.00413246,-0.053673,-0.103104,-0.152498,-0.201931},{0.28084,0.230501,0.180701,0.131348,0.0823578,0.0336552,-0.0148303,-0.0631653,-0.111414,-0.159639,-0.207903},{0.263226,0.214326,0.165873,0.117792,0.070014,0.0224751,-0.024884,-0.0721199,-0.119288,-0.166442,-0.213636},{0.246929,0.199307,0.152059,0.105124,0.0584434,0.0119635,-0.0343665,-0.0805953,-0.126771,-0.172939,-0.219149},{0.231771,0.185293,0.139133,0.0932371,0.0475568,0.00204613,-0.0433389,-0.0886406,-0.1339,-0.179159,-0.224459},{0.217605,0.172162,0.12699,0.082043,0.0372799,-0.00733935,-0.0518528,-0.0962974,-0.14071,-0.185125,-0.229582},{0.204316,0.159814,0.115544,0.0714683,0.0275498,-0.0162458,-0.0599521,-0.103602,-0.147226,-0.190858,-0.234529},{0.191803,0.148163,0.104723,0.0614503,0.0183133,-0.0247186,-0.0676747,-0.110584,-0.153474,-0.196375,-0.239314},{0.179986,0.137138,0.0944642,0.0519356,0.00952428,-0.0327967,-0.0750533,-0.117271,-0.159476,-0.201692,-0.243946},{0.168794,0.126679,0.0847153,0.0428784,0.00114324,-0.040514,-0.0821165,-0.123687,-0.165249,-0.206823,-0.248435}}
+Out[79]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\Gear.dat
+In[80]:= (*第二步 根据渐开线齿轮求对应蜗杆面*)
+(*蜗杆和渐开线齿轮间的坐标变换,wp与w0为蜗杆静坐标系，w为蜗杆动坐标系，S为坐标系分隔符号*)
+In[81]:= Clear[TestLeadAngle,Testbeta,FaceGearMeanPoint]
+In[82]:= (*蜗杆运动参量*)
+(*FaceGearMeanPoint=(FaceGearRect[[1,1]]+FaceGearRect[[1,2]])/2*)
+Clear[Fitg1,Fitg1]
+Fitg1[RmInv_]=RmInv
+Fig1t[RmInv_]=1/Fitg1[RmInv]
+RMeanWorm=(250(*蜗杆外径*)-2*ha1*mmn)/2/.par2
+RMeanInv=dm1/2/.par2
+par3={RmInv->RMeanInv,RmWorm->RMeanWorm,AxisOffset->FaceGearRMean}/.par2
+Out[83]= RmInv
+Out[84]= 1/RmInv
+Out[85]= 120.
+Out[86]= 46
+Out[87]= {RmInv->46,RmWorm->120.,AxisOffset->172}
+In[88]:= Clear[m0Sw0,mw0S0,m1Sw,mwS1]
+In[89]:= (*蜗杆固定坐标系到小齿轮固定坐标系*)
+m0Sw0[RmInv_(*渐开线齿轮半径*),RmWorm_(*蜗杆半径*),AxisOffset_(*蜗杆轴在机床坐标系X方向，在虚拟齿轮坐标系Z方向偏置*)]=CRtransform[yz,Pi/2,RmWorm-RmInv,0,AxisOffset]
+mw0S0[RmInv_(*渐开线齿轮半径*),RmWorm_(*蜗杆半径*),AxisOffset_]=FullSimplify[Inverse[m0Sw0[RmInv,RmWorm,AxisOffset]]](*齿轮坐标系到蜗杆坐标系*)
+(*蜗杆固定坐标系2到蜗杆固定坐标系1，该坐标系后续用于参数反调？根据机床模型，UY和ROTA可在该坐标变换中调整，理论加工模型不起作用*)
+mwpSw0=CRtransform[zx,0,0,0,0]
+mw0Swp=FullSimplify[Inverse[mwpSw0]]
+mwSwp[thetaW_]=CRtransform[xy,thetaW,0,0,0]
+mwpSw[thetaW_]=FullSimplify[Inverse[mwSwp[thetaW]]]
+m0Sw[thetaW_,RmInv_(*渐开线齿轮半径*),RmWorm_(*蜗杆半径*),AxisOffset_]=FullSimplify[m0Sw0[RmInv(*面齿轮半径*),RmWorm(*蜗杆半径*),AxisOffset].mw0Swp.mwpSw[thetaW]]
+mwS0[thetaW_,RmInv_(*渐开线齿轮半径*),RmWorm_(*蜗杆半径*),AxisOffset_]=FullSimplify[Inverse[m0Sw[thetaW,RmInv(*渐开线齿轮半径*),RmWorm(*蜗杆半径*),AxisOffset]]]
+m1Sw[thetaW_,RmInv_(*渐开线齿轮半径*),RmWorm_(*蜗杆半径*),AxisOffset_,i1w_]=FullSimplify[m10[i1w*thetaW].m0Sw[thetaW,RmInv(*面齿轮半径*),RmWorm(*蜗杆半径*),AxisOffset]];
+mwS1[thetaW_,RmInv_(*渐开线齿轮半径*),RmWorm_(*蜗杆半径*),AxisOffset_,i1w_]=FullSimplify[Inverse[m1Sw[thetaW,RmInv(*面齿轮半径*),RmWorm(*蜗杆半径*),AxisOffset,i1w]]]
+Out[89]= {{1,0,0,-RmInv+RmWorm},{0,0,1,0},{0,-1,0,AxisOffset},{0,0,0,1}}
+Out[90]= {{1,0,0,RmInv-RmWorm},{0,0,-1,AxisOffset},{0,1,0,0},{0,0,0,1}}
+Out[91]= {{1,0,0,0},{0,1,0,0},{0,0,1,0},{0,0,0,1}}
+Out[92]= {{1,0,0,0},{0,1,0,0},{0,0,1,0},{0,0,0,1}}
+Out[93]= {{Cos[thetaW],Sin[thetaW],0,0},{-Sin[thetaW],Cos[thetaW],0,0},{0,0,1,0},{0,0,0,1}}
+Out[94]= {{Cos[thetaW],-Sin[thetaW],0,0},{Sin[thetaW],Cos[thetaW],0,0},{0,0,1,0},{0,0,0,1}}
+Out[95]= {{Cos[thetaW],-Sin[thetaW],0,-RmInv+RmWorm},{0,0,1,0},{-Sin[thetaW],-Cos[thetaW],0,AxisOffset},{0,0,0,1}}
+Out[96]= {{Cos[thetaW],0,-Sin[thetaW],(RmInv-RmWorm) Cos[thetaW]+AxisOffset Sin[thetaW]},{-Sin[thetaW],0,-Cos[thetaW],AxisOffset Cos[thetaW]+(-RmInv+RmWorm) Sin[thetaW]},{0,1,0,0},{0,0,0,1}}
+Out[98]= {{Cos[thetaW] Cos[i1w thetaW],-Cos[thetaW] Sin[i1w thetaW],-Sin[thetaW],(RmInv-RmWorm) Cos[thetaW]+AxisOffset Sin[thetaW]},{-Cos[i1w thetaW] Sin[thetaW],Sin[thetaW] Sin[i1w thetaW],-Cos[thetaW],AxisOffset Cos[thetaW]+(-RmInv+RmWorm) Sin[thetaW]},{Sin[i1w thetaW],Cos[i1w thetaW],0,0},{0,0,0,1}}
+In[99]:= m1SwSimple[thetaW_]=m1Sw[thetaW,RmInv,RmWorm,AxisOffset,i1w]
+mwS1Simple[thetaW_]=mwS1[thetaW,RmInv,RmWorm,AxisOffset,i1w]
+Out[99]= {{Cos[thetaW] Cos[i1w thetaW],-Cos[i1w thetaW] Sin[thetaW],Sin[i1w thetaW],(-RmInv+RmWorm) Cos[i1w thetaW]},{-Cos[thetaW] Sin[i1w thetaW],Sin[thetaW] Sin[i1w thetaW],Cos[i1w thetaW],(RmInv-RmWorm) Sin[i1w thetaW]},{-Sin[thetaW],-Cos[thetaW],0,AxisOffset},{0,0,0,1}}
+Out[100]= {{Cos[thetaW] Cos[i1w thetaW],-Cos[thetaW] Sin[i1w thetaW],-Sin[thetaW],(RmInv-RmWorm) Cos[thetaW]+AxisOffset Sin[thetaW]},{-Cos[i1w thetaW] Sin[thetaW],Sin[thetaW] Sin[i1w thetaW],-Cos[thetaW],AxisOffset Cos[thetaW]+(-RmInv+RmWorm) Sin[thetaW]},{Sin[i1w thetaW],Cos[i1w thetaW],0,0},{0,0,0,1}}
+In[101]:= m0Sw0[RmInv(*渐开线齿轮半径*),RmWorm(*蜗杆半径*),AxisOffset(*蜗杆轴在机床坐标系X方向，在虚拟齿轮坐标系Z方向偏置*)].{0,0,0,1}/.par3
+Out[101]= {74.,0,172,1}
+In[102]:= (*推导蜗杆啮合方程与坐标变换方程*)
+(*相对速度矩阵*)
+V1wInS1[thetaW_]=FullSimplify[m1SwSimple[thetaW].D[mwS1Simple[thetaW],thetaW]]
+(*啮合方程*)
+MeshEquFor1w[thetaW_,t_,h_]=FullSimplify[InvSurfNormalInS1[t,h,rb].V1wInS1[thetaW].InvSurf[t,h,rb]]
+(*蜗杆坐标变换方程*)
+WormSurf[thetaW_,t_,h_]=FullSimplify[mwS1Simple[thetaW].InvSurf[t,h,rb]]
+Out[102]= {{0,-i1w,-Cos[i1w thetaW],AxisOffset Cos[i1w thetaW]},{i1w,0,Sin[i1w thetaW],-AxisOffset Sin[i1w thetaW]},{Cos[i1w thetaW],-Sin[i1w thetaW],0,RmInv-RmWorm},{0,0,0,0}}
+Out[103]= -rb t (i1w rb+(-AxisOffset+h) Sin[t-i1w thetaW])
+Out[104]= {(AxisOffset-h) Sin[thetaW]+Cos[thetaW] (RmInv-RmWorm-rb (Cos[t-i1w thetaW]+t Sin[t-i1w thetaW])),(AxisOffset-h) Cos[thetaW]+Sin[thetaW] (-RmInv+RmWorm+rb Cos[t-i1w thetaW]+rb t Sin[t-i1w thetaW]),rb (-t Cos[t-i1w thetaW]+Sin[t-i1w thetaW]),1}
+In[105]:= (*求解啮合方程*)
+Clear[FhBytheta1AndtFor1w,NFhBythetaWAndtFor1w,ExplicitWormSurf]
+In[106]:= (*啮合方程解析解*)
+FhBythetaWAndtFor1w[thetaW_,t_]=h/.FullSimplify[Solve[MeshEquFor1w[thetaW,t,h]==0,h]][[1]]
+(*齿面方程显式表达式*)
+ExplicitWormSurf[thetaW_,t_]=WormSurf[thetaW,t,FhBythetaWAndtFor1w[thetaW,t]]
+Out[106]= AxisOffset-i1w rb Csc[t-i1w thetaW]
+Out[107]= {i1w rb Csc[t-i1w thetaW] Sin[thetaW]+Cos[thetaW] (RmInv-RmWorm-rb (Cos[t-i1w thetaW]+t Sin[t-i1w thetaW])),i1w rb Cos[thetaW] Csc[t-i1w thetaW]+Sin[thetaW] (-RmInv+RmWorm+rb Cos[t-i1w thetaW]+rb t Sin[t-i1w thetaW]),rb (-t Cos[t-i1w thetaW]+Sin[t-i1w thetaW]),1}
+In[108]:= (*将啮合方程与齿面表达式数值化以减少计算时间*)
+NFhBythetaWAndtFor1w[thetaW_,t_]=N[FhBythetaWAndtFor1w[thetaW,t]/.par2/.par3]
+NExplicitWormSurf[thetaW_,t_]=N[ExplicitWormSurf[thetaW,t]/.par2/.par3]
+NMeshEquFor1w[thetaW_,t_,h_]=N[MeshEquFor1w[thetaW,t,h]/.par2/.par3]
+Out[108]= 172. -1.81262 Csc[t-0.0434783 thetaW]
+Out[109]= {Cos[thetaW] (-74.-41.6902 (Cos[t-0.0434783 thetaW]+t Sin[t-0.0434783 thetaW]))+1.81262 Csc[t-0.0434783 thetaW] Sin[thetaW],1.81262 Cos[thetaW] Csc[t-0.0434783 thetaW]+(74. +41.6902 Cos[t-0.0434783 thetaW]+41.6902 t Sin[t-0.0434783 thetaW]) Sin[thetaW],41.6902 (-1. t Cos[t-0.0434783 thetaW]+Sin[t-0.0434783 thetaW]),1.}
+Out[110]= -41.6902 t (1.81262 +(-172.+h) Sin[t-0.0434783 thetaW])
+In[111]:= (*在UG中导出齿面,蜗杆坐标系中*)
+tList=GenValueList[tInDf1,tInDa1,HeightNum];
+thetaWList=GenValueList[-6*Pi,2,300];
+hList=Table[NFhBythetaWAndtFor1w[thetaWList[[j]],tList[[i]]],{i,Length[tList]},{j,Length[thetaWList]}];
+WormSurfInitialAngle=InvSurfRotAngle/i1w/.par2;
+WormSurfByInvInUG=Table[CRtransform[xy,-WormSurfInitialAngle,0,0,0].NExplicitWormSurf[thetaWList[[j]],tList[[i]]],{i,Length[tList]},{j,Length[thetaWList]}];
+ExportUGSurf3D[CADModelPath<>"WormSurfByInvInUG.dat",WormSurfByInvInUG]
+Out[116]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\WormSurfByInvInUG.dat
+In[117]:= par2
+Out[117]= {beta->-90 °,alphan->25 °,alphanTooth->20 °,mmn->4,z1->23,z2->86,B->25,ha1->1.25,hf1->1,WormN->1,TransDistance->2 (23-z12),i21->23/86,i1w->1/23,i2w->1/86,iw1->23,iw2->86,delta1->ArcTan[23/86],delta2->ArcTan[86/23],dm1->92,da1->102.,df1->84,rb->46 Cos[25 °],FaceGearRMin->162,FaceGearRMax->182,FaceGearRMean->172}
+In[118]:= (*第三步 蜗杆面和齿条的定比传动研究*)
+Clear[mg0St0,mt0Sg0]
+(*小齿轮与面齿轮的坐标变换矩阵，t0-滚轮对应静坐标系，t-滚轮对应动坐标系，g0-虚拟齿轮对应坐标系，g1-展成虚拟齿轮面对应动坐标系,按照机床坐标系重新调整*)
+In[119]:= (*修整砂轮与产形轮间坐标变换*)
+mg0St0[ToothHeightAxisOffset_(*齿轮绝对坐标系，齿高方向偏置*),ToothAngleAxisOffset_(*齿轮绝对坐标系，齿条平移方向偏置，亦即初始相位差*)]=FullSimplify[CRtransform[yz,Pi/2,ToothHeightAxisOffset,ToothAngleAxisOffset,0]]
+mt0Sg0[ToothHeightAxisOffset_(*齿轮绝对坐标系，齿高方向偏置*),ToothAngleAxisOffset_(*齿轮绝对坐标系，齿条平移方向偏置，亦即初始相位差*)]=FullSimplify[Inverse[mg0St0[ToothHeightAxisOffset,ToothAngleAxisOffset]]]
+(*动静坐标系变换*)
+mgSg0[thetaG_]=CRtransform[xy,thetaG,0,0,0]
+mg0Sg[thetaG_]=FullSimplify[Inverse[mgSg0[thetaG]]]
+mt0St[ToothUz_]=CRtransform[xy,0,0,0,ToothUz]
+mtSt0[ToothUz_]=Inverse[mt0St[ToothUz]]
+(*刀条与齿轮坐标系变换*)
+mgSt[thetaG_,ToothUz_,ToothHeightAxisOffset_(*齿轮绝对坐标系，齿条平移方向偏置，亦即初始相位差*),ToothAngleAxisOffset_(*齿轮绝对坐标系，齿高方向偏置*)]=FullSimplify[mgSg0[thetaG].mg0St0[ToothHeightAxisOffset,ToothAngleAxisOffset].mt0St[ToothUz]]
+mtSg[thetaG_,ToothUz_,ToothHeightAxisOffset_(*齿轮绝对坐标系，齿条平移方向偏置，亦即初始相位差*),ToothAngleAxisOffset_(*齿轮绝对坐标系，齿高方向偏置*)]=FullSimplify[Inverse[mgSt[thetaG,ToothUz,ToothHeightAxisOffset,ToothAngleAxisOffset]]]
+mgStSimple[thetaG_,ToothUz_]=mgSt[thetaG,ToothUz,ToothHeightAxisOffset,ToothAngleAxisOffset];
+mtSgSimple[thetaG_,ToothUz_]=mtSg[thetaG,ToothUz,ToothHeightAxisOffset,ToothAngleAxisOffset];
+
+Out[119]= {{1,0,0,ToothHeightAxisOffset},{0,0,1,ToothAngleAxisOffset},{0,-1,0,0},{0,0,0,1}}
+Out[120]= {{1,0,0,-ToothHeightAxisOffset},{0,0,-1,0},{0,1,0,-ToothAngleAxisOffset},{0,0,0,1}}
+Out[121]= {{Cos[thetaG],Sin[thetaG],0,0},{-Sin[thetaG],Cos[thetaG],0,0},{0,0,1,0},{0,0,0,1}}
+Out[122]= {{Cos[thetaG],-Sin[thetaG],0,0},{Sin[thetaG],Cos[thetaG],0,0},{0,0,1,0},{0,0,0,1}}
+Out[123]= {{1,0,0,0},{0,1,0,0},{0,0,1,ToothUz},{0,0,0,1}}
+Out[124]= {{1,0,0,0},{0,1,0,0},{0,0,1,-ToothUz},{0,0,0,1}}
+Out[125]= {{Cos[thetaG],0,Sin[thetaG],ToothHeightAxisOffset Cos[thetaG]+(ToothAngleAxisOffset+ToothUz) Sin[thetaG]},{-Sin[thetaG],0,Cos[thetaG],(ToothAngleAxisOffset+ToothUz) Cos[thetaG]-ToothHeightAxisOffset Sin[thetaG]},{0,-1,0,0},{0,0,0,1}}
+Out[126]= {{Cos[thetaG],-Sin[thetaG],0,-ToothHeightAxisOffset},{0,0,-1,0},{Sin[thetaG],Cos[thetaG],0,-ToothAngleAxisOffset-ToothUz},{0,0,0,1}}
+In[129]:= (*齿条和虚拟齿轮基准传动比，根据节点处虚拟齿轮和齿条线速度相等条件*)
+Fitg[InRmInv_]=InRmInv;
+(*具体运动参数赋值*)
+partg1=Join[par1,{ToothHeightAxisOffset->(dm1/2/.par2),ToothAngleAxisOffset->0,rtm->50,itg->Fitg[dm1/2]/.par2,thetaGm->0,cc->0,(*a\[Rule]-0.2*)a->0}]
+(*传动误差函数*)
+FiToothUzByThetaG[thetaG_,itg_,a_,thetaGm_]=itg*thetaG(*基准项*)+a*thetaG^2+cc
+Out[130]= {beta->-90 °,alphan->25 °,alphanTooth->20 °,mmn->4,z1->23,z2->86,B->25,ha1->1.25,hf1->1,WormN->1,ToothHeightAxisOffset->46,ToothAngleAxisOffset->0,rtm->50,itg->46,thetaGm->0,cc->0,a->0}
+Out[131]= cc+itg thetaG+a thetaG^2
+In[132]:= partg={itg->Fitg[dm1/2]/.par2};
+tmpZoffset=N[itg*2*Pi/z1/.par1/.partg,10];(*初始时到下一个角齿距齿条要移动的距离*)
+In[134]:= (*齿条方程*)
+Clear[SToothLine,rToothLine]
+rToothLine[h_]={h,0,h*Tan[alphan],1}
+SToothLine[h_,ToothWidthCoor_(*齿条宽度*)]=rToothLine[h]+{0,ToothWidthCoor,0(*提供初始贯入*),0};
+Out[135]= {h,0,h Tan[alphan],1}
+In[137]:= (*输出齿条到UG中*)
+Testh=GenValueList[-ha1*mmn,hf1*mmn,20]/.par1;
+TestxOffset=GenValueList[-10,10,21];
+TestSTooth=N[Table[SToothLine[Testh[[i]],TestxOffset[[j]](*齿条宽度坐标*)]+{0,0,0.0(*提供初始贯入*),0}/.par1
+,{i,Length[Testh]},{j,Length[TestxOffset]}]];
+ExportUGSurf3D[CADModelPath<>"RackSurf.dat",TestSTooth]
+Out[140]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\RackSurf.dat
+In[141]:= (*第四步 根据齿条包络齿轮*)
+Clear[SInvInSg]
+In[142]:= SInvInSg[thetaG_,
+h_,(*齿高参数*)
+xTransCoor_]=
+FullSimplify[mgStSimple[thetaG,FiToothUzByThetaG[thetaG,itg,a,thetaGm]].SToothLine[h,xTransCoor(*滚轮半径*)]]
+(*为求解出规整的虚拟齿轮齿面，下面导出虚拟齿轮半径和齿宽坐标表达式*)
+(*包络的虚拟齿轮半径计算式*)
+FModifyInvRadius[
+thetaG_,
+h_,(*齿高参数*)
+fy_(*齿条宽度参数*)]=FullSimplify[Sqrt[SInvInSg[thetaG,h,fy][[1;;2]].SInvInSg[thetaG,h,fy][[1;;2]]]]
+(*包络的虚拟齿轮齿宽坐标计算式*)
+FModifyInvWidth[
+thetaG_,
+h_,(*齿高参数*)
+fy_(*齿条宽度参数*)]=SInvInSg[thetaG,h,fy][[3]]
+Out[142]= {(h+ToothHeightAxisOffset) Cos[thetaG]+Sin[thetaG] (cc+thetaG (itg+a thetaG)+ToothAngleAxisOffset+h Tan[alphan]),-((h+ToothHeightAxisOffset) Sin[thetaG])+Cos[thetaG] (cc+thetaG (itg+a thetaG)+ToothAngleAxisOffset+h Tan[alphan]),-xTransCoor,1}
+Out[143]= \[Sqrt](((h+ToothHeightAxisOffset) Sin[thetaG]-Cos[thetaG] (cc+thetaG (itg+a thetaG)+ToothAngleAxisOffset+h Tan[alphan]))^2+((h+ToothHeightAxisOffset) Cos[thetaG]+Sin[thetaG] (cc+thetaG (itg+a thetaG)+ToothAngleAxisOffset+h Tan[alphan]))^2)
+Out[144]= -fy
+In[145]:= (*下一步求取啮合方程*)
+(*滚轮曲面两齿面参数方向切线*)
+SToothLineDh[h_,fy_]=FullSimplify[D[SToothLine[h,fy],h]]
+SToothLineDfy[h_,fy_]=FullSimplify[D[SToothLine[h,fy],fy]]
+(*相对运动矩阵*)
+Clear[VtgMatrixInSToothForthetaW]
+VtgMatrixInSToothForthetaW[thetaG_(*渐开线旋转*)
+]=FullSimplify[mtSgSimple[thetaG,(*渐开线旋转*)FiToothUzByThetaG[thetaG,itg,a,thetaGm](*齿条直线移动*)].
+D[mgStSimple[thetaG,(*渐开线旋转*)FiToothUzByThetaG[thetaG,itg,a,thetaGm](*齿条直线移动*)],thetaG]]
+(*相对运动矢量公式*)
+vtgVectorInStooththetaW[thetaG_,
+h_,(*齿高参数*)
+fy_]=VtgMatrixInSToothForthetaW[thetaG].SToothLine[h,fy]
+(*啮合方程*)
+MeshEquFortg[thetaG_,
+h_,(*齿高参数*)
+fy_]=FullSimplify[FullSimplify[Cross[SToothLineDh[h,fy][[1;;3]],SToothLineDfy[h,fy][[1;;3]]]].vtgVectorInStooththetaW[thetaG,h,fy][[1;;3]]]
+Out[145]= {1,0,Tan[alphan],0}
+Out[146]= {0,1,0,0}
+Out[148]= {{0,0,1,cc+thetaG (itg+a thetaG)+ToothAngleAxisOffset},{0,0,0,0},{-1,0,0,itg+2 a thetaG-ToothHeightAxisOffset},{0,0,0,0}}
+Out[149]= {cc+thetaG (itg+a thetaG)+ToothAngleAxisOffset+h Tan[alphan],0,-h+itg+2 a thetaG-ToothHeightAxisOffset,0}
+Out[150]= -h+itg+2 a thetaG-ToothHeightAxisOffset-Tan[alphan] (cc+thetaG (itg+a thetaG)+ToothAngleAxisOffset+h Tan[alphan])
+In[151]:= (*求解啮合方程，通过测试，可以求解出h的解析式*)
+FhbythetaG[thetaG_,fy_]=h/.FullSimplify[Solve[MeshEquFortg[thetaG,h,fy]==0,h]][[1]]
+Out[151]= -Cos[alphan] ((-itg-2 a thetaG+ToothHeightAxisOffset) Cos[alphan]+(cc+thetaG (itg+a thetaG)+ToothAngleAxisOffset) Sin[alphan])
+In[152]:= Clear[NFModifyInvRadius,NFModifyInvWidth]
+In[153]:= (*后面在UG中导出规整齿面，为提高计算效率，先将解析式数值化*)
+NFhbythetaG[thetaG_,fy_]=FhbythetaG[thetaG,fy]/.partg1
+NSInvInSg[thetaG_,h_,(*齿高参数*)fy_(*金刚砂轮回转参数*)]=SInvInSg[thetaG,h,fy]/.partg1
+NFModifyInvRadius[thetaG_,h_,(*齿高参数*)fy_(*金刚砂轮回转参数*)]=FModifyInvRadius[thetaG,h,fy]/.partg1
+NFModifyInvWidth[thetaG_,h_,(*齿高参数*)fy_(*金刚砂轮回转参数*)]=FModifyInvWidth[thetaG,h,fy]/.partg1
+Out[153]= -46 thetaG Cos[25 °] Sin[25 °]
+Out[154]= {(46+h) Cos[thetaG]+Sin[thetaG] (46 thetaG+h Tan[25 °]),-((46+h) Sin[thetaG])+Cos[thetaG] (46 thetaG+h Tan[25 °]),-fy,1}
+Out[155]= Sqrt[((46+h) Sin[thetaG]-Cos[thetaG] (46 thetaG+h Tan[25 °]))^2+((46+h) Cos[thetaG]+Sin[thetaG] (46 thetaG+h Tan[25 °]))^2]
+Out[156]= -fy
+In[157]:= (mt0Sg0[ToothHeightAxisOffset,ToothAngleAxisOffset]/.partg1).{0,0,0,1}
+Out[157]= {-46,0,0,1}
+In[158]:= (*标准渐开线虚拟齿轮转角thetaGTable和渐开线参数t的对应关系为*)
+(*ThetaG=InvSurfRotAngle+alphan-t*)
+In[159]:= (*在UG中根据滚轮导出规整的虚拟齿轮齿面*)
+InvWidthList=GenValueList[FaceGearRMin-FaceGearRMean,FaceGearRMax-FaceGearRMean,WidthNum]/.par2;
+InvHeightList=GenValueList[da1/2/.par2,df1/2/.par2,HeightNum];
+thetaGTable=Table[0,{i,WidthNum},{j,HeightNum}];
+fyTable=thetaGTable;
+Do[{thetaGTable[[i,j]],fyTable[[i,j]]}={thetaG,fy}/.FindRoot[
+{NFModifyInvWidth[thetaG,NFhbythetaG[thetaG,fy],fy]==InvWidthList[[i]],NFModifyInvRadius[thetaG,NFhbythetaG[thetaG,fy],fy]==InvHeightList[[j]]},{thetaG,-0.5(*这里要修改，两侧齿面有差别，差正负号*)},{fy,0}],
+{i,WidthNum},{j,HeightNum}
+]
+hTable=Table[NFhbythetaG[thetaGTable[[i,j]],
+fyTable[[i,j]]],{i,WidthNum},{j,HeightNum}]
+(*输出虚拟齿轮齿面，注意是以刀具坐标为基准输出，以使其与原始渐开线齿廓中点一致*)
+InvSurfByToothInUG=N[Table[(*(mt0Sg0[ToothHeightAxisOffset,ToothAngleAxisOffset]/.partg1).*)CRtransform[zx,-Pi,0,0,0].NSInvInSg[thetaGTable[[i,j]],hTable[[i,j]],fyTable[[i,j]]],{i,WidthNum},{j,HeightNum}]]
+ExportUGSurf3D[CADModelPath<>"InvSurfByToothInUG.dat",InvSurfByToothInUG]
+Out[164]= {{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382},{4.19881,3.52607,2.82546,2.09133,1.31592,0.488212,-0.408412,-1.4011,-2.54003,-3.94053,-6.06382}}
+Out[165]= {{{-50.9057,3.10013,10.,1.},{-50.0408,2.43479,10.,1.},{-49.1665,1.81487,10.,1.},{-48.284,1.2416,10.,1.},{-47.3946,0.716489,10.,1.},{-46.4994,0.241422,10.,1.},{-45.5996,-0.181119,10.,1.},{-44.6966,-0.547684,10.,1.},{-43.7917,-0.853081,10.,1.},{-42.8862,-1.08843,10.,1.},{-41.9819,-1.2335,10.,1.}},{{-50.9057,3.10013,9.,1.},{-50.0408,2.43479,9.,1.},{-49.1665,1.81487,9.,1.},{-48.284,1.2416,9.,1.},{-47.3946,0.716489,9.,1.},{-46.4994,0.241422,9.,1.},{-45.5996,-0.181119,9.,1.},{-44.6966,-0.547684,9.,1.},{-43.7917,-0.853081,9.,1.},{-42.8862,-1.08843,9.,1.},{-41.9819,-1.2335,9.,1.}},{{-50.9057,3.10013,8.,1.},{-50.0408,2.43479,8.,1.},{-49.1665,1.81487,8.,1.},{-48.284,1.2416,8.,1.},{-47.3946,0.716489,8.,1.},{-46.4994,0.241422,8.,1.},{-45.5996,-0.181119,8.,1.},{-44.6966,-0.547684,8.,1.},{-43.7917,-0.853081,8.,1.},{-42.8862,-1.08843,8.,1.},{-41.9819,-1.2335,8.,1.}},{{-50.9057,3.10013,7.,1.},{-50.0408,2.43479,7.,1.},{-49.1665,1.81487,7.,1.},{-48.284,1.2416,7.,1.},{-47.3946,0.716489,7.,1.},{-46.4994,0.241422,7.,1.},{-45.5996,-0.181119,7.,1.},{-44.6966,-0.547684,7.,1.},{-43.7917,-0.853081,7.,1.},{-42.8862,-1.08843,7.,1.},{-41.9819,-1.2335,7.,1.}},{{-50.9057,3.10013,6.,1.},{-50.0408,2.43479,6.,1.},{-49.1665,1.81487,6.,1.},{-48.284,1.2416,6.,1.},{-47.3946,0.716489,6.,1.},{-46.4994,0.241422,6.,1.},{-45.5996,-0.181119,6.,1.},{-44.6966,-0.547684,6.,1.},{-43.7917,-0.853081,6.,1.},{-42.8862,-1.08843,6.,1.},{-41.9819,-1.2335,6.,1.}},{{-50.9057,3.10013,5.,1.},{-50.0408,2.43479,5.,1.},{-49.1665,1.81487,5.,1.},{-48.284,1.2416,5.,1.},{-47.3946,0.716489,5.,1.},{-46.4994,0.241422,5.,1.},{-45.5996,-0.181119,5.,1.},{-44.6966,-0.547684,5.,1.},{-43.7917,-0.853081,5.,1.},{-42.8862,-1.08843,5.,1.},{-41.9819,-1.2335,5.,1.}},{{-50.9057,3.10013,4.,1.},{-50.0408,2.43479,4.,1.},{-49.1665,1.81487,4.,1.},{-48.284,1.2416,4.,1.},{-47.3946,0.716489,4.,1.},{-46.4994,0.241422,4.,1.},{-45.5996,-0.181119,4.,1.},{-44.6966,-0.547684,4.,1.},{-43.7917,-0.853081,4.,1.},{-42.8862,-1.08843,4.,1.},{-41.9819,-1.2335,4.,1.}},{{-50.9057,3.10013,3.,1.},{-50.0408,2.43479,3.,1.},{-49.1665,1.81487,3.,1.},{-48.284,1.2416,3.,1.},{-47.3946,0.716489,3.,1.},{-46.4994,0.241422,3.,1.},{-45.5996,-0.181119,3.,1.},{-44.6966,-0.547684,3.,1.},{-43.7917,-0.853081,3.,1.},{-42.8862,-1.08843,3.,1.},{-41.9819,-1.2335,3.,1.}},{{-50.9057,3.10013,2.,1.},{-50.0408,2.43479,2.,1.},{-49.1665,1.81487,2.,1.},{-48.284,1.2416,2.,1.},{-47.3946,0.716489,2.,1.},{-46.4994,0.241422,2.,1.},{-45.5996,-0.181119,2.,1.},{-44.6966,-0.547684,2.,1.},{-43.7917,-0.853081,2.,1.},{-42.8862,-1.08843,2.,1.},{-41.9819,-1.2335,2.,1.}},{{-50.9057,3.10013,1.,1.},{-50.0408,2.43479,1.,1.},{-49.1665,1.81487,1.,1.},{-48.284,1.2416,1.,1.},{-47.3946,0.716489,1.,1.},{-46.4994,0.241422,1.,1.},{-45.5996,-0.181119,1.,1.},{-44.6966,-0.547684,1.,1.},{-43.7917,-0.853081,1.,1.},{-42.8862,-1.08843,1.,1.},{-41.9819,-1.2335,1.,1.}},{{-50.9057,3.10013,0.,1.},{-50.0408,2.43479,0.,1.},{-49.1665,1.81487,0.,1.},{-48.284,1.2416,0.,1.},{-47.3946,0.716489,0.,1.},{-46.4994,0.241422,0.,1.},{-45.5996,-0.181119,0.,1.},{-44.6966,-0.547684,0.,1.},{-43.7917,-0.853081,0.,1.},{-42.8862,-1.08843,0.,1.},{-41.9819,-1.2335,0.,1.}},{{-50.9057,3.10013,-1.,1.},{-50.0408,2.43479,-1.,1.},{-49.1665,1.81487,-1.,1.},{-48.284,1.2416,-1.,1.},{-47.3946,0.716489,-1.,1.},{-46.4994,0.241422,-1.,1.},{-45.5996,-0.181119,-1.,1.},{-44.6966,-0.547684,-1.,1.},{-43.7917,-0.853081,-1.,1.},{-42.8862,-1.08843,-1.,1.},{-41.9819,-1.2335,-1.,1.}},{{-50.9057,3.10013,-2.,1.},{-50.0408,2.43479,-2.,1.},{-49.1665,1.81487,-2.,1.},{-48.284,1.2416,-2.,1.},{-47.3946,0.716489,-2.,1.},{-46.4994,0.241422,-2.,1.},{-45.5996,-0.181119,-2.,1.},{-44.6966,-0.547684,-2.,1.},{-43.7917,-0.853081,-2.,1.},{-42.8862,-1.08843,-2.,1.},{-41.9819,-1.2335,-2.,1.}},{{-50.9057,3.10013,-3.,1.},{-50.0408,2.43479,-3.,1.},{-49.1665,1.81487,-3.,1.},{-48.284,1.2416,-3.,1.},{-47.3946,0.716489,-3.,1.},{-46.4994,0.241422,-3.,1.},{-45.5996,-0.181119,-3.,1.},{-44.6966,-0.547684,-3.,1.},{-43.7917,-0.853081,-3.,1.},{-42.8862,-1.08843,-3.,1.},{-41.9819,-1.2335,-3.,1.}},{{-50.9057,3.10013,-4.,1.},{-50.0408,2.43479,-4.,1.},{-49.1665,1.81487,-4.,1.},{-48.284,1.2416,-4.,1.},{-47.3946,0.716489,-4.,1.},{-46.4994,0.241422,-4.,1.},{-45.5996,-0.181119,-4.,1.},{-44.6966,-0.547684,-4.,1.},{-43.7917,-0.853081,-4.,1.},{-42.8862,-1.08843,-4.,1.},{-41.9819,-1.2335,-4.,1.}},{{-50.9057,3.10013,-5.,1.},{-50.0408,2.43479,-5.,1.},{-49.1665,1.81487,-5.,1.},{-48.284,1.2416,-5.,1.},{-47.3946,0.716489,-5.,1.},{-46.4994,0.241422,-5.,1.},{-45.5996,-0.181119,-5.,1.},{-44.6966,-0.547684,-5.,1.},{-43.7917,-0.853081,-5.,1.},{-42.8862,-1.08843,-5.,1.},{-41.9819,-1.2335,-5.,1.}},{{-50.9057,3.10013,-6.,1.},{-50.0408,2.43479,-6.,1.},{-49.1665,1.81487,-6.,1.},{-48.284,1.2416,-6.,1.},{-47.3946,0.716489,-6.,1.},{-46.4994,0.241422,-6.,1.},{-45.5996,-0.181119,-6.,1.},{-44.6966,-0.547684,-6.,1.},{-43.7917,-0.853081,-6.,1.},{-42.8862,-1.08843,-6.,1.},{-41.9819,-1.2335,-6.,1.}},{{-50.9057,3.10013,-7.,1.},{-50.0408,2.43479,-7.,1.},{-49.1665,1.81487,-7.,1.},{-48.284,1.2416,-7.,1.},{-47.3946,0.716489,-7.,1.},{-46.4994,0.241422,-7.,1.},{-45.5996,-0.181119,-7.,1.},{-44.6966,-0.547684,-7.,1.},{-43.7917,-0.853081,-7.,1.},{-42.8862,-1.08843,-7.,1.},{-41.9819,-1.2335,-7.,1.}},{{-50.9057,3.10013,-8.,1.},{-50.0408,2.43479,-8.,1.},{-49.1665,1.81487,-8.,1.},{-48.284,1.2416,-8.,1.},{-47.3946,0.716489,-8.,1.},{-46.4994,0.241422,-8.,1.},{-45.5996,-0.181119,-8.,1.},{-44.6966,-0.547684,-8.,1.},{-43.7917,-0.853081,-8.,1.},{-42.8862,-1.08843,-8.,1.},{-41.9819,-1.2335,-8.,1.}},{{-50.9057,3.10013,-9.,1.},{-50.0408,2.43479,-9.,1.},{-49.1665,1.81487,-9.,1.},{-48.284,1.2416,-9.,1.},{-47.3946,0.716489,-9.,1.},{-46.4994,0.241422,-9.,1.},{-45.5996,-0.181119,-9.,1.},{-44.6966,-0.547684,-9.,1.},{-43.7917,-0.853081,-9.,1.},{-42.8862,-1.08843,-9.,1.},{-41.9819,-1.2335,-9.,1.}},{{-50.9057,3.10013,-10.,1.},{-50.0408,2.43479,-10.,1.},{-49.1665,1.81487,-10.,1.},{-48.284,1.2416,-10.,1.},{-47.3946,0.716489,-10.,1.},{-46.4994,0.241422,-10.,1.},{-45.5996,-0.181119,-10.,1.},{-44.6966,-0.547684,-10.,1.},{-43.7917,-0.853081,-10.,1.},{-42.8862,-1.08843,-10.,1.},{-41.9819,-1.2335,-10.,1.}}}
+Out[166]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\InvSurfByToothInUG.dat
+In[167]:= (*基准渐开线齿面线点*)
+InvHeightList=GenValueList[da1/2/.par2,df1/2/.par2,50];
+TesthetaGStandard=InvHeightList;
+(*thetaGTable=Table[0,{i,WidthNum},{j,HeightNum}];*)
+(*fyTable=thetaGTable;*)
+Do[TesthetaGStandard[[i]]=thetaG/.FindRoot[
+NFModifyInvRadius[thetaG,NFhbythetaG[thetaG,0],0]==InvHeightList[[i]],{thetaG,-0.5(*这里要修改，两侧齿面有差别，差正负号*)}],
+{i,Length[InvHeightList]}
+]
+TestHList=Table[NFhbythetaG[TesthetaGStandard[[i]],
+0],{i,Length[InvHeightList]}]
+(*输出虚拟齿轮齿面，注意是以刀具坐标为基准输出，以使其与原始渐开线齿廓中点一致*)
+TestBaseInvPoint4D=N[Table[(*(mt0Sg0[ToothHeightAxisOffset,ToothAngleAxisOffset]/.partg1).*)CRtransform[zx,-Pi,0,0,0].NSInvInSg[TesthetaGStandard[[i]],TestHList[[i]],0],{i,Length[InvHeightList]}]]
+ListPlot[TestBaseInvPoint4D[[;;,1;;2]]]
+(*ExportUGSurf3D[CADModelPath<>"InvSurfByToothInUG.dat",InvSurfByToothInUG]*)
+Out[170]= {4.19881,4.06356,3.92729,3.78997,3.65158,3.51206,3.37139,3.22951,3.08639,2.94197,2.7962,2.64903,2.5004,2.35026,2.19852,2.04513,1.89001,1.73308,1.57424,1.41342,1.25049,1.08536,0.917908,0.747997,0.575489,0.400226,0.222037,0.0407335,-0.143895,-0.332083,-0.52409,-0.720211,-0.920777,-1.12617,-1.33681,-1.5532,-1.77593,-2.00567,-2.24324,-2.4896,-2.74595,-3.01376,-3.2949,-3.5918,-3.90773,-4.24721,-4.61692,-5.02735,-5.49687,-6.06382}
+Out[171]= {{-50.9057,3.10013,0.,1.},{-50.73,2.96071,0.,1.},{-50.5539,2.82315,0.,1.},{-50.3773,2.68745,0.,1.},{-50.2004,2.55362,0.,1.},{-50.023,2.42168,0.,1.},{-49.8453,2.29163,0.,1.},{-49.6672,2.16348,0.,1.},{-49.4887,2.03724,0.,1.},{-49.3098,1.91293,0.,1.},{-49.1306,1.79055,0.,1.},{-48.9511,1.67011,0.,1.},{-48.7712,1.55163,0.,1.},{-48.5911,1.43512,0.,1.},{-48.4106,1.32059,0.,1.},{-48.2298,1.20805,0.,1.},{-48.0487,1.09752,0.,1.},{-47.8673,0.989018,0.,1.},{-47.6857,0.882553,0.,1.},{-47.5038,0.778142,0.,1.},{-47.3217,0.675803,0.,1.},{-47.1393,0.575554,0.,1.},{-46.9568,0.477414,0.,1.},{-46.774,0.381402,0.,1.},{-46.5909,0.28754,0.,1.},{-46.4078,0.195851,0.,1.},{-46.2244,0.106358,0.,1.},{-46.0408,0.0190886,0.,1.},{-45.8571,-0.0659305,0.,1.},{-45.6732,-0.148669,0.,1.},{-45.4892,-0.229096,0.,1.},{-45.3051,-0.307175,0.,1.},{-45.1208,-0.382869,0.,1.},{-44.9365,-0.456137,0.,1.},{-44.752,-0.526934,0.,1.},{-44.5675,-0.59521,0.,1.},{-44.3828,-0.66091,0.,1.},{-44.1982,-0.723973,0.,1.},{-44.0134,-0.784331,0.,1.},{-43.8286,-0.841907,0.,1.},{-43.6439,-0.896613,0.,1.},{-43.459,-0.948347,0.,1.},{-43.2742,-0.996992,0.,1.},{-43.0894,-1.04241,0.,1.},{-42.9047,-1.08443,0.,1.},{-42.7199,-1.12284,0.,1.},{-42.5353,-1.15739,0.,1.},{-42.3507,-1.18772,0.,1.},{-42.1662,-1.21335,0.,1.},{-41.9819,-1.2335,0.,1.}}
+Out[172]= 
+In[173]:= 
+(*输出ThetaG1和坐标以便后面的检测反调*)
+DataPath="D:\\WorkSpace\\HengXiang\\120\\Data\\"
+TestBaseInvInterpTable=Table[Join[{TesthetaGStandard[[i]]},TestBaseInvPoint4D[[i,1;;2]]],{i,Length[TestBaseInvPoint4D]}];
+(*TesthetaGStandard=Table[{thetaGTable[[i,1]],,},{Length[TestThetaGDevRemoveList]+1}];
+TesthetaGStandard[[1]]=Join[{TestConvexThetaG1List[[1]]},InvEnvlopPointListAfterConvex[[1]]];
+Do[If[TestThetaGDevRemoveList[[i]]==TestThetaGDevList[[j]],TesthetaGStandard[[i+1,1]]=TestConvexThetaG1List[[j+1]];
+TesthetaGStandard[[i+1,2;;3]]=InvEnvlopPointListAfterConvex[[j+1]]
+],{i,Length[TestThetaGDevRemoveList]},{j,Length[TestThetaGDevList]}]*)
+Export[DataPath<>"InvThetaData.dat",TestBaseInvInterpTable]
+Out[173]= D:\WorkSpace\HengXiang\120\Data\
+Out[175]= D:\WorkSpace\HengXiang\120\Data\InvThetaData.dat
+In[176]:= InvSurfByToothInUG[[;;,1,1;;2]]
+Out[176]= {{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013},{-50.9057,3.10013}}
+In[177]:= 
+ListPlot[InvSurfByToothInUG[[1,;;,1;;2]]]
+Out[177]= 
+In[178]:= m0Sw0[RmInv_(*渐开线齿轮半径*),RmWorm_(*蜗杆半径*),AxisOffset_(*蜗杆轴在机床坐标系X方向，在虚拟齿轮坐标系Z方向偏置*)]=CRtransform[yz,Pi/2,RmWorm-RmInv,0,AxisOffset]
+Out[178]= {{1,0,0,-RmInv+RmWorm},{0,0,1,0},{0,-1,0,AxisOffset},{0,0,0,1}}
+In[179]:= (*(*基准虚拟齿轮*)
+
+FhbythetaGBase[thetaG_]=FhbythetaG[thetaG,fy]
+(*以啮合坐标为基准的渐开线*)
+FInvBaseLine[thetaG_,h_]=CRtransform[zx,-Pi,0,0,0].SInvInSg[thetaG,h,0]*)
+In[180]:= (*(*基准虚拟齿轮点*)
+TestInvBaseRList=GenValueList[df1/2,da1/2,WidthNum]/.par2
+TestInvBaseThetaGList=TestInvBaseRList
+TestInvBasePointList=TestInvBaseRList
+Do[
+
+TestInvBaseThetaGList[[i]]=thetaG/.FindRoot[
+{NFModifyInvRadius[thetaG,NFhbythetaG[thetaG,0],0]==TestInvBaseRList[[i]]},{thetaG,-0.5(*这里要修改，两侧齿面有差别，差正负号*)}],
+{i,Length[TestInvBaseRList]}
+]
+(*输出虚拟齿轮齿面，注意是以刀具坐标为基准输出，以使其与原始渐开线齿廓中点一致*)
+TestInvBasePointList=Table[FInvBaseLine[TestInvBaseThetaGList[[i]],NFhbythetaG[TestInvBaseThetaGList[[i]],0]],{i,Length[TestInvBaseThetaGList]}];
+(*hTable=Table[NFhbythetaG[thetaGTable[[i,j]],
+fyTable[[i,j]]],{i,WidthNum},{j,HeightNum}]
+
+InvSurfByToothInUG=N[Table[(*(mt0Sg0[ToothHeightAxisOffset,ToothAngleAxisOffset]/.partg1).*)CRtransform[zx,-Pi,0,0,0].NSInvInSg[thetaGTable[[i,j]],hTable[[i,j]],fyTable[[i,j]]],{i,WidthNum},{j,HeightNum}]]
+ExportUGSurf3D[CADModelPath<>"InvSurfByToothInUG.dat",InvSurfByToothInUG]*)*)
+In[181]:= (*第五步，用齿条包络蜗杆*)
+(*虚拟齿轮与蜗杆坐标，S坐标系分隔符，w0-蜗杆静坐标系，w-蜗杆动坐标系，g2-虚拟齿轮展成蜗杆面的动坐标系*)
+
+
+
+
+
+In[182]:= mg0Sw0[WormXOffset_,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset_,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset_(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)
+]=CRtransform[yz,Pi/2,WormXOffset,WormYOffset,WormZOffset]
+mw0Sg0[WormXOffset_,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset_,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset_(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)
+]=FullSimplify[Inverse[mg0Sw0[WormXOffset,WormYOffset,WormZOffset]]];
+mwSw0[thetaW_]=CRtransform[xy,thetaW,0,0,0];
+mw0Sw[thetaW_]=FullSimplify[Inverse[mwSw0[thetaW]]];
+mg2Sg0[thetaG2_]=FullSimplify[CRtransform[xy,thetaG2,0,0,0]];
+mg0Sg2[thetaG2_]=FullSimplify[Inverse[mg2Sg0[thetaG2]]];
+mwSg2[thetaW_,
+thetaG2_,
+WormXOffset_,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset_,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset_(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)
+]=FullSimplify[mwSw0[thetaW].mw0Sg0[WormXOffset,WormYOffset,WormZOffset].mg0Sg2[thetaG2]]
+Out[182]= {{1,0,0,WormXOffset},{0,0,1,WormYOffset},{0,-1,0,WormZOffset},{0,0,0,1}}
+Out[188]= {{Cos[thetaG2] Cos[thetaW],-Cos[thetaW] Sin[thetaG2],-Sin[thetaW],-WormXOffset Cos[thetaW]+WormZOffset Sin[thetaW]},{-Cos[thetaG2] Sin[thetaW],Sin[thetaG2] Sin[thetaW],-Cos[thetaW],WormZOffset Cos[thetaW]+WormXOffset Sin[thetaW]},{Sin[thetaG2],Cos[thetaG2],0,-WormYOffset},{0,0,0,1}}
+In[189]:= (*包括\[OpenCurlyDoubleQuote]滚轮展成虚拟齿轮面\[CloseCurlyDoubleQuote]及\[OpenCurlyDoubleQuote]虚拟齿轮面展成蜗杆\[CloseCurlyDoubleQuote]的滚轮坐标系到蜗杆坐标系双自由度坐标变换*)
+mwSt[
+thetaG1_,(*齿条展成渐开线对应运动*)
+ToothUz_,(*齿条运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+thetaW_,(*蜗杆运动*)
+ToothHeightAxisOffset_(*齿轮绝对坐标系，齿条平移方向偏置，亦即初始相位差*),
+ToothAngleAxisOffset_(*齿轮绝对坐标系，齿高方向偏置*),
+WormXOffset_,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset_,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset_(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)
+]=FullSimplify[mwSg2[thetaW,
+thetaG2,
+WormXOffset,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)
+].mgSt[thetaG1,ToothUz,ToothHeightAxisOffset,ToothAngleAxisOffset]]
+mtSw[
+thetaG1_,(*齿条展成渐开线对应运动*)
+ToothUz_,(*齿条运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+thetaW_,(*蜗杆运动*)
+ToothHeightAxisOffset_(*齿轮绝对坐标系，齿条平移方向偏置，亦即初始相位差*),
+ToothAngleAxisOffset_(*齿轮绝对坐标系，齿高方向偏置*),
+WormXOffset_,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset_,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset_(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)
+]=FullSimplify[Inverse[mwSt[
+thetaG1,
+ToothUz,(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+thetaW,(*蜗杆运动*)
+ToothHeightAxisOffset(*齿轮绝对坐标系，齿条平移方向偏置，亦即初始相位差*),
+ToothAngleAxisOffset(*齿轮绝对坐标系，齿高方向偏置*),
+WormXOffset,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)
+]]]
+Out[189]= {{Cos[thetaG1-thetaG2] Cos[thetaW],Sin[thetaW],Cos[thetaW] Sin[thetaG1-thetaG2],Cos[thetaW] (-WormXOffset+ToothHeightAxisOffset Cos[thetaG1-thetaG2]+(ToothAngleAxisOffset+ToothUz) Sin[thetaG1-thetaG2])+WormZOffset Sin[thetaW]},{-Cos[thetaG1-thetaG2] Sin[thetaW],Cos[thetaW],-Sin[thetaG1-thetaG2] Sin[thetaW],WormZOffset Cos[thetaW]+(WormXOffset-ToothHeightAxisOffset Cos[thetaG1-thetaG2]-(ToothAngleAxisOffset+ToothUz) Sin[thetaG1-thetaG2]) Sin[thetaW]},{-Sin[thetaG1-thetaG2],0,Cos[thetaG1-thetaG2],-WormYOffset+(ToothAngleAxisOffset+ToothUz) Cos[thetaG1-thetaG2]-ToothHeightAxisOffset Sin[thetaG1-thetaG2]},{0,0,0,1}}
+Out[190]= {{Cos[thetaG1-thetaG2] Cos[thetaW],-Cos[thetaG1-thetaG2] Sin[thetaW],-Sin[thetaG1-thetaG2],-ToothHeightAxisOffset+WormXOffset Cos[thetaG1-thetaG2]-WormYOffset Sin[thetaG1-thetaG2]},{Sin[thetaW],Cos[thetaW],0,-WormZOffset},{Cos[thetaW] Sin[thetaG1-thetaG2],-Sin[thetaG1-thetaG2] Sin[thetaW],Cos[thetaG1-thetaG2],-ToothAngleAxisOffset-ToothUz+WormYOffset Cos[thetaG1-thetaG2]+WormXOffset Sin[thetaG1-thetaG2]},{0,0,0,1}}
+In[191]:= mwStSimple[
+thetaG1_,(*齿条展成渐开线对应运动*)
+ToothUz_,(*齿条运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+thetaW_(*蜗杆运动*)
+]=mwSt[thetaG1,ToothUz,thetaG2,thetaW,ToothHeightAxisOffset,ToothAngleAxisOffset,WormXOffset,WormYOffset,WormZOffset];
+mtSwSimple[
+thetaG1_,(*齿条展成渐开线对应运动*)
+ToothUz_,(*齿条运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+thetaW_(*蜗杆运动*)
+]=mtSw[thetaG1,ToothUz,thetaG2,thetaW,ToothHeightAxisOffset,ToothAngleAxisOffset,WormXOffset,WormYOffset,WormZOffset];
+In[193]:= (*坐标变换方程*)
+Clear[SWormInSw]
+SWormInSw[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+h_,
+fy_]=FullSimplify[mwStSimple[
+thetaG1,(*齿条展成渐开线对应运动*)
+FiToothUzByThetaG[thetaG1,itg1,a,thetaGm],(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+iwg2*thetaG2(*蜗杆运动*)
+].SToothLine[h,fy]]
+Out[194]= {(fy+WormZOffset) Sin[iwg2 thetaG2]+Cos[iwg2 thetaG2] (-WormXOffset+(h+ToothHeightAxisOffset) Cos[thetaG1-thetaG2]+Sin[thetaG1-thetaG2] (cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset+h Tan[alphan])),(fy+WormZOffset) Cos[iwg2 thetaG2]+Sin[iwg2 thetaG2] (WormXOffset-(h+ToothHeightAxisOffset) Cos[thetaG1-thetaG2]-Sin[thetaG1-thetaG2] (cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset+h Tan[alphan])),-WormYOffset-(h+ToothHeightAxisOffset) Sin[thetaG1-thetaG2]+Cos[thetaG1-thetaG2] (cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset+h Tan[alphan]),1}
+In[195]:= (*相对运动矩阵1，来自于\[OpenCurlyDoubleQuote]滚轮展成虚拟齿轮面\[CloseCurlyDoubleQuote]，运动参量为thetaG1*)
+VtwMatrixInSToothForthetaG1[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_(*虚拟齿轮展成蜗杆对应运动*)
+]=FullSimplify[mtSwSimple[
+thetaG1,(*齿条展成渐开线对应运动*)
+FiToothUzByThetaG[thetaG1,itg1,a,thetaGm],(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+iwg2*thetaG2(*蜗杆运动*)
+].D[mwStSimple[
+thetaG1,(*齿条展成渐开线对应运动*)
+FiToothUzByThetaG[thetaG1,itg1,a,thetaGm],(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+iwg2*thetaG2(*蜗杆运动*)
+],thetaG1]]
+(*相对运动速度矢量2，来自于\[OpenCurlyDoubleQuote]虚拟齿轮面展成蜗杆\[CloseCurlyDoubleQuote]，运动参量为thetaG2*)
+VtwMatrixInSToothForthetaG2[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_(*虚拟齿轮展成蜗杆对应运动*)
+]=FullSimplify[mtSwSimple[
+thetaG1,(*齿条展成渐开线对应运动*)
+FiToothUzByThetaG[thetaG1,itg1,a,thetaGm],(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+iwg2*thetaG2(*蜗杆运动*)
+].D[mwStSimple[
+thetaG1,(*齿条展成渐开线对应运动*)
+FiToothUzByThetaG[thetaG1,itg1,a,thetaGm],(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+iwg2*thetaG2(*蜗杆运动*)
+],thetaG2]]
+(*相对运动速度矢量1，来自于\[OpenCurlyDoubleQuote]滚轮展成虚拟齿轮面\[CloseCurlyDoubleQuote]，运动参量为thetaG1*)
+VtwVectorInSToothForthetaG1[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+h_,
+fy_
+]=FullSimplify[VtwMatrixInSToothForthetaG1[thetaG1,(*齿条展成渐开线对应运动*)thetaG2(*虚拟齿轮展成蜗杆对应运动*)].SToothLine[h,fy]]
+(*相对运动速度矢量2，来自于\[OpenCurlyDoubleQuote]虚拟齿轮面展成蜗杆\[CloseCurlyDoubleQuote]，运动参量为thetaG2*)
+VtwVectorInSToothForthetaG2[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+h_,
+fy_]=FullSimplify[VtwMatrixInSToothForthetaG2[thetaG1,(*齿条展成渐开线对应运动*)thetaG2].SToothLine[h,fy]]
+Out[195]= {{0,0,1,cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset},{0,0,0,0},{-1,0,0,itg1+2 a thetaG1-ToothHeightAxisOffset},{0,0,0,0}}
+Out[196]= {{0,iwg2 Cos[thetaG1-thetaG2],-1,-cc-thetaG1 (itg1+a thetaG1)-ToothAngleAxisOffset+iwg2 WormZOffset Cos[thetaG1-thetaG2]},{-iwg2 Cos[thetaG1-thetaG2],0,-iwg2 Sin[thetaG1-thetaG2],iwg2 (WormXOffset-ToothHeightAxisOffset Cos[thetaG1-thetaG2]-(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Sin[thetaG1-thetaG2])},{1,iwg2 Sin[thetaG1-thetaG2],0,ToothHeightAxisOffset+iwg2 WormZOffset Sin[thetaG1-thetaG2]},{0,0,0,0}}
+Out[197]= {cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset+h Tan[alphan],0,-h+itg1+2 a thetaG1-ToothHeightAxisOffset,0}
+Out[198]= {-cc-thetaG1 (itg1+a thetaG1)-ToothAngleAxisOffset+iwg2 (fy+WormZOffset) Cos[thetaG1-thetaG2]-h Tan[alphan],iwg2 (WormXOffset-(h+ToothHeightAxisOffset) Cos[thetaG1-thetaG2]-Sin[thetaG1-thetaG2] (cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset+h Tan[alphan])),h+ToothHeightAxisOffset+iwg2 (fy+WormZOffset) Sin[thetaG1-thetaG2],0}
+In[199]:= (*根据两展成运动参量导出双啮合方程*)
+Clear[MeshEquForwtForthetaG1,MeshEquForwtForthetaG2]
+MeshEquForwtForthetaG1[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+h_,
+fy_]=FullSimplify[Cross[SToothLineDh[h,fy][[1;;3]],SToothLineDfy[h,fy][[1;;3]]].VtwVectorInSToothForthetaG1[thetaG1,thetaG2,h,fy][[1;;3]]]
+MeshEquForwtForthetaG2[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+h_,
+fy_]=Cross[SToothLineDh[h,fy][[1;;3]],SToothLineDfy[h,fy][[1;;3]]].VtwVectorInSToothForthetaG2[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,h,fy][[1;;3]]
+Out[200]= -h+itg1+2 a thetaG1-ToothHeightAxisOffset-Tan[alphan] (cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset+h Tan[alphan])
+Out[201]= h+ToothHeightAxisOffset+iwg2 (fy+WormZOffset) Sin[thetaG1-thetaG2]-Tan[alphan] (-cc-thetaG1 (itg1+a thetaG1)-ToothAngleAxisOffset+iwg2 (fy+WormZOffset) Cos[thetaG1-thetaG2]-h Tan[alphan])
+In[202]:= (*对\[OpenCurlyDoubleQuote]滚轮展成虚拟齿轮面\[CloseCurlyDoubleQuote]运动啮合方程求解,通过fy与thetaG1或h求取解析解*)
+FhbythetaG1Andfy[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+fy_]=FullSimplify[h/.FullSimplify[
+Solve[MeshEquForwtForthetaG1[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,fy]==0,h]]][[1]]
+Out[202]= -Cos[alphan] ((-itg1-2 a thetaG1+ToothHeightAxisOffset) Cos[alphan]+(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Sin[alphan])
+In[203]:= (*定义常量数值,注意在产形轮基本啮合坐标系和机床加工修整时的产形轮坐标系传动比符号相反蜗杆曲面才能对上*)
+parwt=Join[par2,par3,({hMin->-mmn*hf1,hMax->mmn*ha1}/.par1),{InvRotY->-Pi/2,ToothHeightAxisOffset->RmInv/.par3,ToothAngleAxisOffset->0,rtm->50,itg1->Fitg1[RmInv]/.par3,iwg2->(-iw1/.par2)},({WormXOffset->-(RmWorm-RmInv),WormYOffset->0,WormZOffset->0}/.par3),partg1[[-2;;-1]]];
+parwt2=Join[parwt[[1;;-2]],{a->0}](*无抛物线形传动误差时的参量*)
+Out[204]= {beta->-90 °,alphan->25 °,alphanTooth->20 °,mmn->4,z1->23,z2->86,B->25,ha1->1.25,hf1->1,WormN->1,TransDistance->2 (23-z12),i21->23/86,i1w->1/23,i2w->1/86,iw1->23,iw2->86,delta1->ArcTan[23/86],delta2->ArcTan[86/23],dm1->92,da1->102.,df1->84,rb->46 Cos[25 °],FaceGearRMin->162,FaceGearRMax->182,FaceGearRMean->172,RmInv->46,RmWorm->120.,AxisOffset->172,hMin->-4,hMax->5.,InvRotY->-(\[Pi]/2),ToothHeightAxisOffset->46,ToothAngleAxisOffset->0,rtm->50,itg1->46,iwg2->-23,WormXOffset->-74.,WormYOffset->0,WormZOffset->0,cc->0,a->0}
+In[205]:= parwtSolve=parwt2;
+mtSwSimple[
+0,(*齿条展成渐开线对应运动*)
+0,(*齿条运动*)
+0,(*虚拟齿轮展成蜗杆对应运动*)
+0(*蜗杆运动*)
+].{0,0,0,1}/.parwtSolve
+Out[206]= {-120.,0,0,1}
+In[207]:= (*给以上解析式常量赋予数值，以加快计算速度*)
+parwtSolve=parwt2;
+NSWormInSw[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+h_,
+fy_]=N[SWormInSw[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,fy]/.parwtSolve]
+NMeshEquForwtForthetaG1[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,
+h_,
+fy_
+]=N[MeshEquForwtForthetaG1[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,fy]/.parwtSolve]
+NMeshEquForwtForthetaG2[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*齿条展成渐开线对应运动*)
+h_,
+fy_
+]=N[MeshEquForwtForthetaG2[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,fy]/.parwtSolve]
+NFhbythetaG1Andfy[
+thetaG1_,
+thetaG2_,
+fy_]=N[FhbythetaG1Andfy[thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,fy]/.parwtSolve]
+Out[208]= {Cos[23. thetaG2] (74. +(46. +h) Cos[thetaG1-1. thetaG2]+(0.466308 h+46. thetaG1) Sin[thetaG1-1. thetaG2])-1. fy Sin[23. thetaG2],fy Cos[23. thetaG2]-1. (-74.-1. (46. +h) Cos[thetaG1-1. thetaG2]-1. (0.466308 h+46. thetaG1) Sin[thetaG1-1. thetaG2]) Sin[23. thetaG2],(0.466308 h+46. thetaG1) Cos[thetaG1-1. thetaG2]-1. (46. +h) Sin[thetaG1-1. thetaG2],1.}
+Out[209]= -1. h-0.466308 (0.466308 h+46. thetaG1)
+Out[210]= 46. +h-0.466308 (-0.466308 h-46. thetaG1-23. fy Cos[thetaG1-1. thetaG2])-23. fy Sin[thetaG1-1. thetaG2]
+Out[211]= -17.619 thetaG2
+In[212]:= (*在UG中导出蜗杆面，仍然以滚轮坐标系为基准*)
+(*thetaG2List=GenValueList[-Pi/32,Pi/16,301]/.parwtSolve;*)
+thetaG2List=GenValueList[-0.1,0.3,301]/.parwtSolve;(*这里要修改，两侧齿面有差别，前后转角要调换*)
+hList=GenValueList[(hMin/.parwtSolve),(hMax/.parwtSolve),Round[((hMax/.parwtSolve)-(hMin/.parwtSolve))*2+1]];
+fyListTable=Table[,{i,Length[thetaG2List]},{j,Length[hList]}];
+thetaG1ListTable=fyListTable;
+Do[{thetaG1ListTable[[i,j]],fyListTable[[i,j]]}={thetaG1,fy}/.FindRoot[{NMeshEquForwtForthetaG1[thetaG1,thetaG2,hList[[j]],fy]==0,
+NMeshEquForwtForthetaG2[thetaG1,thetaG2List[[i]],hList[[j]],fy]==0},{thetaG1,0},{fy,0}],{i,Length[thetaG2List]},{j,Length[hList]}]
+WormSurfByToothInUG=Table[N[(mtSwSimple[
+0,(*齿条展成渐开线对应运动*)
+0,(*齿条运动*)
+0,(*虚拟齿轮展成蜗杆对应运动*)
+0(*蜗杆运动*)
+]/.parwtSolve).NSWormInSw[thetaG1ListTable[[i,j]],thetaG2List[[i]],hList[[j]],fyListTable[[i,j]]]],{i,Length[thetaG2List]},{j,Length[hList]}]
+ExportUGSurf3D[CADModelPath<>"WormSurfByToothInUG.dat",WormSurfByToothInUG]
+\:6B63\:5728\:8BA1\:7B97In[212]:= FindRoot::lstol: 线搜索把步长降低到由 AccuracyGoal 和 PrecisionGoal 指定的容差范围内，但是无法使优化目标函数的值减小得足够多. 您可能需要多于 MachinePrecision 位的工作精度以满足这些容差.
+\:6B63\:5728\:8BA1\:7B97In[212]:= FindRoot::lstol: 线搜索把步长降低到由 AccuracyGoal 和 PrecisionGoal 指定的容差范围内，但是无法使优化目标函数的值减小得足够多. 您可能需要多于 MachinePrecision 位的工作精度以满足这些容差.
+\:6B63\:5728\:8BA1\:7B97In[212]:= FindRoot::lstol: 线搜索把步长降低到由 AccuracyGoal 和 PrecisionGoal 指定的容差范围内，但是无法使优化目标函数的值减小得足够多. 您可能需要多于 MachinePrecision 位的工作精度以满足这些容差.
+\:6B63\:5728\:8BA1\:7B97In[212]:= General::stop: 在本次计算中，FindRoot::lstol 的进一步输出将被抑制.
+Out[217]= {{{-210.032,-75.8258,-5.36823,1.},{-207.687,-78.3192,-5.33121,1.},{-206.236,-80.0583,-5.28069,1.},{-205.295,-81.3831,-5.21481,1.},{-204.677,-82.4606,-5.13176,1.},{-204.28,-83.3818,-5.02975,1.},{-204.041,-84.2006,-4.90699,1.},{-203.921,-84.9506,-4.76176,1.}, \[CenterEllipsis]4\[CenterEllipsis] ,{-204.43,-88.2386,-3.63999,1.},{-204.677,-88.8603,-3.32539,1.},{-204.958,-89.4794,-2.97722,1.},{-205.269,-90.0975,-2.59408,1.},{-205.605,-90.7159,-2.17461,1.},{-205.964,-91.3352,-1.71754,1.},{-206.344,-91.9557,-1.22164,1.}},{ \[CenterEllipsis]1\[CenterEllipsis] },{ \[CenterEllipsis]1\[CenterEllipsis] }, \[CenterEllipsis]295\[CenterEllipsis] ,{ \[CenterEllipsis]1\[CenterEllipsis] },{ \[CenterEllipsis]1\[CenterEllipsis] },{ \[CenterEllipsis]1\[CenterEllipsis] }}
+不能给出完整的表达式 (原来占用内存： 1 MB)
+
+
+Out[218]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\WormSurfByToothInUG.dat
+In[219]:= SToothLine[h,fy]
+Out[219]= {h,fy,h Tan[alphan],1}
+In[220]:= (*第六步使用滚轮修正压力角并包络齿面*)
+
+
+
+
+
+
+In[221]:= Clear[mt0Sr0,mr0St0]
+mtSr0=CRtransform[xy,0,RRoll,0,0]
+mr0St=FullSimplify[Inverse[mtSr0]]
+Out[222]= {{1,0,0,RRoll},{0,1,0,0},{0,0,1,0},{0,0,0,1}}
+Out[223]= {{1,0,0,-RRoll},{0,1,0,0},{0,0,1,0},{0,0,0,1}}
+In[224]:= mr0St.{0,0,0,1}
+Out[224]= {-RRoll,0,0,1}
+In[225]:= parRoll={Rollalphan->alphanTooth,RRoll->74.85265564645134(*根据滚轮刀倾后的参数计算出来，
+见数控代码3 开槽3 中的RollerObjForWorm=FGetRollerObj[RollerGeometryObj,RollerGeometryObj["HgForWormTooth"],Abs[tmpTheoryHa]]*)}/.parwtSolve
+Out[225]= {Rollalphan->20 °,RRoll->74.8527}
+In[226]:= mtSr0.{0,0,0,1}/.parwtSolve
+Out[226]= {RRoll,0,0,1}
+In[227]:= (*滚轮方程*)
+(*在刀具坐标系中的方程,先不管厚度*)
+SToothLineInSt[h_]={h,0,h*Tan[Rollalphan],1}
+SToothSurfInSr0[h_,fy_]=CRtransform[xy,-fy,0,0,0].(mr0St.SToothLineInSt[h])
+SToothSurfInSt[h_,fy_]=FullSimplify[mtSr0.SToothSurfInSr0[h,fy]]
+
+Out[227]= {h,0,h Tan[Rollalphan],1}
+Out[228]= {(h-RRoll) Cos[fy],(h-RRoll) Sin[fy],h Tan[Rollalphan],1}
+Out[229]= {RRoll+(h-RRoll) Cos[fy],(h-RRoll) Sin[fy],h Tan[Rollalphan],1}
+In[230]:= hList=GenValueList[(hMin/.parwtSolve),(hMax/.parwtSolve),Round[((hMax/.parwtSolve)-(hMin/.parwtSolve))*2+1]];
+fyList=GenValueList[-Pi/2,Pi/2,21];
+TestRollSurf=Table[SToothSurfInSt[hList[[i]],fyList[[j]]]/.parRoll,{i,Length[hList]},{j,Length[fyList]}];
+ExportUGSurf3D[CADModelPath<>"RollSurfInt.dat",TestRollSurf]
+Out[233]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\RollSurfInt.dat
+In[234]:= (*滚轮附加压力角修正对应的坐标变换，t滚轮平移坐标系，tp滚轮所在坐标系*)
+mtStp[CorrectAngle_]=CRtransform[zx,CorrectAngle,0,0,0];
+mtpSt[CorrectAngle_]=FullSimplify[Inverse[mtStp[CorrectAngle]]]
+Out[235]= {{Cos[CorrectAngle],0,Sin[CorrectAngle],0},{0,1,0,0},{-Sin[CorrectAngle],0,Cos[CorrectAngle],0},{0,0,0,1}}
+In[236]:= mtStp[5Degree].{0,0,1,0}//N
+Out[236]= {-0.0871557,0.,0.996195,0.}
+In[237]:= mwStp[
+thetaG1_,(*齿条展成渐开线对应运动*)
+ToothUz_,(*齿条运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+thetaW_,(*蜗杆运动*)
+ToothHeightAxisOffset_(*齿轮绝对坐标系，齿条平移方向偏置，亦即初始相位差*),
+ToothAngleAxisOffset_(*齿轮绝对坐标系，齿高方向偏置*),
+WormXOffset_,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset_,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset_,(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)
+CorrectAngle_
+]=FullSimplify[mwSt[
+thetaG1,(*齿条展成渐开线对应运动*)
+ToothUz,(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+thetaW,(*蜗杆运动*)
+ToothHeightAxisOffset(*齿轮绝对坐标系，齿条平移方向偏置，亦即初始相位差*),
+ToothAngleAxisOffset(*齿轮绝对坐标系，齿高方向偏置*),
+WormXOffset,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)
+].mtStp[CorrectAngle]]
+Out[237]= {{Cos[CorrectAngle-thetaG1+thetaG2] Cos[thetaW],Sin[thetaW],-Cos[thetaW] Sin[CorrectAngle-thetaG1+thetaG2],Cos[thetaW] (-WormXOffset+ToothHeightAxisOffset Cos[thetaG1-thetaG2]+(ToothAngleAxisOffset+ToothUz) Sin[thetaG1-thetaG2])+WormZOffset Sin[thetaW]},{-Cos[CorrectAngle-thetaG1+thetaG2] Sin[thetaW],Cos[thetaW],Sin[CorrectAngle-thetaG1+thetaG2] Sin[thetaW],WormZOffset Cos[thetaW]+(WormXOffset-ToothHeightAxisOffset Cos[thetaG1-thetaG2]-(ToothAngleAxisOffset+ToothUz) Sin[thetaG1-thetaG2]) Sin[thetaW]},{Sin[CorrectAngle-thetaG1+thetaG2],0,Cos[CorrectAngle-thetaG1+thetaG2],-WormYOffset+(ToothAngleAxisOffset+ToothUz) Cos[thetaG1-thetaG2]-ToothHeightAxisOffset Sin[thetaG1-thetaG2]},{0,0,0,1}}
+In[238]:= mtpSw[
+thetaG1_,(*齿条展成渐开线对应运动*)
+ToothUz_,(*齿条运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+thetaW_,(*蜗杆运动*)
+ToothHeightAxisOffset_(*齿轮绝对坐标系，齿条平移方向偏置，亦即初始相位差*),
+ToothAngleAxisOffset_(*齿轮绝对坐标系，齿高方向偏置*),
+WormXOffset_,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset_,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset_,(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)
+CorrectAngle_
+]=FullSimplify[Inverse[mwStp[
+thetaG1,(*齿条展成渐开线对应运动*)
+ToothUz,(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+thetaW,(*蜗杆运动*)
+ToothHeightAxisOffset(*齿轮绝对坐标系，齿条平移方向偏置，亦即初始相位差*),
+ToothAngleAxisOffset(*齿轮绝对坐标系，齿高方向偏置*),
+WormXOffset,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset,(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)
+CorrectAngle
+]]]
+Out[238]= {{Cos[CorrectAngle-thetaG1+thetaG2] Cos[thetaW],-Cos[CorrectAngle-thetaG1+thetaG2] Sin[thetaW],Sin[CorrectAngle-thetaG1+thetaG2],-ToothHeightAxisOffset Cos[CorrectAngle]+WormXOffset Cos[CorrectAngle-thetaG1+thetaG2]-(ToothAngleAxisOffset+ToothUz) Sin[CorrectAngle]+WormYOffset Sin[CorrectAngle-thetaG1+thetaG2]},{Sin[thetaW],Cos[thetaW],0,-WormZOffset},{-Cos[thetaW] Sin[CorrectAngle-thetaG1+thetaG2],Sin[CorrectAngle-thetaG1+thetaG2] Sin[thetaW],Cos[CorrectAngle-thetaG1+thetaG2],-((ToothAngleAxisOffset+ToothUz) Cos[CorrectAngle])+WormYOffset Cos[CorrectAngle-thetaG1+thetaG2]+ToothHeightAxisOffset Sin[CorrectAngle]-WormXOffset Sin[CorrectAngle-thetaG1+thetaG2]},{0,0,0,1}}
+In[239]:= mwStpSimple[
+thetaG1_,(*齿条展成渐开线对应运动*)
+ToothUz_,(*齿条运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+thetaW_(*蜗杆运动*)
+]=mwStp[
+thetaG1,(*齿条展成渐开线对应运动*)
+ToothUz,(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+thetaW,(*蜗杆运动*)
+ToothHeightAxisOffset(*齿轮绝对坐标系，齿条平移方向偏置，亦即初始相位差*),
+ToothAngleAxisOffset(*齿轮绝对坐标系，齿高方向偏置*),
+WormXOffset,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset,(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)
+CorrectAngle
+]
+mtpSwSimple[
+thetaG1_,(*齿条展成渐开线对应运动*)
+ToothUz_,(*齿条运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+thetaW_(*蜗杆运动*)
+]=mtpSw[
+thetaG1,(*齿条展成渐开线对应运动*)
+ToothUz,(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+thetaW,(*蜗杆运动*)
+ToothHeightAxisOffset(*齿轮绝对坐标系，齿条平移方向偏置，亦即初始相位差*),
+ToothAngleAxisOffset(*齿轮绝对坐标系，齿高方向偏置*),
+WormXOffset,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset,(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)
+CorrectAngle
+]
+Out[239]= {{Cos[CorrectAngle-thetaG1+thetaG2] Cos[thetaW],Sin[thetaW],-Cos[thetaW] Sin[CorrectAngle-thetaG1+thetaG2],Cos[thetaW] (-WormXOffset+ToothHeightAxisOffset Cos[thetaG1-thetaG2]+(ToothAngleAxisOffset+ToothUz) Sin[thetaG1-thetaG2])+WormZOffset Sin[thetaW]},{-Cos[CorrectAngle-thetaG1+thetaG2] Sin[thetaW],Cos[thetaW],Sin[CorrectAngle-thetaG1+thetaG2] Sin[thetaW],WormZOffset Cos[thetaW]+(WormXOffset-ToothHeightAxisOffset Cos[thetaG1-thetaG2]-(ToothAngleAxisOffset+ToothUz) Sin[thetaG1-thetaG2]) Sin[thetaW]},{Sin[CorrectAngle-thetaG1+thetaG2],0,Cos[CorrectAngle-thetaG1+thetaG2],-WormYOffset+(ToothAngleAxisOffset+ToothUz) Cos[thetaG1-thetaG2]-ToothHeightAxisOffset Sin[thetaG1-thetaG2]},{0,0,0,1}}
+Out[240]= {{Cos[CorrectAngle-thetaG1+thetaG2] Cos[thetaW],-Cos[CorrectAngle-thetaG1+thetaG2] Sin[thetaW],Sin[CorrectAngle-thetaG1+thetaG2],-ToothHeightAxisOffset Cos[CorrectAngle]+WormXOffset Cos[CorrectAngle-thetaG1+thetaG2]-(ToothAngleAxisOffset+ToothUz) Sin[CorrectAngle]+WormYOffset Sin[CorrectAngle-thetaG1+thetaG2]},{Sin[thetaW],Cos[thetaW],0,-WormZOffset},{-Cos[thetaW] Sin[CorrectAngle-thetaG1+thetaG2],Sin[CorrectAngle-thetaG1+thetaG2] Sin[thetaW],Cos[CorrectAngle-thetaG1+thetaG2],-((ToothAngleAxisOffset+ToothUz) Cos[CorrectAngle])+WormYOffset Cos[CorrectAngle-thetaG1+thetaG2]+ToothHeightAxisOffset Sin[CorrectAngle]-WormXOffset Sin[CorrectAngle-thetaG1+thetaG2]},{0,0,0,1}}
+In[241]:= (*坐标变换方程*)
+Clear[SWormInSwForRoll]
+SWormInSwForRoll[thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+h_,
+fy_]=FullSimplify[mwStpSimple[
+thetaG1,(*齿条展成渐开线对应运动*)
+FiToothUzByThetaG[thetaG1,itg1,a,thetaGm],(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+iwg2*thetaG2(*蜗杆运动*)
+].SToothSurfInSt[h,fy]]
+Out[242]= {(WormZOffset+(h-RRoll) Sin[fy]) Sin[iwg2 thetaG2]+Cos[iwg2 thetaG2] (-WormXOffset+ToothHeightAxisOffset Cos[thetaG1-thetaG2]+(RRoll+(h-RRoll) Cos[fy]) Cos[CorrectAngle-thetaG1+thetaG2]+(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Sin[thetaG1-thetaG2]-h Sin[CorrectAngle-thetaG1+thetaG2] Tan[Rollalphan]),Cos[iwg2 thetaG2] (WormZOffset+(h-RRoll) Sin[fy])+Sin[iwg2 thetaG2] (WormXOffset-ToothHeightAxisOffset Cos[thetaG1-thetaG2]+(-RRoll+(-h+RRoll) Cos[fy]) Cos[CorrectAngle-thetaG1+thetaG2]-(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Sin[thetaG1-thetaG2]+h Sin[CorrectAngle-thetaG1+thetaG2] Tan[Rollalphan]),-WormYOffset+(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Cos[thetaG1-thetaG2]-ToothHeightAxisOffset Sin[thetaG1-thetaG2]+(RRoll+(h-RRoll) Cos[fy]) Sin[CorrectAngle-thetaG1+thetaG2]+h Cos[CorrectAngle-thetaG1+thetaG2] Tan[Rollalphan],1}
+In[243]:= (*相对运动矩阵1，来自于\[OpenCurlyDoubleQuote]滚轮展成虚拟齿轮面\[CloseCurlyDoubleQuote]，运动参量为thetaG1*)
+VtwMatrixInSToothForthetaG1[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_(*虚拟齿轮展成蜗杆对应运动*)
+]=FullSimplify[mtpSwSimple[
+thetaG1,(*齿条展成渐开线对应运动*)
+FiToothUzByThetaG[thetaG1,itg1,a,thetaGm],(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+iwg2*thetaG2(*蜗杆运动*)
+].D[mwStpSimple[
+thetaG1,(*齿条展成渐开线对应运动*)
+FiToothUzByThetaG[thetaG1,itg1,a,thetaGm],(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+iwg2*thetaG2(*蜗杆运动*)
+],thetaG1]]
+(*相对运动速度矢量2，来自于\[OpenCurlyDoubleQuote]虚拟齿轮面展成蜗杆\[CloseCurlyDoubleQuote]，运动参量为thetaG2*)
+VtwMatrixInSToothForthetaG2[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_(*虚拟齿轮展成蜗杆对应运动*)
+]=FullSimplify[mtpSwSimple[
+thetaG1,(*齿条展成渐开线对应运动*)
+FiToothUzByThetaG[thetaG1,itg1,a,thetaGm],(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+iwg2*thetaG2(*蜗杆运动*)
+].D[mwStpSimple[
+thetaG1,(*齿条展成渐开线对应运动*)
+FiToothUzByThetaG[thetaG1,itg1,a,thetaGm],(*齿条运动*)
+thetaG2,(*虚拟齿轮展成蜗杆对应运动*)
+iwg2*thetaG2(*蜗杆运动*)
+],thetaG2]]
+Out[243]= {{0,0,1,(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Cos[CorrectAngle]+(itg1+2 a thetaG1-ToothHeightAxisOffset) Sin[CorrectAngle]},{0,0,0,0},{-1,0,0,(itg1+2 a thetaG1-ToothHeightAxisOffset) Cos[CorrectAngle]-(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Sin[CorrectAngle]},{0,0,0,0}}
+Out[244]= {{0,iwg2 Cos[CorrectAngle-thetaG1+thetaG2],-1,-((cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Cos[CorrectAngle])+iwg2 WormZOffset Cos[CorrectAngle-thetaG1+thetaG2]+ToothHeightAxisOffset Sin[CorrectAngle]},{-iwg2 Cos[CorrectAngle-thetaG1+thetaG2],0,iwg2 Sin[CorrectAngle-thetaG1+thetaG2],iwg2 (WormXOffset-ToothHeightAxisOffset Cos[thetaG1-thetaG2]-(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Sin[thetaG1-thetaG2])},{1,-iwg2 Sin[CorrectAngle-thetaG1+thetaG2],0,ToothHeightAxisOffset Cos[CorrectAngle]+(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Sin[CorrectAngle]-iwg2 WormZOffset Sin[CorrectAngle-thetaG1+thetaG2]},{0,0,0,0}}
+In[245]:= (*相对运动速度矢量1，来自于\[OpenCurlyDoubleQuote]滚轮展成虚拟齿轮面\[CloseCurlyDoubleQuote]，运动参量为thetaG1*)
+VtwVectorInSToothForthetaG1ForRoll[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+h_,
+fy_
+]=FullSimplify[VtwMatrixInSToothForthetaG1[thetaG1,(*齿条展成渐开线对应运动*)thetaG2(*虚拟齿轮展成蜗杆对应运动*)].SToothSurfInSt[h,fy]]
+(*相对运动速度矢量2，来自于\[OpenCurlyDoubleQuote]虚拟齿轮面展成蜗杆\[CloseCurlyDoubleQuote]，运动参量为thetaG2*)
+VtwVectorInSToothForthetaG2ForRoll[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+h_,
+fy_]=FullSimplify[VtwMatrixInSToothForthetaG2[thetaG1,(*齿条展成渐开线对应运动*)thetaG2].SToothSurfInSt[h,fy]]
+Out[245]= {(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Cos[CorrectAngle]+(itg1+2 a thetaG1-ToothHeightAxisOffset) Sin[CorrectAngle]+h Tan[Rollalphan],0,-RRoll+(itg1+2 a thetaG1-ToothHeightAxisOffset) Cos[CorrectAngle]+(-h+RRoll) Cos[fy]-(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Sin[CorrectAngle],0}
+Out[246]= {-((cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Cos[CorrectAngle])+ToothHeightAxisOffset Sin[CorrectAngle]+iwg2 Cos[CorrectAngle-thetaG1+thetaG2] (WormZOffset+(h-RRoll) Sin[fy])-h Tan[Rollalphan],iwg2 (WormXOffset-ToothHeightAxisOffset Cos[thetaG1-thetaG2]-(RRoll+(h-RRoll) Cos[fy]) Cos[CorrectAngle-thetaG1+thetaG2]-(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Sin[thetaG1-thetaG2]+h Sin[CorrectAngle-thetaG1+thetaG2] Tan[Rollalphan]),RRoll+ToothHeightAxisOffset Cos[CorrectAngle]+(h-RRoll) Cos[fy]+(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Sin[CorrectAngle]-iwg2 (WormZOffset+(h-RRoll) Sin[fy]) Sin[CorrectAngle-thetaG1+thetaG2],0}
+In[247]:= (*求切线*)
+SToothSurfInStDh[h_,fy_]=FullSimplify[D[SToothSurfInSt[h,fy],h]]
+SToothSurfInStDfy[h_,fy_]=FullSimplify[D[SToothSurfInSt[h,fy],fy]]
+Out[247]= {Cos[fy],Sin[fy],Tan[Rollalphan],0}
+Out[248]= {(-h+RRoll) Sin[fy],(h-RRoll) Cos[fy],0,0}
+In[249]:= VtwVectorInSToothForthetaG1ForRoll[thetaG1,thetaG2,h,fy]
+Out[249]= {(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Cos[CorrectAngle]+(itg1+2 a thetaG1-ToothHeightAxisOffset) Sin[CorrectAngle]+h Tan[Rollalphan],0,-RRoll+(itg1+2 a thetaG1-ToothHeightAxisOffset) Cos[CorrectAngle]+(-h+RRoll) Cos[fy]-(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Sin[CorrectAngle],0}
+In[250]:= (*根据两展成运动参量导出双啮合方程*)
+Clear[MeshEquForwtForthetaG1,MeshEquForwtForthetaG2]
+MeshEquForwtForthetaG1ForRoll[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动,第一个啮合方程实际上与thetaG2无关*)
+h_,
+fy_]=FullSimplify[Cross[SToothSurfInStDh[h,fy][[1;;3]],SToothSurfInStDfy[h,fy][[1;;3]]].VtwVectorInSToothForthetaG1ForRoll[thetaG1,thetaG2,h,fy][[1;;3]]]
+MeshEquForwtForthetaG2ForRoll[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+h_,
+fy_]=Cross[SToothSurfInStDh[h,fy][[1;;3]],SToothSurfInStDfy[h,fy][[1;;3]]].VtwVectorInSToothForthetaG2ForRoll[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,h,fy][[1;;3]]
+Out[251]= (h-RRoll) (-RRoll-(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Sin[CorrectAngle]+Cos[CorrectAngle] (itg1+2 a thetaG1-ToothHeightAxisOffset-(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Cos[fy] Tan[Rollalphan])+Cos[fy] (RRoll-h Sec[Rollalphan]^2+(-itg1-2 a thetaG1+ToothHeightAxisOffset) Sin[CorrectAngle] Tan[Rollalphan]))
+Out[252]= (h Cos[fy]^2-RRoll Cos[fy]^2+h Sin[fy]^2-RRoll Sin[fy]^2) (RRoll+ToothHeightAxisOffset Cos[CorrectAngle]+(h-RRoll) Cos[fy]+(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Sin[CorrectAngle]-iwg2 (WormZOffset+(h-RRoll) Sin[fy]) Sin[CorrectAngle-thetaG1+thetaG2])+(-((cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Cos[CorrectAngle])+ToothHeightAxisOffset Sin[CorrectAngle]+iwg2 Cos[CorrectAngle-thetaG1+thetaG2] (WormZOffset+(h-RRoll) Sin[fy])-h Tan[Rollalphan]) (-h Cos[fy] Tan[Rollalphan]+RRoll Cos[fy] Tan[Rollalphan])+iwg2 (-h Sin[fy] Tan[Rollalphan]+RRoll Sin[fy] Tan[Rollalphan]) (WormXOffset-ToothHeightAxisOffset Cos[thetaG1-thetaG2]-(RRoll+(h-RRoll) Cos[fy]) Cos[CorrectAngle-thetaG1+thetaG2]-(cc+thetaG1 (itg1+a thetaG1)+ToothAngleAxisOffset) Sin[thetaG1-thetaG2]+h Sin[CorrectAngle-thetaG1+thetaG2] Tan[Rollalphan])
+In[253]:= FhbythetaG1AndfyForRoll[
+thetaG1_,(*齿条展成渐开线对应运动*)
+fy_]=h/.
+Solve[MeshEquForwtForthetaG1ForRoll[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,fy]==0,h][[2]]
+FfybythetaG1AndhForRoll[
+thetaG1_,(*齿条展成渐开线对应运动*)
+h_]=fy/.Solve[MeshEquForwtForthetaG1ForRoll[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,fy]==0,fy][[2(*这里要修改，两侧齿面有差别，另外一面是第2个解*)]]/.Subscript[\[ConstantC], 1]->0
+Out[253]= -Cos[Rollalphan]^2 Sec[fy] (RRoll-itg1 Cos[CorrectAngle]-2 a thetaG1 Cos[CorrectAngle]+ToothHeightAxisOffset Cos[CorrectAngle]-RRoll Cos[fy]+cc Sin[CorrectAngle]+itg1 thetaG1 Sin[CorrectAngle]+a thetaG1^2 Sin[CorrectAngle]+ToothAngleAxisOffset Sin[CorrectAngle]+cc Cos[CorrectAngle] Cos[fy] Tan[Rollalphan]+itg1 thetaG1 Cos[CorrectAngle] Cos[fy] Tan[Rollalphan]+a thetaG1^2 Cos[CorrectAngle] Cos[fy] Tan[Rollalphan]+ToothAngleAxisOffset Cos[CorrectAngle] Cos[fy] Tan[Rollalphan]+itg1 Cos[fy] Sin[CorrectAngle] Tan[Rollalphan]+2 a thetaG1 Cos[fy] Sin[CorrectAngle] Tan[Rollalphan]-ToothHeightAxisOffset Cos[fy] Sin[CorrectAngle] Tan[Rollalphan])
+Out[254]= ArcCos[(-RRoll+itg1 Cos[CorrectAngle]+2 a thetaG1 Cos[CorrectAngle]-ToothHeightAxisOffset Cos[CorrectAngle]-cc Sin[CorrectAngle]-itg1 thetaG1 Sin[CorrectAngle]-a thetaG1^2 Sin[CorrectAngle]-ToothAngleAxisOffset Sin[CorrectAngle])/(-RRoll+h Sec[Rollalphan]^2+cc Cos[CorrectAngle] Tan[Rollalphan]+itg1 thetaG1 Cos[CorrectAngle] Tan[Rollalphan]+a thetaG1^2 Cos[CorrectAngle] Tan[Rollalphan]+ToothAngleAxisOffset Cos[CorrectAngle] Tan[Rollalphan]+itg1 Sin[CorrectAngle] Tan[Rollalphan]+2 a thetaG1 Sin[CorrectAngle] Tan[Rollalphan]-ToothHeightAxisOffset Sin[CorrectAngle] Tan[Rollalphan])]
+In[255]:= parwtRollCorrect=Join[parwt,parRoll,{CorrectAngle->(alphan-alphanTooth/.parwt)}];
+parwtRollCorrect2=Join[parwt2,parRoll,{CorrectAngle->(alphan-alphanTooth/.parwt)}];
+In[257]:= parwtSolve=parwtRollCorrect2;
+NSWormInSwForRoll[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)
+h_,
+fy_]=N[SWormInSwForRoll[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,fy]/.parwtSolve]
+NMeshEquForwtForthetaG1ForRoll[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,
+h_,
+fy_
+]=N[MeshEquForwtForthetaG1ForRoll[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,fy]/.parwtSolve]
+NMeshEquForwtForthetaG2ForRoll[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*齿条展成渐开线对应运动*)
+h_,
+fy_
+]=N[MeshEquForwtForthetaG2ForRoll[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,fy]/.parwtSolve]
+NFhbythetaG1AndfyForRoll[
+thetaG1_,
+fy_]=N[FhbythetaG1AndfyForRoll[thetaG1,fy]/.parwtSolve]
+NFfybythetaG1AndhForRoll[
+thetaG1_,(*齿条展成渐开线对应运动*)
+h_]=FfybythetaG1AndhForRoll[
+thetaG1,(*齿条展成渐开线对应运动*)h]/.parwtSolve
+Out[258]= {-1. (-74.8527+h) Sin[fy] Sin[23. thetaG2]+Cos[23. thetaG2] (74. +46. Cos[thetaG1-1. thetaG2]+(74.8527 +(-74.8527+h) Cos[fy]) Cos[0.0872665 -1. thetaG1+thetaG2]+46. thetaG1 Sin[thetaG1-1. thetaG2]-0.36397 h Sin[0.0872665 -1. thetaG1+thetaG2]),(-74.8527+h) Cos[23. thetaG2] Sin[fy]-1. Sin[23. thetaG2] (-74.-46. Cos[thetaG1-1. thetaG2]+(-74.8527+(74.8527 -1. h) Cos[fy]) Cos[0.0872665 -1. thetaG1+thetaG2]-46. thetaG1 Sin[thetaG1-1. thetaG2]+0.36397 h Sin[0.0872665 -1. thetaG1+thetaG2]),46. thetaG1 Cos[thetaG1-1. thetaG2]+0.36397 h Cos[0.0872665 -1. thetaG1+thetaG2]-46. Sin[thetaG1-1. thetaG2]+(74.8527 +(-74.8527+h) Cos[fy]) Sin[0.0872665 -1. thetaG1+thetaG2],1.}
+Out[259]= (-74.8527+h) (-74.8527-4.00916 thetaG1+(74.8527 -1.13247 h) Cos[fy]-16.6789 thetaG1 Cos[fy])
+Out[260]= (27.2441 Cos[fy]-0.36397 h Cos[fy]) (4.00916 -0.36397 h-45.825 thetaG1-23. (-74.8527+h) Cos[0.0872665 -1. thetaG1+thetaG2] Sin[fy])-23. (27.2441 Sin[fy]-0.36397 h Sin[fy]) (-74.-46. Cos[thetaG1-1. thetaG2]-1. (74.8527 +(-74.8527+h) Cos[fy]) Cos[0.0872665 -1. thetaG1+thetaG2]-46. thetaG1 Sin[thetaG1-1. thetaG2]+0.36397 h Sin[0.0872665 -1. thetaG1+thetaG2])+(-74.8527 Cos[fy]^2+h Cos[fy]^2-74.8527 Sin[fy]^2+h Sin[fy]^2) (120.678 +4.00916 thetaG1+(-74.8527+h) Cos[fy]+23. (-74.8527+h) Sin[fy] Sin[0.0872665 -1. thetaG1+thetaG2])
+Out[261]= -0.883022 (74.8527 +4.00916 thetaG1-74.8527 Cos[fy]+16.6789 thetaG1 Cos[fy]) Sec[fy]
+Out[262]= ArcCos[(-74.8527-46 thetaG1 Sin[5 °])/(-74.8527+h Sec[20 °]^2+46 thetaG1 Cos[5 °] Tan[20 °])]
+In[263]:= (*简化啮合方程*)
+MeshEquForwtForthetaG1ForRollWithLessPara[thetaG1_,(*齿条展成渐开线对应运动*)thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)h_]=MeshEquForwtForthetaG2ForRoll[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,FfybythetaG1AndhForRoll[
+thetaG1,(*齿条展成渐开线对应运动*)h]];
+NMeshEquForwtForthetaG1ForRollWithLessPara[thetaG1_,(*齿条展成渐开线对应运动*)thetaG2_,(*虚拟齿轮展成蜗杆对应运动*)h_]=N[MeshEquForwtForthetaG1ForRollWithLessPara[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h]/.parwtSolve]
+Out[264]= ((27.2441 (-74.8527-4.00916 thetaG1))/(-74.8527+1.13247 h+16.6789 thetaG1)-(0.36397 h (-74.8527-4.00916 thetaG1))/(-74.8527+1.13247 h+16.6789 thetaG1)) (4.00916 -0.36397 h-45.825 thetaG1-23. (-74.8527+h) Sqrt[1. -(1. (-74.8527-4.00916 thetaG1)^2)/(-74.8527+1.13247 h+16.6789 thetaG1)^2] Cos[0.0872665 -1. thetaG1+thetaG2])-23. (27.2441 Sqrt[1. -(1. (-74.8527-4.00916 thetaG1)^2)/(-74.8527+1.13247 h+16.6789 thetaG1)^2]-0.36397 h Sqrt[1. -(1. (-74.8527-4.00916 thetaG1)^2)/(-74.8527+1.13247 h+16.6789 thetaG1)^2]) (-74.-46. Cos[thetaG1-1. thetaG2]-1. (74.8527 +((-74.8527+h) (-74.8527-4.00916 thetaG1))/(-74.8527+1.13247 h+16.6789 thetaG1)) Cos[0.0872665 -1. thetaG1+thetaG2]-46. thetaG1 Sin[thetaG1-1. thetaG2]+0.36397 h Sin[0.0872665 -1. thetaG1+thetaG2])+(-((74.8527 (-74.8527-4.00916 thetaG1)^2)/(-74.8527+1.13247 h+16.6789 thetaG1)^2)+(h (-74.8527-4.00916 thetaG1)^2)/(-74.8527+1.13247 h+16.6789 thetaG1)^2-74.8527 (1. -(1. (-74.8527-4.00916 thetaG1)^2)/(-74.8527+1.13247 h+16.6789 thetaG1)^2)+h (1. -(1. (-74.8527-4.00916 thetaG1)^2)/(-74.8527+1.13247 h+16.6789 thetaG1)^2)) (120.678 +4.00916 thetaG1+((-74.8527+h) (-74.8527-4.00916 thetaG1))/(-74.8527+1.13247 h+16.6789 thetaG1)+23. (-74.8527+h) Sqrt[1. -(1. (-74.8527-4.00916 thetaG1)^2)/(-74.8527+1.13247 h+16.6789 thetaG1)^2] Sin[0.0872665 -1. thetaG1+thetaG2])
+In[265]:= thetaG2List=GenValueList[-0.46,0.3,101]/.parwtSolve;(*这里要修改，两侧齿面有差别，前后转角要调换*)
+hList=GenValueList[(hMin/.parwt),(hMax/.parwt),61]
+fyListTable=Table[,{i,Length[thetaG2List]},{j,Length[hList]}];
+thetaG1ListTable=fyListTable;
+Do[thetaG1ListTable[[i,j]]=Re[thetaG1/.FindRoot[NMeshEquForwtForthetaG2ForRoll[thetaG1,thetaG2List[[i]],hList[[j]],NFfybythetaG1AndhForRoll[thetaG1,hList[[j]]]]==0,{thetaG1,0}]],{i,Length[thetaG2List]},{j,Length[hList]}]
+fyListTable=Table[NFfybythetaG1AndhForRoll[thetaG1ListTable[[i,j]],hList[[j]]],{i,Length[thetaG2List]},{j,Length[hList]}];
+WormSurfByRollInUG=Table[N[(*(mtSwSimple[
+0,(*齿条展成渐开线对应运动*)
+0,(*齿条运动*)
+0,(*虚拟齿轮展成蜗杆对应运动*)
+0(*蜗杆运动*)
+]/.parwtSolve).*)NSWormInSwForRoll[thetaG1ListTable[[i,j]],thetaG2List[[i]],hList[[j]],fyListTable[[i,j]]]],{i,Length[thetaG2List]},{j,Length[hList]}];
+ExportUGSurf3D[CADModelPath<>"WormSurfByToothInUGForRoll.dat",WormSurfByRollInUG]
+Out[266]= {-4.,-3.85,-3.7,-3.55,-3.4,-3.25,-3.1,-2.95,-2.8,-2.65,-2.5,-2.35,-2.2,-2.05,-1.9,-1.75,-1.6,-1.45,-1.3,-1.15,-1.,-0.85,-0.7,-0.55,-0.4,-0.25,-0.1,0.05,0.2,0.35,0.5,0.65,0.8,0.95,1.1,1.25,1.4,1.55,1.7,1.85,2.,2.15,2.3,2.45,2.6,2.75,2.9,3.05,3.2,3.35,3.5,3.65,3.8,3.95,4.1,4.25,4.4,4.55,4.7,4.85,5.}
+Out[272]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\WormSurfByToothInUGForRoll.dat
+In[273]:= (*hList=GenValueList[(hMin/.parwtSolve),(hMax/.parwtSolve),Round[((hMax/.parwtSolve)-(hMin/.parwtSolve))*2+1]];
+fyList=GenValueList[-Pi/8,Pi/8,21];
+TestRollSurf=Table[SToothSurfInSt[hList[[i]],fyList[[j]]]/.parRoll,{i,Length[hList]},{j,Length[fyList]}];
+ExportUGSurf3D[CADModelPath<>"RollSurfInt.dat",TestRollSurf]*)
+In[274]:= parCorrect=Join[par2,par3,({hMin->-mmn*hf1,hMax->mmn*ha1}/.par1),{InvRotY->-Pi/2,ToothHeightAxisOffset->RmInv/.par3,ToothAngleAxisOffset->0,rtm->50,itg1->(itg1/.parwt),iwg2->(-iw1/.par2)},({WormXOffset->-(RmWorm-RmInv),WormYOffset->0,WormZOffset->0}/.par3),{thetaGm->0,cc->0,a->0}];
+parCorrectWithRoll=Join[parCorrect,parRoll,{CorrectAngle->(alphan-alphanTooth/.parCorrect)}];
+In[276]:= itg1/.parwt
+Out[276]= 46

@@ -1,0 +1,900 @@
+(* Content-type: application/vnd.wolfram.mathematica *)
+
+(*** Wolfram Notebook File ***)
+(* http://www.wolfram.com/nb *)
+
+(* CreatedBy='Mathematica 8.0' *)
+
+(*CacheID: 234*)
+(* Internal cache information:
+NotebookFileLineBreakTest
+NotebookFileLineBreakTest
+NotebookDataPosition[       157,          7]
+NotebookDataLength[     29399,        890]
+NotebookOptionsPosition[     26782,        802]
+NotebookOutlinePosition[     27750,        836]
+CellTagsIndexPosition[     27583,        829]
+WindowFrame->Normal*)
+
+(* Beginning of Notebook Content *)
+Notebook[{
+Cell[BoxData[{
+ RowBox[{"Get", "[", 
+  RowBox[{"\"\<Cross4d`\>\"", ",", 
+   RowBox[{"Path", "\[Rule]", 
+    RowBox[{"{", "\"\<E:\\\\mathematica\>\"", "}"}]}]}], 
+  "]"}], "\[IndentingNewLine]", 
+ RowBox[{"Get", "[", 
+  RowBox[{"\"\<Revel`\>\"", ",", 
+   RowBox[{"Path", "\[Rule]", 
+    RowBox[{"{", "\"\<E:\\\\mathematica\>\"", "}"}]}]}], 
+  "]"}], "\[IndentingNewLine]", 
+ RowBox[{"Get", "[", 
+  RowBox[{"\"\<CRtransform`\>\"", ",", 
+   RowBox[{"Path", "\[Rule]", 
+    RowBox[{"{", "\"\<E:\\\\mathematica\>\"", "}"}]}]}], 
+  "]"}], "\[IndentingNewLine]", 
+ RowBox[{"Get", "[", 
+  RowBox[{"\"\<Curve`\>\"", ",", 
+   RowBox[{"Path", "\[Rule]", 
+    RowBox[{"{", "\"\<E:\\\\mathematica\>\"", "}"}]}]}], 
+  "]"}], "\[IndentingNewLine]", 
+ RowBox[{"Get", "[", 
+  RowBox[{"\"\<FRframe`\>\"", ",", 
+   RowBox[{"Path", "\[Rule]", 
+    RowBox[{"{", "\"\<E:\\\\mathematica\>\"", "}"}]}]}], "]"}]}], "Input"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[{
+ RowBox[{"?", "Cycloid"}], "\[IndentingNewLine]", 
+ RowBox[{"?", "Revel"}], "\[IndentingNewLine]", 
+ RowBox[{"?", "CRtransform"}], "\[IndentingNewLine]", 
+ RowBox[{"?", "FRframe"}], "\[IndentingNewLine]", 
+ RowBox[{"?", "Cross4d"}]}], "Input"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ StyleBox["\<\"Cycloid[theta3_,R1_,m_,k1_,t_]\:6c42\:6807\:51c6\:6446\:7ebf\
+\:65b9\:7a0b\"\>", "MSG"]], "Print", "PrintUsage",
+ CellChangeTimes->{3.5389015801043158`*^9},
+ CellTags->"Info3538930379-9677686"],
+
+Cell[BoxData[
+ StyleBox["\<\"Revel[w1_,w2_,m01_,r1_,e_]\:6c42\:76f8\:5bf9\:901f\:5ea6\"\>", 
+  "MSG"]], "Print", "PrintUsage",
+ CellChangeTimes->{3.5389015806443167`*^9},
+ CellTags->"Info3538930380-9677686"],
+
+Cell[BoxData[
+ StyleBox["\<\"CRtransform[xy_,theta_,c_,d_,e_]\:9f50\:6b21\:5750\:6807\:53d8\
+\:6362\:77e9\:9635\"\>", "MSG"]], "Print", "PrintUsage",
+ CellChangeTimes->{3.538901581189317*^9},
+ CellTags->"Info3538930380-9677686"],
+
+Cell[BoxData[
+ StyleBox["\<\"FRframe[r1_,t_]\:6c42Frenet\:6807\:67b6\"\>", "MSG"]], "Print",\
+ "PrintUsage",
+ CellChangeTimes->{3.538901581734318*^9},
+ CellTags->"Info3538930381-9677686"],
+
+Cell[BoxData[
+ StyleBox["\<\"Cross4d[r1_,r2_]\:9f50\:6b21\:5750\:6807\:7684\:53c9\:79ef\"\>\
+", "MSG"]], "Print", "PrintUsage",
+ CellChangeTimes->{3.538901582259319*^9},
+ CellTags->"Info3538930381-9677686"]
+}, Open  ]]
+}, Open  ]],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{
+   RowBox[{"m10", "[", "theta_", "]"}], ":=", 
+   RowBox[{"CRtransform", "[", 
+    RowBox[{"xy", ",", "theta", ",", "0", ",", "0", ",", "0"}], "]"}]}], ";", 
+  RowBox[{
+   RowBox[{"m0p", "[", "beta_", "]"}], ":=", 
+   RowBox[{"CRtransform", "[", 
+    RowBox[{"yz", ",", "beta", ",", 
+     RowBox[{"-", "a"}], ",", "0", ",", "0"}], "]"}]}], ";", 
+  RowBox[{
+   RowBox[{"m2p", "[", "theta_", "]"}], ":=", 
+   RowBox[{"CRtransform", "[", 
+    RowBox[{"xy", ",", "theta", ",", "0", ",", "0", ",", "0"}], "]"}]}], 
+  ";"}]], "Input",
+ CellChangeTimes->{{3.5389015871593256`*^9, 3.5389017010094852`*^9}, {
+  3.5389017748945885`*^9, 3.538901810259638*^9}, {3.5389018485646915`*^9, 
+  3.5389019853698835`*^9}, {3.5389032354926357`*^9, 3.5389032619226727`*^9}, {
+  3.5389054703457646`*^9, 3.5389054825557814`*^9}}],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{
+   RowBox[{"m21", "[", 
+    RowBox[{"theta_", ",", "beta_"}], "]"}], "=", 
+   RowBox[{"FullSimplify", "[", 
+    RowBox[{
+     RowBox[{"m2p", "[", 
+      RowBox[{"i21", "*", "theta"}], "]"}], ".", 
+     RowBox[{"FullSimplify", "[", 
+      RowBox[{"Inverse", "[", 
+       RowBox[{"m0p", "[", "beta", "]"}], "]"}], "]"}], ".", 
+     RowBox[{"FullSimplify", "[", 
+      RowBox[{"Inverse", "[", 
+       RowBox[{"m10", "[", "theta", "]"}], "]"}], "]"}]}], "]"}]}], 
+  ";"}]], "Input",
+ CellChangeTimes->{{3.5389020056299114`*^9, 3.538902041214961*^9}, {
+  3.5389021743101473`*^9, 3.5389023131203423`*^9}}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"m21", "[", 
+   RowBox[{"theta", ",", "beta"}], "]"}], "//", "MatrixForm"}]], "Input",
+ CellChangeTimes->{{3.538902315990346*^9, 3.5389023300553656`*^9}}],
+
+Cell[BoxData[
+ TagBox[
+  RowBox[{"(", "\[NoBreak]", GridBox[{
+     {
+      RowBox[{
+       RowBox[{
+        RowBox[{"Cos", "[", "theta", "]"}], " ", 
+        RowBox[{"Cos", "[", 
+         RowBox[{"i21", " ", "theta"}], "]"}]}], "+", 
+       RowBox[{
+        RowBox[{"Cos", "[", "beta", "]"}], " ", 
+        RowBox[{"Sin", "[", "theta", "]"}], " ", 
+        RowBox[{"Sin", "[", 
+         RowBox[{"i21", " ", "theta"}], "]"}]}]}], 
+      RowBox[{
+       RowBox[{
+        RowBox[{"-", 
+         RowBox[{"Cos", "[", 
+          RowBox[{"i21", " ", "theta"}], "]"}]}], " ", 
+        RowBox[{"Sin", "[", "theta", "]"}]}], "+", 
+       RowBox[{
+        RowBox[{"Cos", "[", "beta", "]"}], " ", 
+        RowBox[{"Cos", "[", "theta", "]"}], " ", 
+        RowBox[{"Sin", "[", 
+         RowBox[{"i21", " ", "theta"}], "]"}]}]}], 
+      RowBox[{
+       RowBox[{"-", 
+        RowBox[{"Sin", "[", "beta", "]"}]}], " ", 
+       RowBox[{"Sin", "[", 
+        RowBox[{"i21", " ", "theta"}], "]"}]}], 
+      RowBox[{
+       RowBox[{"a", " ", 
+        RowBox[{"Cos", "[", 
+         RowBox[{"i21", " ", "theta"}], "]"}]}], "-", 
+       RowBox[{"t", " ", "v01", " ", 
+        RowBox[{"Sin", "[", "beta", "]"}], " ", 
+        RowBox[{"Sin", "[", 
+         RowBox[{"i21", " ", "theta"}], "]"}]}]}]},
+     {
+      RowBox[{
+       RowBox[{
+        RowBox[{"Cos", "[", "beta", "]"}], " ", 
+        RowBox[{"Cos", "[", 
+         RowBox[{"i21", " ", "theta"}], "]"}], " ", 
+        RowBox[{"Sin", "[", "theta", "]"}]}], "-", 
+       RowBox[{
+        RowBox[{"Cos", "[", "theta", "]"}], " ", 
+        RowBox[{"Sin", "[", 
+         RowBox[{"i21", " ", "theta"}], "]"}]}]}], 
+      RowBox[{
+       RowBox[{
+        RowBox[{"Cos", "[", "beta", "]"}], " ", 
+        RowBox[{"Cos", "[", "theta", "]"}], " ", 
+        RowBox[{"Cos", "[", 
+         RowBox[{"i21", " ", "theta"}], "]"}]}], "+", 
+       RowBox[{
+        RowBox[{"Sin", "[", "theta", "]"}], " ", 
+        RowBox[{"Sin", "[", 
+         RowBox[{"i21", " ", "theta"}], "]"}]}]}], 
+      RowBox[{
+       RowBox[{"-", 
+        RowBox[{"Cos", "[", 
+         RowBox[{"i21", " ", "theta"}], "]"}]}], " ", 
+       RowBox[{"Sin", "[", "beta", "]"}]}], 
+      RowBox[{
+       RowBox[{
+        RowBox[{"-", "t"}], " ", "v01", " ", 
+        RowBox[{"Cos", "[", 
+         RowBox[{"i21", " ", "theta"}], "]"}], " ", 
+        RowBox[{"Sin", "[", "beta", "]"}]}], "-", 
+       RowBox[{"a", " ", 
+        RowBox[{"Sin", "[", 
+         RowBox[{"i21", " ", "theta"}], "]"}]}]}]},
+     {
+      RowBox[{
+       RowBox[{"Sin", "[", "beta", "]"}], " ", 
+       RowBox[{"Sin", "[", "theta", "]"}]}], 
+      RowBox[{
+       RowBox[{"Cos", "[", "theta", "]"}], " ", 
+       RowBox[{"Sin", "[", "beta", "]"}]}], 
+      RowBox[{"Cos", "[", "beta", "]"}], 
+      RowBox[{
+       RowBox[{
+        RowBox[{"-", "t"}], " ", "v02"}], "+", 
+       RowBox[{"t", " ", "v01", " ", 
+        RowBox[{"Cos", "[", "beta", "]"}]}]}]},
+     {"0", "0", "0", "1"}
+    },
+    GridBoxAlignment->{
+     "Columns" -> {{Center}}, "ColumnsIndexed" -> {}, "Rows" -> {{Baseline}}, 
+      "RowsIndexed" -> {}},
+    GridBoxSpacings->{"Columns" -> {
+        Offset[0.27999999999999997`], {
+         Offset[0.7]}, 
+        Offset[0.27999999999999997`]}, "ColumnsIndexed" -> {}, "Rows" -> {
+        Offset[0.2], {
+         Offset[0.4]}, 
+        Offset[0.2]}, "RowsIndexed" -> {}}], "\[NoBreak]", ")"}],
+  Function[BoxForm`e$, 
+   MatrixForm[BoxForm`e$]]]], "Output",
+ CellChangeTimes->{{3.5389023241103573`*^9, 3.5389023306403666`*^9}, 
+   3.5389033345977745`*^9}]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"aa", "=", 
+  RowBox[{
+   RowBox[{"FullSimplify", "[", 
+    RowBox[{
+     RowBox[{"FullSimplify", "[", 
+      RowBox[{
+       RowBox[{"Inverse", "[", 
+        RowBox[{"m21", "[", 
+         RowBox[{"\[Theta]", ",", "\[Epsilon]"}], "]"}], "]"}], ".", 
+       RowBox[{"(", 
+        RowBox[{"w1", "*", 
+         RowBox[{"D", "[", 
+          RowBox[{
+           RowBox[{"m21", "[", 
+            RowBox[{"\[Theta]", ",", "\[Epsilon]"}], "]"}], ",", "\[Theta]"}],
+           "]"}]}], ")"}]}], "]"}], ".", 
+     RowBox[{"{", 
+      RowBox[{"x", ",", "y", ",", "z", ",", "1"}], "}"}]}], "]"}], "//", 
+   "MatrixForm"}]}]], "Input",
+ CellChangeTimes->{{3.5389024034704685`*^9, 3.5389024974105997`*^9}, {
+   3.538902548820672*^9, 3.5389025841857214`*^9}, {3.5389027170009074`*^9, 
+   3.5389027706389837`*^9}, 3.5389033216927567`*^9, {3.5389037675783806`*^9, 
+   3.53890382379346*^9}, {3.5389038609235115`*^9, 3.5389038645885167`*^9}, {
+   3.538903929223607*^9, 3.5389039453986297`*^9}, {3.5389042857041063`*^9, 
+   3.53890431711415*^9}, {3.5389043754292316`*^9, 3.5389043801942387`*^9}, {
+   3.5389044161642885`*^9, 3.538904457869347*^9}, {3.538904659214629*^9, 
+   3.538904801379828*^9}, 3.538905113705265*^9, {3.538905230320429*^9, 
+   3.5389053175055504`*^9}, {3.538905504230812*^9, 3.5389055096858196`*^9}, {
+   3.5389055555508842`*^9, 3.538905577120914*^9}}],
+
+Cell[BoxData[
+ TagBox[
+  RowBox[{"(", "\[NoBreak]", 
+   TagBox[GridBox[{
+      {
+       RowBox[{"w1", " ", 
+        RowBox[{"(", 
+         RowBox[{
+          RowBox[{"-", "y"}], "-", 
+          RowBox[{"i21", " ", "z", " ", 
+           RowBox[{"Cos", "[", "\[Theta]", "]"}], " ", 
+           RowBox[{"Sin", "[", "\[Epsilon]", "]"}]}], "+", 
+          RowBox[{"i21", " ", 
+           RowBox[{"Cos", "[", "\[Epsilon]", "]"}], " ", 
+           RowBox[{"(", 
+            RowBox[{"y", "-", 
+             RowBox[{"a", " ", 
+              RowBox[{"Sin", "[", "\[Theta]", "]"}]}]}], ")"}]}]}], ")"}]}]},
+      {
+       RowBox[{"w1", " ", 
+        RowBox[{"(", 
+         RowBox[{"x", "-", 
+          RowBox[{"i21", " ", 
+           RowBox[{"Cos", "[", "\[Epsilon]", "]"}], " ", 
+           RowBox[{"(", 
+            RowBox[{"x", "+", 
+             RowBox[{"a", " ", 
+              RowBox[{"Cos", "[", "\[Theta]", "]"}]}]}], ")"}]}], "+", 
+          RowBox[{"i21", " ", "z", " ", 
+           RowBox[{"Sin", "[", "\[Epsilon]", "]"}], " ", 
+           RowBox[{"Sin", "[", "\[Theta]", "]"}]}]}], ")"}]}]},
+      {
+       RowBox[{"i21", " ", "w1", " ", 
+        RowBox[{"Sin", "[", "\[Epsilon]", "]"}], " ", 
+        RowBox[{"(", 
+         RowBox[{"a", "+", 
+          RowBox[{"x", " ", 
+           RowBox[{"Cos", "[", "\[Theta]", "]"}]}], "-", 
+          RowBox[{"y", " ", 
+           RowBox[{"Sin", "[", "\[Theta]", "]"}]}]}], ")"}]}]},
+      {"0"}
+     },
+     GridBoxAlignment->{
+      "Columns" -> {{Center}}, "ColumnsIndexed" -> {}, "Rows" -> {{Baseline}},
+        "RowsIndexed" -> {}},
+     GridBoxSpacings->{"Columns" -> {
+         Offset[0.27999999999999997`], {
+          Offset[0.5599999999999999]}, 
+         Offset[0.27999999999999997`]}, "ColumnsIndexed" -> {}, "Rows" -> {
+         Offset[0.2], {
+          Offset[0.4]}, 
+         Offset[0.2]}, "RowsIndexed" -> {}}],
+    Column], "\[NoBreak]", ")"}],
+  Function[BoxForm`e$, 
+   MatrixForm[BoxForm`e$]]]], "Output",
+ CellChangeTimes->{{3.5389047738747897`*^9, 3.538904804499832*^9}, 
+   3.538905114880267*^9, {3.5389052652754774`*^9, 3.538905288075509*^9}, {
+   3.538905500135806*^9, 3.5389055103458204`*^9}, {3.538905557340886*^9, 
+   3.538905578415916*^9}}]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"ab", "=", 
+  RowBox[{
+   RowBox[{
+    RowBox[{"-", "w1"}], "*", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"x", "*", 
+       RowBox[{"Sin", "[", 
+        RowBox[{"w1", "*", "t"}], "]"}]}], "+", 
+      RowBox[{"y", "*", 
+       RowBox[{"Cos", "[", 
+        RowBox[{"w1", "*", "t"}], "]"}]}]}], ")"}]}], "-", 
+   RowBox[{"i21", "*", "w1", "*", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{
+       RowBox[{"(", 
+        RowBox[{"z", "+", 
+         RowBox[{"v01", "*", "t"}]}], ")"}], "*", 
+       RowBox[{"Sin", "[", "beta", "]"}]}], "-", 
+      RowBox[{
+       RowBox[{"(", 
+        RowBox[{
+         RowBox[{"x", "*", 
+          RowBox[{"Sin", "[", 
+           RowBox[{"w1", "*", "t"}], "]"}]}], "+", 
+         RowBox[{"y", "*", 
+          RowBox[{"Cos", "[", 
+           RowBox[{"w1", "*", "t"}], "]"}]}]}], ")"}], "*", 
+       RowBox[{"Cos", "[", "beta", "]"}]}]}], ")"}]}]}]}]], "Input",
+ CellChangeTimes->{{3.538904808379838*^9, 3.5389049562650447`*^9}, {
+  3.538904991020094*^9, 3.5389049966901016`*^9}}],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{
+   RowBox[{"-", "w1"}], " ", 
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"y", " ", 
+      RowBox[{"Cos", "[", 
+       RowBox[{"t", " ", "w1"}], "]"}]}], "+", 
+     RowBox[{"x", " ", 
+      RowBox[{"Sin", "[", 
+       RowBox[{"t", " ", "w1"}], "]"}]}]}], ")"}]}], "-", 
+  RowBox[{"i21", " ", "w1", " ", 
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"t", " ", "v01"}], "+", "z"}], ")"}], " ", 
+      RowBox[{"Sin", "[", "beta", "]"}]}], "-", 
+     RowBox[{
+      RowBox[{"Cos", "[", "beta", "]"}], " ", 
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"y", " ", 
+         RowBox[{"Cos", "[", 
+          RowBox[{"t", " ", "w1"}], "]"}]}], "+", 
+        RowBox[{"x", " ", 
+         RowBox[{"Sin", "[", 
+          RowBox[{"t", " ", "w1"}], "]"}]}]}], ")"}]}]}], ")"}]}]}]], "Output",
+ CellChangeTimes->{3.5389050004501066`*^9}]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"FullSimplify", "[", 
+  RowBox[{
+   RowBox[{"aa", "[", 
+    RowBox[{"[", "1", "]"}], "]"}], "-", "ab"}], "]"}]], "Input",
+ CellChangeTimes->{{3.538904957770047*^9, 3.5389049609650517`*^9}, {
+  3.5389050063801155`*^9, 3.5389050209101353`*^9}}],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{
+   RowBox[{"-", "w1"}], " ", 
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"-", "1"}], "+", 
+     RowBox[{"Cos", "[", 
+      RowBox[{"t", " ", "w1"}], "]"}]}], ")"}], " ", 
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"-", "y"}], "+", 
+     RowBox[{"i21", " ", "y", " ", 
+      RowBox[{"Cos", "[", "beta", "]"}]}], "+", 
+     RowBox[{"i21", " ", 
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"t", " ", "v01"}], "+", "z"}], ")"}], " ", 
+      RowBox[{"Sin", "[", "beta", "]"}]}]}], ")"}]}], "-", 
+  RowBox[{
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{
+      RowBox[{"-", "w1"}], " ", "x"}], "+", 
+     RowBox[{"i21", " ", "w1", " ", 
+      RowBox[{"(", 
+       RowBox[{"a", "+", "x"}], ")"}], " ", 
+      RowBox[{"Cos", "[", "beta", "]"}]}], "+", 
+     RowBox[{"v02", " ", 
+      RowBox[{"Sin", "[", "beta", "]"}]}]}], ")"}], " ", 
+   RowBox[{"Sin", "[", 
+    RowBox[{"t", " ", "w1"}], "]"}]}]}]], "Output",
+ CellChangeTimes->{3.538905029950148*^9, 3.5389051175302706`*^9}]
+}, Open  ]],
+
+Cell[BoxData["Cross4d"], "Input"],
+
+Cell[BoxData[
+ RowBox[{"Clear", "[", "\"\<Global`*\>\"", "]"}]], "Input"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"Expand", "[", 
+  RowBox[{"w1", " ", 
+   RowBox[{"(", 
+    RowBox[{"x", "-", 
+     RowBox[{"i21", " ", 
+      RowBox[{"Cos", "[", "\[Epsilon]", "]"}], " ", 
+      RowBox[{"(", 
+       RowBox[{"x", "+", 
+        RowBox[{"a", " ", 
+         RowBox[{"Cos", "[", "\[Theta]", "]"}]}]}], ")"}]}], "+", 
+     RowBox[{"i21", " ", "z", " ", 
+      RowBox[{"Sin", "[", "\[Epsilon]", "]"}], " ", 
+      RowBox[{"Sin", "[", "\[Theta]", "]"}]}]}], ")"}]}], "]"}]], "Input",
+ CellChangeTimes->{{3.53890562421098*^9, 3.5389056294309874`*^9}}],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"w1", " ", "x"}], "-", 
+  RowBox[{"i21", " ", "w1", " ", "x", " ", 
+   RowBox[{"Cos", "[", "\[Epsilon]", "]"}]}], "-", 
+  RowBox[{"a", " ", "i21", " ", "w1", " ", 
+   RowBox[{"Cos", "[", "\[Epsilon]", "]"}], " ", 
+   RowBox[{"Cos", "[", "\[Theta]", "]"}]}], "+", 
+  RowBox[{"i21", " ", "w1", " ", "z", " ", 
+   RowBox[{"Sin", "[", "\[Epsilon]", "]"}], " ", 
+   RowBox[{"Sin", "[", "\[Theta]", "]"}]}]}]], "Output",
+ CellChangeTimes->{3.5389056302859883`*^9}]
+}, Open  ]],
+
+Cell[BoxData[
+ RowBox[{"w1x", "-", 
+  RowBox[{"w2x", "  ", 
+   RowBox[{"Cos", "[", "\[Epsilon]", "]"}]}], "-", 
+  RowBox[{"w2", " ", "a", " ", 
+   RowBox[{"Cos", "[", "\[Epsilon]", "]"}], " ", 
+   RowBox[{"Cos", "[", "\[Theta]", "]"}]}], "+", 
+  RowBox[{"w2", " ", "z", " ", 
+   RowBox[{"Sin", "[", "\[Epsilon]", "]"}], " ", 
+   RowBox[{"Sin", "[", "\[Theta]", "]"}]}]}]], "Input",
+ CellChangeTimes->{{3.5389056871360683`*^9, 3.5389057235911193`*^9}}],
+
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"w10", "=", 
+   RowBox[{"{", 
+    RowBox[{"0", ",", "0", ",", "w1", ",", "0"}], "}"}]}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"w20", "=", 
+   RowBox[{
+    RowBox[{"m0p", "[", "\[Epsilon]", "]"}], ".", 
+    RowBox[{"(", 
+     RowBox[{"i21", "*", "w10"}], ")"}]}]}], ";"}]}], "Input",
+ CellChangeTimes->{{3.5389058555013037`*^9, 3.5389059896114917`*^9}}],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"e", "=", 
+   RowBox[{"{", 
+    RowBox[{"a", ",", "0", ",", "0", ",", "1"}], "}"}]}], ";"}]], "Input",
+ CellChangeTimes->{{3.538906046044572*^9, 3.538906069994605*^9}}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"FullSimplify", "[", 
+   RowBox[{"Revel", "[", 
+    RowBox[{"w10", ",", "w20", ",", 
+     RowBox[{"Inverse", "[", 
+      RowBox[{"m10", "[", "\[CurlyPhi]", "]"}], "]"}], ",", 
+     RowBox[{"{", 
+      RowBox[{"x", ",", "y", ",", "z", ",", "1"}], "}"}], ",", "e"}], "]"}], 
+   "]"}], "//", "MatrixForm"}]], "Input",
+ CellChangeTimes->{{3.538906083234624*^9, 3.5389061451397104`*^9}, {
+  3.5389062046497936`*^9, 3.538906221209817*^9}}],
+
+Cell[BoxData[
+ TagBox[
+  RowBox[{"(", "\[NoBreak]", 
+   TagBox[GridBox[{
+      {
+       RowBox[{"w1", " ", 
+        RowBox[{"(", 
+         RowBox[{
+          RowBox[{"y", " ", 
+           RowBox[{"(", 
+            RowBox[{
+             RowBox[{"-", "1"}], "+", 
+             RowBox[{"i21", " ", 
+              RowBox[{"Cos", "[", "\[Epsilon]", "]"}]}]}], ")"}], " ", 
+           RowBox[{"Cos", "[", "\[CurlyPhi]", "]"}]}], "-", 
+          RowBox[{"i21", " ", "z", " ", 
+           RowBox[{"Sin", "[", "\[Epsilon]", "]"}]}], "+", 
+          RowBox[{"x", " ", 
+           RowBox[{"(", 
+            RowBox[{
+             RowBox[{"-", "1"}], "+", 
+             RowBox[{"i21", " ", 
+              RowBox[{"Cos", "[", "\[Epsilon]", "]"}]}]}], ")"}], " ", 
+           RowBox[{"Sin", "[", "\[CurlyPhi]", "]"}]}]}], ")"}]}]},
+      {
+       RowBox[{
+        RowBox[{"-", "w1"}], " ", 
+        RowBox[{"(", 
+         RowBox[{
+          RowBox[{
+           RowBox[{"-", "x"}], " ", 
+           RowBox[{"Cos", "[", "\[CurlyPhi]", "]"}]}], "+", 
+          RowBox[{"y", " ", 
+           RowBox[{"Sin", "[", "\[CurlyPhi]", "]"}]}], "+", 
+          RowBox[{"i21", " ", 
+           RowBox[{"Cos", "[", "\[Epsilon]", "]"}], " ", 
+           RowBox[{"(", 
+            RowBox[{"a", "+", 
+             RowBox[{"x", " ", 
+              RowBox[{"Cos", "[", "\[CurlyPhi]", "]"}]}], "-", 
+             RowBox[{"y", " ", 
+              RowBox[{"Sin", "[", "\[CurlyPhi]", "]"}]}]}], ")"}]}]}], 
+         ")"}]}]},
+      {
+       RowBox[{"i21", " ", "w1", " ", 
+        RowBox[{"Sin", "[", "\[Epsilon]", "]"}], " ", 
+        RowBox[{"(", 
+         RowBox[{"a", "+", 
+          RowBox[{"x", " ", 
+           RowBox[{"Cos", "[", "\[CurlyPhi]", "]"}]}], "-", 
+          RowBox[{"y", " ", 
+           RowBox[{"Sin", "[", "\[CurlyPhi]", "]"}]}]}], ")"}]}]},
+      {"0"}
+     },
+     GridBoxAlignment->{
+      "Columns" -> {{Center}}, "ColumnsIndexed" -> {}, "Rows" -> {{Baseline}},
+        "RowsIndexed" -> {}},
+     GridBoxSpacings->{"Columns" -> {
+         Offset[0.27999999999999997`], {
+          Offset[0.5599999999999999]}, 
+         Offset[0.27999999999999997`]}, "ColumnsIndexed" -> {}, "Rows" -> {
+         Offset[0.2], {
+          Offset[0.4]}, 
+         Offset[0.2]}, "RowsIndexed" -> {}}],
+    Column], "\[NoBreak]", ")"}],
+  Function[BoxForm`e$, 
+   MatrixForm[BoxForm`e$]]]], "Output",
+ CellChangeTimes->{{3.538906205839795*^9, 3.538906222549819*^9}}]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"{", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"w1", " ", 
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"-", "1"}], "+", 
+        RowBox[{"i21", " ", 
+         RowBox[{"Cos", "[", "\[Epsilon]", "]"}]}]}], ")"}], " ", 
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"y", " ", 
+         RowBox[{"Cos", "[", "\[Theta]", "]"}]}], "+", 
+        RowBox[{"x", " ", 
+         RowBox[{"Sin", "[", "\[Theta]", "]"}]}]}], ")"}]}], "-", 
+     RowBox[{"i21", " ", "w1", " ", "z", " ", 
+      RowBox[{"Sin", "[", "\[Epsilon]", "]"}]}]}], ",", 
+    RowBox[{
+     RowBox[{"-", "w1"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{
+        RowBox[{"-", "x"}], " ", 
+        RowBox[{"Cos", "[", "\[Theta]", "]"}]}], "+", 
+       RowBox[{"y", " ", 
+        RowBox[{"Sin", "[", "\[Theta]", "]"}]}], "+", 
+       RowBox[{"i21", " ", 
+        RowBox[{"Cos", "[", "\[Epsilon]", "]"}], " ", 
+        RowBox[{"(", 
+         RowBox[{"a", "+", 
+          RowBox[{"x", " ", 
+           RowBox[{"Cos", "[", "\[Theta]", "]"}]}], "-", 
+          RowBox[{"y", " ", 
+           RowBox[{"Sin", "[", "theta", "]"}]}]}], ")"}]}]}], ")"}]}], ",", 
+    RowBox[{"i21", " ", "w1", " ", 
+     RowBox[{"(", 
+      RowBox[{"a", "+", 
+       RowBox[{"x", " ", 
+        RowBox[{"Cos", "[", "theta", "]"}]}], "-", 
+       RowBox[{"y", " ", 
+        RowBox[{"Sin", "[", "theta", "]"}]}]}], ")"}], " ", 
+     RowBox[{"Sin", "[", "\[Epsilon]", "]"}]}], ",", "0"}], "}"}], "//", 
+  "MatrixForm"}]], "Input",
+ CellChangeTimes->{{3.538906153779722*^9, 3.5389061943347793`*^9}}],
+
+Cell[BoxData[
+ TagBox[
+  RowBox[{"(", "\[NoBreak]", 
+   TagBox[GridBox[{
+      {
+       RowBox[{
+        RowBox[{"w1", " ", 
+         RowBox[{"(", 
+          RowBox[{
+           RowBox[{"-", "1"}], "+", 
+           RowBox[{"i21", " ", 
+            RowBox[{"Cos", "[", "\[Epsilon]", "]"}]}]}], ")"}], " ", 
+         RowBox[{"(", 
+          RowBox[{
+           RowBox[{"y", " ", 
+            RowBox[{"Cos", "[", "theta", "]"}]}], "+", 
+           RowBox[{"x", " ", 
+            RowBox[{"Sin", "[", "theta", "]"}]}]}], ")"}]}], "-", 
+        RowBox[{"i21", " ", "w1", " ", "z", " ", 
+         RowBox[{"Sin", "[", "\[Epsilon]", "]"}]}]}]},
+      {
+       RowBox[{
+        RowBox[{"-", "w1"}], " ", 
+        RowBox[{"(", 
+         RowBox[{
+          RowBox[{
+           RowBox[{"-", "x"}], " ", 
+           RowBox[{"Cos", "[", "theta", "]"}]}], "+", 
+          RowBox[{"y", " ", 
+           RowBox[{"Sin", "[", "theta", "]"}]}], "+", 
+          RowBox[{"i21", " ", 
+           RowBox[{"Cos", "[", "\[Epsilon]", "]"}], " ", 
+           RowBox[{"(", 
+            RowBox[{"a", "+", 
+             RowBox[{"x", " ", 
+              RowBox[{"Cos", "[", "theta", "]"}]}], "-", 
+             RowBox[{"y", " ", 
+              RowBox[{"Sin", "[", "theta", "]"}]}]}], ")"}]}]}], ")"}]}]},
+      {
+       RowBox[{"i21", " ", "w1", " ", 
+        RowBox[{"(", 
+         RowBox[{"a", "+", 
+          RowBox[{"x", " ", 
+           RowBox[{"Cos", "[", "theta", "]"}]}], "-", 
+          RowBox[{"y", " ", 
+           RowBox[{"Sin", "[", "theta", "]"}]}]}], ")"}], " ", 
+        RowBox[{"Sin", "[", "\[Epsilon]", "]"}]}]},
+      {"0"}
+     },
+     GridBoxAlignment->{
+      "Columns" -> {{Center}}, "ColumnsIndexed" -> {}, "Rows" -> {{Baseline}},
+        "RowsIndexed" -> {}},
+     GridBoxSpacings->{"Columns" -> {
+         Offset[0.27999999999999997`], {
+          Offset[0.5599999999999999]}, 
+         Offset[0.27999999999999997`]}, "ColumnsIndexed" -> {}, "Rows" -> {
+         Offset[0.2], {
+          Offset[0.4]}, 
+         Offset[0.2]}, "RowsIndexed" -> {}}],
+    Column], "\[NoBreak]", ")"}],
+  Function[BoxForm`e$, 
+   MatrixForm[BoxForm`e$]]]], "Output",
+ CellChangeTimes->{3.5389061641197367`*^9}]
+}, Open  ]],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"-", "w1"}], " ", 
+  RowBox[{"(", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"-", "x"}], " ", 
+     RowBox[{"Cos", "[", "\[CurlyPhi]", "]"}]}], "+", 
+    RowBox[{"y", " ", 
+     RowBox[{"Sin", "[", "\[CurlyPhi]", "]"}]}], "+", 
+    RowBox[{"i21", " ", 
+     RowBox[{"Cos", "[", "\[Epsilon]", "]"}], " ", 
+     RowBox[{"(", 
+      RowBox[{"a", "+", 
+       RowBox[{"x", " ", 
+        RowBox[{"Cos", "[", "\[CurlyPhi]", "]"}]}], "-", 
+       RowBox[{"y", " ", 
+        RowBox[{"Sin", "[", "\[CurlyPhi]", "]"}]}]}], ")"}]}]}], 
+   ")"}]}]], "Input",
+ CellChangeTimes->{3.5389062513098593`*^9}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"Collect", "[", 
+  RowBox[{
+   RowBox[{"Expand", "[", 
+    RowBox[{"w1", " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"y", " ", 
+        RowBox[{"(", 
+         RowBox[{
+          RowBox[{"-", "1"}], "+", 
+          RowBox[{"i21", " ", 
+           RowBox[{"Cos", "[", "\[Epsilon]", "]"}]}]}], ")"}], " ", 
+        RowBox[{"Cos", "[", "\[CurlyPhi]", "]"}]}], "-", 
+       RowBox[{"i21", " ", "z", " ", 
+        RowBox[{"Sin", "[", "\[Epsilon]", "]"}]}], "+", 
+       RowBox[{"x", " ", 
+        RowBox[{"(", 
+         RowBox[{
+          RowBox[{"-", "1"}], "+", 
+          RowBox[{"i21", " ", 
+           RowBox[{"Cos", "[", "\[Epsilon]", "]"}]}]}], ")"}], " ", 
+        RowBox[{"Sin", "[", "\[CurlyPhi]", "]"}]}]}], ")"}]}], "]"}], ",", 
+   "i21"}], "]"}]], "Input",
+ CellChangeTimes->{{3.5389062973649235`*^9, 3.5389063273299656`*^9}}],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{
+   RowBox[{"-", "w1"}], " ", "y", " ", 
+   RowBox[{"Cos", "[", "\[CurlyPhi]", "]"}]}], "-", 
+  RowBox[{"w1", " ", "x", " ", 
+   RowBox[{"Sin", "[", "\[CurlyPhi]", "]"}]}], "+", 
+  RowBox[{"i21", " ", 
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"w1", " ", "y", " ", 
+      RowBox[{"Cos", "[", "\[Epsilon]", "]"}], " ", 
+      RowBox[{"Cos", "[", "\[CurlyPhi]", "]"}]}], "-", 
+     RowBox[{"w1", " ", "z", " ", 
+      RowBox[{"Sin", "[", "\[Epsilon]", "]"}]}], "+", 
+     RowBox[{"w1", " ", "x", " ", 
+      RowBox[{"Cos", "[", "\[Epsilon]", "]"}], " ", 
+      RowBox[{"Sin", "[", "\[CurlyPhi]", "]"}]}]}], ")"}]}]}]], "Output",
+ CellChangeTimes->{{3.538906302664931*^9, 3.5389063280899663`*^9}}]
+}, Open  ]],
+
+Cell[BoxData[
+ RowBox[{"i21", " ", 
+  RowBox[{"(", " ", 
+   RowBox[{
+    RowBox[{"y", " ", 
+     RowBox[{"Cos", "[", "\[Epsilon]", "]"}], " ", 
+     RowBox[{"Cos", "[", "\[CurlyPhi]", "]"}]}], "-", " ", 
+    RowBox[{"z", " ", 
+     RowBox[{"Sin", "[", "\[Epsilon]", "]"}]}], "+", " ", 
+    RowBox[{"x", " ", 
+     RowBox[{"Cos", "[", "\[Epsilon]", "]"}], " ", 
+     RowBox[{"Sin", "[", "\[CurlyPhi]", "]"}]}]}], ")"}]}]], "Input",
+ CellChangeTimes->{{3.538906347439994*^9, 3.5389063503149977`*^9}}]
+},
+WindowSize->{1579, 765},
+WindowMargins->{{Automatic, 0}, {Automatic, 0}},
+ShowSelection->True,
+FrontEndVersion->"8.0 for Microsoft Windows (64-bit) (October 6, 2011)",
+StyleDefinitions->"Default.nb"
+]
+(* End of Notebook Content *)
+
+(* Internal cache information *)
+(*CellTagsOutline
+CellTagsIndex->{
+ "Info3538930379-9677686"->{
+  Cell[1763, 57, 222, 4, 43, "Print",
+   CellTags->"Info3538930379-9677686"]},
+ "Info3538930380-9677686"->{
+  Cell[1988, 63, 207, 4, 43, "Print",
+   CellTags->"Info3538930380-9677686"],
+  Cell[2198, 69, 228, 4, 43, "Print",
+   CellTags->"Info3538930380-9677686"]},
+ "Info3538930381-9677686"->{
+  Cell[2429, 75, 187, 4, 43, "Print",
+   CellTags->"Info3538930381-9677686"],
+  Cell[2619, 81, 206, 4, 43, "Print",
+   CellTags->"Info3538930381-9677686"]}
+ }
+*)
+(*CellTagsIndex
+CellTagsIndex->{
+ {"Info3538930379-9677686", 27109, 813},
+ {"Info3538930380-9677686", 27217, 816},
+ {"Info3538930381-9677686", 27403, 821}
+ }
+*)
+(*NotebookFileOutline
+Notebook[{
+Cell[557, 20, 898, 24, 112, "Input"],
+Cell[CellGroupData[{
+Cell[1480, 48, 258, 5, 112, "Input"],
+Cell[CellGroupData[{
+Cell[1763, 57, 222, 4, 43, "Print",
+ CellTags->"Info3538930379-9677686"],
+Cell[1988, 63, 207, 4, 43, "Print",
+ CellTags->"Info3538930380-9677686"],
+Cell[2198, 69, 228, 4, 43, "Print",
+ CellTags->"Info3538930380-9677686"],
+Cell[2429, 75, 187, 4, 43, "Print",
+ CellTags->"Info3538930381-9677686"],
+Cell[2619, 81, 206, 4, 43, "Print",
+ CellTags->"Info3538930381-9677686"]
+}, Open  ]]
+}, Open  ]],
+Cell[2852, 89, 840, 19, 31, "Input"],
+Cell[3695, 110, 634, 17, 31, "Input"],
+Cell[CellGroupData[{
+Cell[4354, 131, 188, 4, 31, "Input"],
+Cell[4545, 137, 3531, 101, 86, "Output"]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[8113, 243, 1375, 29, 31, "Input"],
+Cell[9491, 274, 2210, 58, 86, "Output"]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[11738, 337, 1038, 32, 31, "Input"],
+Cell[12779, 371, 912, 30, 30, "Output"]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[13728, 406, 265, 6, 31, "Input"],
+Cell[13996, 414, 1010, 32, 30, "Output"]
+}, Open  ]],
+Cell[15021, 449, 33, 0, 31, "Input"],
+Cell[15057, 451, 73, 1, 31, "Input"],
+Cell[CellGroupData[{
+Cell[15155, 456, 550, 14, 31, "Input"],
+Cell[15708, 472, 492, 11, 30, "Output"]
+}, Open  ]],
+Cell[16215, 486, 451, 10, 31, "Input"],
+Cell[16669, 498, 404, 12, 52, "Input"],
+Cell[17076, 512, 202, 5, 31, "Input"],
+Cell[CellGroupData[{
+Cell[17303, 521, 467, 11, 31, "Input"],
+Cell[17773, 534, 2432, 67, 86, "Output"]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[20242, 606, 1578, 45, 31, InheritFromParent],
+Cell[21823, 653, 2183, 62, 86, "Output"]
+}, Open  ]],
+Cell[24021, 718, 620, 19, 31, "Input"],
+Cell[CellGroupData[{
+Cell[24666, 741, 867, 24, 31, "Input"],
+Cell[25536, 767, 729, 18, 30, "Output"]
+}, Open  ]],
+Cell[26280, 788, 498, 12, 31, "Input"]
+}
+]
+*)
+
+(* End of internal cache information *)
+

@@ -7,6 +7,9 @@ program main
     use TAN_CubicSurf
     use ConvexHull2D
     use convex_hull_graham
+    use TAN_MachineRoller
+    use TAN_MachineWormModify
+    use TAN_MachineModify
     use iso_c_binding, only: c_ptr, c_f_pointer,c_loc
     implicit none
     type(FaceGearPair_Tan),target::testFaceGear,testFaceGear2
@@ -22,6 +25,13 @@ program main
     real,allocatable::TestOutPointTable(:,:,:)
     integer, allocatable :: hull(:)
         real :: points(2, 5)
+    
+    ! 新增：演示 MachineRoller_TAN 和 MachineWormModify_TAN
+    type(MachineRoller_TAN) :: testRoller, outputRoller
+    type(MachineWormModify_TAN) :: testWormModify
+    type(MachineModify_TAN) :: testMachineModify
+    real :: testTheoryPT(4,2), testMachineCoords(5)
+    
     allocate(ptestHList(testHCount))
     allocate(ptestTList(testTCount))
     allocate(pTestInvPoint(4,testTCount,testHCount))
@@ -91,6 +101,100 @@ program main
 
 !
     call ExportUGSurfPoint(testFaceGear%Worm%Surf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FWormSurf.dat')
+    
+    ! ================================
+    ! 演示新的 MachineRoller_TAN 功能
+    ! ================================
+    write(6,*) '=== 测试 MachineRoller_TAN 新的初始化函数 ==='
+    
+    ! 方法1：直接初始化并计算（相当于原来的 init + FGetRollerObj）
+    write(6,*) '--- 方法1：直接初始化计算 ---'
+    call testRoller%init(1.3d0, 160d0, 20d0*3.14159265359d0/180d0, 1d0, 1.2d0, 45d0, -247.5d0, 1d0, 4d0)
+    
+    write(6,*) '直接初始化后的滚轮参数:'
+    write(6,*) '  外径 dg =', testRoller%dg
+    write(6,*) '  压力角 alphan =', testRoller%alphan * 180d0 / 3.14159265359d0, '度'
+    write(6,*) '  齿顶厚 sg =', testRoller%sg
+    write(6,*) '  修整齿时直径 da =', testRoller%da
+    write(6,*) '  修整齿时半径 ra =', testRoller%ra
+    write(6,*) '  齿顶高 ha =', testRoller%ha
+    write(6,*) '  顶高齿厚 sa =', testRoller%sa
+    write(6,*) '  节点齿厚 sm =', testRoller%sm
+    
+    ! 测试 CutterPT 计算
+    if (allocated(testRoller%CutterPT)) then
+        write(6,*) '  CutterPT 位置向量:', testRoller%CutterPT(:,1)
+        write(6,*) '  CutterPT 切向量:', testRoller%CutterPT(:,2)
+    end if
+    
+    ! 方法2：基于现有 MachineRoller_TAN 创建新对象
+    write(6,*) '--- 方法2：基于现有MachineRoller创建 ---'
+    call outputRoller%initFromMachineRoller(testRoller, 0.5d0, 3d0)
+    
+    write(6,*) '基于现有对象创建的滚轮参数:'
+    write(6,*) '  修整齿时直径 da =', outputRoller%da
+    write(6,*) '  修整齿时半径 ra =', outputRoller%ra
+    write(6,*) '  齿顶高 ha =', outputRoller%ha
+    write(6,*) '  顶高齿厚 sa =', outputRoller%sa
+    write(6,*) '  节点齿厚 sm =', outputRoller%sm
+    
+    ! 测试 FaceRoller 到 MachineRoller 的转换（如果有 FaceRoller 对象的话）
+    write(6,*) '--- 方法3：基于FaceRoller创建（演示） ---'
+    ! 注意：这里演示如何使用，实际使用时需要有真实的 FaceRoller 对象
+    ! call outputRoller%initFromFaceRoller(someFaceRoller, 1d0, 4d0, 1d0, 1.2d0, -247.5d0)
+    
+    ! ================================
+    ! 演示新的 MachineWormModify_TAN 功能  
+    ! ================================
+    write(6,*) '=== 测试 MachineWormModify_TAN ==='
+    
+    ! 初始化机床修整对象
+    call testMachineModify%init()
+    call testWormModify%init(testFaceGear%Worm, testFaceGear%Worm%CutPara, testMachineModify, outputRoller)
+    
+    write(6,*) '初始化完成:'
+    write(6,*) '  XOffset =', testWormModify%XOffset
+    write(6,*) '  SideNotation =', testWormModify%SideNotation
+    write(6,*) '  EdgeZ 数组大小:', size(testWormModify%EdgeZ)
+    
+    ! 设置基本参数 - 对应 Mathematica 示例
+    call testWormModify%SetBasicParameters(-4d0, 5d0, 51d0, 6.28d0, 74d0)
+    
+    write(6,*) '设置参数后:'
+    write(6,*) '  hMin =', testWormModify%hMin
+    write(6,*) '  hMax =', testWormModify%hMax
+    write(6,*) '  HMinCut =', testWormModify%HMinCut
+    write(6,*) '  HMaxCut =', testWormModify%HMaxCut
+    
+    ! 测试理论点计算
+    if (allocated(testWormModify%TheoryTipPTForRough)) then
+        write(6,*) '  理论顶端点:', testWormModify%TheoryTipPTForRough(:,1)
+        write(6,*) '  理论顶端切线:', testWormModify%TheoryTipPTForRough(:,2)
+    end if
+    
+    if (allocated(testWormModify%TheoryRootPTForRough)) then
+        write(6,*) '  理论根部点:', testWormModify%TheoryRootPTForRough(:,1)
+        write(6,*) '  理论根部切线:', testWormModify%TheoryRootPTForRough(:,2)
+    end if
+    
+    ! 测试机床坐标计算 - 对应 Mathematica FGetMachineCoorByPointAtSt
+    call testWormModify%FGetMachineCoorByPointAtSt( &
+        0d0, 0d0, &  ! thetaG3, thetaG2
+        testWormModify%TheoryTipPTForRough(:,1), testWormModify%TheoryTipPTForRough(:,2), &  ! theoryCP, theoryCT
+        testMachineCoords)
+    
+    write(6,*) '计算的机床坐标:'
+    write(6,*) '  X =', testMachineCoords(1)
+    write(6,*) '  Y =', testMachineCoords(2) 
+    write(6,*) '  Z =', testMachineCoords(3)
+    write(6,*) '  RotA =', testMachineCoords(4)
+    write(6,*) '  RotB =', testMachineCoords(5)
+    
+    ! 清理资源
+    call testWormModify%destroy()
+    call outputRoller%destroy()
+    call testRoller%destroy()
+    
 !    call ExportUGSurfPoint(testFaceGear%Worm%CoorTable(1:3,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FWormSurf.dat')
 !    !write(6,*) AuxiliaryMeshEquForwtForthetaG1ForRollWithLessPara_Tan(ptestTList(1:1),testFunPtr)    
     !call Cal2DCubicSplineVectorNormalWithExpand_Tan(0.444163,testFaceGear%InvGear%Curve,ptestTList)
@@ -98,18 +202,18 @@ program main
 !    ptestTList(1)=0.0
 !    !write(6,*) FindPointToCubicSplineMinL2DistancePower_Tan([-45.,0.],testFaceGear%ThoeryInvGear%Curve,ptestTList(1),InOptNormalPlus=-1)
     
-    !蜗杆修整参数反调
-    !初始距离
-        call GetWormMachineOuterProfileDist_Tan(testFaceGear%InvGear,testFaceGear%Worm,21,testFaceGear%Worm%InvProfile)
-    !反调后再计算
-        call FitWormModifyPara_Tan(testFaceGear%InvGear%Alphan,testFaceGear%Worm%InvProfile%data(3:4,:),testFaceGear%Worm%CutPara,testFaceGear%Worm%CutPara)
-        call GenTheoryRollerWormSurfByThetaG2AndH_Tan(-0.46,0.3,101,-4.0,5.0,61,testFaceGear%Worm,testFaceGear%Worm)
-    
-    call GetWormMachineOuterProfileDist_Tan(testFaceGear%InvGear,testFaceGear%Worm,21,testFaceGear%Worm%InvProfile)
-    call ExportUGCurvePoint_Tan(testFaceGear%Worm%InvProfile%data(1:2,:),'D:\WorkSpace\HengXiang\120\Data\FWormInvLine.dat')
-    !机床坐标偏差测试
-    write(6,*)'机床坐标偏差测试'
-    TestMachineDev%CUY=0
+    !!蜗杆修整参数反调
+    !!初始距离
+    !    call GetWormMachineOuterProfileDist_Tan(testFaceGear%InvGear,testFaceGear%Worm,21,testFaceGear%Worm%InvProfile%data,testFaceGear%Worm%InvProfile%WormInvCurve)
+    !!反调后再计算
+    !    call FitWormModifyPara_Tan(testFaceGear%InvGear%Alphan,testFaceGear%Worm%InvProfile%data(3:4,:),testFaceGear%Worm%CutPara,testFaceGear%Worm%CutPara)
+    !    call GenTheoryRollerWormSurfByThetaG2AndH_Tan(-0.46,0.3,101,-4.0,5.0,61,testFaceGear%Worm,testFaceGear%Worm)
+    !
+    !call GetWormMachineOuterProfileDist_Tan(testFaceGear%InvGear,testFaceGear%Worm,21,testFaceGear%Worm%InvProfile)
+    !call ExportUGCurvePoint_Tan(testFaceGear%Worm%InvProfile%data(1:2,:),'D:\WorkSpace\HengXiang\120\Data\FWormInvLine.dat')
+    !!机床坐标偏差测试
+    !write(6,*)'机床坐标偏差测试'
+    !TestMachineDev%CUY=0
     
     !call testFaceGear%FaceGear%CalMachineT( 1., 165.,testFaceGear%InvGear,TestMachineDev,ptestTList(1),ptestTList(2) )
     !write(6,*) GetFydByFaceRMachine_TAN(162.,-41.,testFaceGear%InvGear,testFaceGear%FaceGear,TestMachineDev)

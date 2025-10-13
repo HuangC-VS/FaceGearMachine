@@ -26,6 +26,7 @@ module TAN_FaceWorm
         !type(FaceCutPara_Tan)::CutPara
         type(FaceCutPara_Tan)::CutPara
         type(FaceRoller_Tan)::Roller
+        type(InvGear_Tan),pointer::InvGearPtr=>null()
     contains
         !procedure DefinePara=>FaceWorm_DefinePara_Tan
         procedure DefinePara=>FaceWorm_DefineGeometryPara_Tan
@@ -65,7 +66,7 @@ contains
     use TAN_InvGear
     implicit none
     class(FaceWorm_Tan)::this
-    type(InvGear_Tan)::InvGear
+    type(InvGear_Tan),target::InvGear
     real::InZ2
     type(FaceCutPara_Tan),target::InCutPara
     this%Dm=this%Da-2*InvGear%ha1
@@ -77,6 +78,7 @@ contains
     this%iw2=1./this%i2w
     this%iwg2=1/this%i1w*this%SpiralNotation
     this%LeadAngle=-this%SpiralNotation*atan(InvGear%rm1/(this%Rm)*this%i1w)  
+    this%InvGearPtr=>InvGear
     !this%CutPara=>InCutPara
     call this%CutPara%init(InvGear%rm1)
     return

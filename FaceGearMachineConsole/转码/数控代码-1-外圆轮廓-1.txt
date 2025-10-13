@@ -1,0 +1,500 @@
+In[872]:= (*滚轮两个面*)
+In[873]:= (*滚轮方程*)
+(*St刀具随节点运动标系，Sr0刀具中心坐标系*)
+SToothLineInStModify[h_]={h,0,h*Tan[Rollalphan]+CutterWidth/2,1}
+SToothSurfInSr0Modify[h_,fy_]=CRtransform[xy,-fy,0,0,0].(mr0St.SToothLineInStModify[h])
+SToothSurfInStModify[h_,fy_]=FullSimplify[mtSr0.SToothSurfInSr0Modify[h,fy]]
+Out[873]= {h,0,CutterWidth/2+h Tan[Rollalphan],1}
+Out[874]= {(h-RRoll) Cos[fy],(h-RRoll) Sin[fy],CutterWidth/2+h Tan[Rollalphan],1}
+Out[875]= {RRoll+(h-RRoll) Cos[fy],(h-RRoll) Sin[fy],CutterWidth/2+h Tan[Rollalphan],1}
+In[876]:= RollerHeadWidth=1.7
+RollerConeAngle=Rollalphan/.parRoll
+RollerAddendum=hf1*mmn/.par1
+RollPitchWidth=RollerHeadWidth+2*RollerAddendum*Tan[RollerConeAngle]
+Out[876]= 1.7
+Out[877]= 20 °
+Out[878]= 4
+Out[879]= 4.61176
+In[880]:= (*滚轮对象*)
+Clear[RollerGeometryObj]
+RollerGeometryObj=<|
+"Sg"->1.3,(*齿顶厚*)
+"Dg"->(160),(*外径*)
+"alphan"->(alphanTooth/.par2),
+"HgForWormTooth"->1,(*齿形修整时滚轮高度偏移量*)
+"HgForRootClear"->1.2,(*清根修整时滚轮高度偏移量*)
+"Tg"->45,
+"Ypw"->-247.5,(*滚轮基准与砂轮基准W重合*)
+"zbd"->1068.443(*滚轮轴与砂轮轴B重合，对应UZFix*)
+|>
+Out[881]= <|Sg->1.3,Dg->160,alphan->20 °,HgForWormTooth->1,HgForRootClear->1.2,Tg->45,Ypw->-247.5,zbd->1068.44|>
+In[882]:= (*机床标定对象*)
+In[883]:= MachineObj=<|
+"Ypw"->-247.5,
+"Ycw"->-196.165,
+"zbd"->1068.443,
+"TRANSSP"->0,
+"Xbc"->0.068,
+"T"->60,
+"Tf"->57,
+"deltaac"->0.48,
+"deltaab"->-0.5
+|>
+Out[883]= <|Ypw->-247.5,Ycw->-196.165,zbd->1068.44,TRANSSP->0,Xbc->0.068,T->60,Tf->57,deltaac->0.48,deltaab->-0.5|>
+In[884]:= RollerGeometryObj
+Out[884]= <|Sg->1.3,Dg->160,alphan->20 °,HgForWormTooth->1,HgForRootClear->1.2,Tg->45,Ypw->-247.5,zbd->1068.44|>
+In[885]:= (*实际加工时滚轮参量*)
+
+In[886]:= FGetRollerObj[InBaseRollerGeometryObj_,InHg_,InHa_]:=Module[{tmpRollerObj},
+tmpRollerObj=<|
+"alphan"->0,
+"Tg"->0,
+"Da"->0,(*修整齿时滚轮直径*)
+"Ra"->0,(*修整齿时滚轮直径*)
+"Ha"->0,(*修整齿时齿顶高*)
+"Sa"->0,(*顶高*)
+"Sm"->0,(*节点齿厚*)
+"Dm"->0,(*节点半径*)
+"Rm"->0(*节点半径*)
+|>;
+tmpRollerObj["alphan"]=InBaseRollerGeometryObj["alphan"];
+tmpRollerObj["Tg"]=InBaseRollerGeometryObj["Tg"];
+tmpRollerObj["Da"]=InBaseRollerGeometryObj["Dg"]-2*InHg;
+tmpRollerObj["Ra"]=tmpRollerObj["Da"]/2;
+tmpRollerObj["Ha"]=InHa;
+tmpRollerObj["Sa"]=InBaseRollerGeometryObj["Sg"]+2*(InHg)*Tan[InBaseRollerGeometryObj["alphan"]];
+tmpRollerObj["Sm"]=tmpRollerObj["Sa"]+2*(tmpRollerObj["Ha"])*Tan[InBaseRollerGeometryObj["alphan"]];
+tmpRollerObj["Dm"]=tmpRollerObj["Da"]-2*tmpRollerObj["Ha"];
+tmpRollerObj["Rm"]=tmpRollerObj["Dm"]/2.0;
+Return[tmpRollerObj]
+]
+In[887]:= (*齿形状修整时的滚轮参量*)
+RollerObjForWorm=FGetRollerObj[RollerGeometryObj,RollerGeometryObj["HgForWormTooth"],hf1*mmn/.par1]
+RollerObjForExternal=FGetRollerObj[RollerGeometryObj,0,hf1*mmn/.par1]
+Out[887]= <|alphan->20 °,Tg->45,Da->158,Ra->79,Ha->4,Sa->2.02794,Sm->4.9397,Dm->150,Rm->75.|>
+Out[888]= <|alphan->20 °,Tg->45,Da->160,Ra->80,Ha->4,Sa->1.3,Sm->4.21176,Dm->152,Rm->76.|>
+In[889]:= parRoll1={Rollalphan->RollerObjForExternal[["alphan"]],RRoll->RollerObjForExternal[["Rm"]],CutterWidth->RollerObjForExternal[["Sm"]]}/.par2;(*右侧滚轮面，Z轴正向位置*)
+parRoll2={Rollalphan->-RollerObjForExternal[["alphan"]],RRoll->RollerObjForExternal[["Rm"]],CutterWidth->-RollerObjForExternal[["Sm"]]}/.par2;
+hList=GenValueList[(hMin/.parwtSolve),(hMax+10/.parwtSolve),Round[((hMax+10/.parwtSolve)-(hMin-10/.parwtSolve))*2+1]]
+fyList=GenValueList[-Pi,Pi,21]
+(*滚轮面1*)
+TestRollSurf1=Table[SToothSurfInSr0Modify[hList[[i]],fyList[[j]]]/.parRoll1,{i,Length[hList]},{j,Length[fyList]}];
+ExportUGSurf3D[CADModelPath<>"TestRollSurf1InSr.dat",TestRollSurf1]
+(*滚轮面2*)
+TestRollSurf2=Table[SToothSurfInSr0Modify[hList[[i]],fyList[[j]]]/.parRoll2,{i,Length[hList]},{j,Length[fyList]}];
+ExportUGSurf3D[CADModelPath<>"TestRollSurf2InSr.dat",TestRollSurf2]
+Out[891]= {-4.,-3.67241,-3.34483,-3.01724,-2.68966,-2.36207,-2.03448,-1.7069,-1.37931,-1.05172,-0.724138,-0.396552,-0.0689655,0.258621,0.586207,0.913793,1.24138,1.56897,1.89655,2.22414,2.55172,2.87931,3.2069,3.53448,3.86207,4.18966,4.51724,4.84483,5.17241,5.5,5.82759,6.15517,6.48276,6.81034,7.13793,7.46552,7.7931,8.12069,8.44828,8.77586,9.10345,9.43103,9.75862,10.0862,10.4138,10.7414,11.069,11.3966,11.7241,12.0517,12.3793,12.7069,13.0345,13.3621,13.6897,14.0172,14.3448,14.6724,15.}
+Out[892]= {-\[Pi],-((9 \[Pi])/10),-((4 \[Pi])/5),-((7 \[Pi])/10),-((3 \[Pi])/5),-(\[Pi]/2),-((2 \[Pi])/5),-((3 \[Pi])/10),-(\[Pi]/5),-(\[Pi]/10),0,\[Pi]/10,\[Pi]/5,(3 \[Pi])/10,(2 \[Pi])/5,\[Pi]/2,(3 \[Pi])/5,(7 \[Pi])/10,(4 \[Pi])/5,(9 \[Pi])/10,\[Pi]}
+Out[894]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestRollSurf1InSr.dat
+Out[896]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestRollSurf2InSr.dat
+In[897]:= TheryToothWidth=2*Pi*dm1/2/z1/2/.par2;(*理论弧度齿厚*)
+parRoll1={Rollalphan->RollerObjForWorm[["alphan"]],RRoll->RollerObjForWorm[["Rm"]],CutterWidth->RollerObjForWorm[["Sm"]]}/.par2;
+parRoll2={Rollalphan->-RollerObjForWorm[["alphan"]],RRoll->RollerObjForWorm[["Rm"]],CutterWidth->-RollerObjForWorm[["Sm"]]}/.par2;
+In[900]:= hList=GenValueList[(hMin/.parwtSolve),(hMax/.parwtSolve),Round[((hMax/.parwtSolve)-(hMin/.parwtSolve))*2+1]]
+fyList=GenValueList[-Pi,Pi,21]
+(*滚轮面1*)
+TestRollSurf1=Table[SToothSurfInStModify[hList[[i]],fyList[[j]]]/.parRoll1,{i,Length[hList]},{j,Length[fyList]}];
+ExportUGSurf3D[CADModelPath<>"TestRollSurf1.dat",TestRollSurf1]
+(*滚轮面2*)
+TestRollSurf2=Table[SToothSurfInStModify[hList[[i]],fyList[[j]]]/.parRoll2,{i,Length[hList]},{j,Length[fyList]}];
+ExportUGSurf3D[CADModelPath<>"TestRollSurf2.dat",TestRollSurf2]
+Out[900]= {-4.,-3.5,-3.,-2.5,-2.,-1.5,-1.,-0.5,0.,0.5,1.,1.5,2.,2.5,3.,3.5,4.,4.5,5.}
+Out[901]= {-\[Pi],-((9 \[Pi])/10),-((4 \[Pi])/5),-((7 \[Pi])/10),-((3 \[Pi])/5),-(\[Pi]/2),-((2 \[Pi])/5),-((3 \[Pi])/10),-(\[Pi]/5),-(\[Pi]/10),0,\[Pi]/10,\[Pi]/5,(3 \[Pi])/10,(2 \[Pi])/5,\[Pi]/2,(3 \[Pi])/5,(7 \[Pi])/10,(4 \[Pi])/5,(9 \[Pi])/10,\[Pi]}
+Out[903]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestRollSurf1.dat
+Out[905]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestRollSurf2.dat
+In[906]:= 
+In[907]:= (*虚拟齿轮外轮廓*)
+FCircleInXY[theta_,Ra_]=CRtransform[xy,-theta,0,0,0].{Ra,0,0,1};
+InvGearHeadCircleInS2[theta_]=CRtransform[xy,-theta,0,0,0].{Ra,0,0,1};
+
+In[909]:= (*虚拟齿轮外轮廓参数*)
+VirtualGearObj=<|
+"Ra"->da1/2/.par2,
+"xMin"->(df1/2/.par2),(*有效的x坐标最小值*)
+"RaHeightOffset"->0(*外圆对应的x偏置坐标*)
+|>
+Out[909]= <|Ra->51.,xMin->42,RaHeightOffset->0|>
+In[910]:= Clear[parVirtualGear]
+In[911]:= (*点位计算*)
+(*首先以虚拟齿轮为基准,极限点X坐标，Y坐标*)
+Clear[FVirtualInvThetaLim]
+VirtualInvThetaLim=theta/.(FullSimplify[Solve[FCircleInXY[theta,Ra][[1]]==VirtualGearObj["xMin"],{theta}]/.Subscript[\[ConstantC], 1]->0]/.Ra->VirtualGearObj["Ra"])
+VirtualInvXYLim=Table[FCircleInXY[VirtualInvThetaLim[[i]],VirtualGearObj["Ra"]][[1;;2]],{i,Length[VirtualInvThetaLim]}]
+Out[912]= {-0.603191,0.603191}
+Out[913]= {{42.,-28.931},{42.,28.931}}
+In[914]:= 
+In[915]:= (*砂轮走刀外圆点位,根据Y坐标确定 XY坐标*)
+Clear[WormExternalModifyCirClePointByXRa,WormExternalModifyCirClethetaByXRa]
+WormExternalModifyCirClePointBythetaRa[theta_,Ra_]=CRtransform[xy,-theta,0,0,0].{Ra,0,0,1};(*Ra走刀半径，需要逐渐调整*)
+WormExternalModifyCirClethetaByYRa[InY_,Ra_]=(theta/.Solve[WormExternalModifyCirClePointBythetaRa[theta,Ra][[2]]==InY,{theta}]/.Subscript[\[ConstantC], 1]->0)[[2]]
+WormExternalModifyCirClePointByYRa[InY_,Ra_]=FullSimplify[WormExternalModifyCirClePointBythetaRa[WormExternalModifyCirClethetaByYRa[InY,Ra],Ra]]
+Out[917]= ArcSin[InY/Ra]
+Out[918]= {Sqrt[1-InY^2/Ra^2] Ra,InY,0,1}
+In[919]:= (*从虚拟齿轮到滚轮轴线坐标变换*)
+Clear[mg0Sr0,mgSrExternal,mrSgExternal,FRollOffset]
+mgSrExternal[ToothHeightAxisOffset_,ToothAngleAxisOffset_]=mg0St0[ToothHeightAxisOffset,ToothAngleAxisOffset](*砂轮外圆修整坐标系*)
+mrSgExternal[ToothHeightAxisOffset_,ToothAngleAxisOffset_]=FullSimplify[Inverse[mgSrExternal[ToothHeightAxisOffset,ToothAngleAxisOffset]]]
+Out[920]= {{1,0,0,ToothHeightAxisOffset},{0,0,1,ToothAngleAxisOffset},{0,-1,0,0},{0,0,0,1}}
+Out[921]= {{1,0,0,-ToothHeightAxisOffset},{0,0,-1,0},{0,1,0,-ToothAngleAxisOffset},{0,0,0,1}}
+In[922]:= mrSgExternal[ToothHeightAxisOffset,ToothAngleAxisOffset].{0,0,0,1}
+Out[922]= {-ToothHeightAxisOffset,0,-ToothAngleAxisOffset,1}
+In[923]:= (*求滚轮坐标系与砂轮坐标系对应点重合时需要偏移的距离*)
+FRollOffset[xg_,yg_(*产形轮坐标点*),xr_(*滚轮坐标点，对应滚轮半径，为负值*),zr_(*滚轮坐标点，对应滚轮轴向*)]={ToothHeightAxisOffset(*对应滚轮坐标系X方向*),ToothAngleAxisOffset(*对应滚轮坐标系Z方向*)}/.FullSimplify[Solve[(mrSgExternal[ToothHeightAxisOffset,ToothAngleAxisOffset].{xg,yg,0,1})[[{1,3}]]=={xr,zr},{ToothHeightAxisOffset,ToothAngleAxisOffset}]][[1]]
+Out[923]= {xg-xr,yg-zr}
+In[924]:= FRollOffset[0,0,1(*滚轮坐标点，对应滚轮半径，为负值*),0(*滚轮坐标点，对应滚轮轴向*)]
+Out[924]= {-1,0}
+In[925]:= (*插补策略*)
+(*在左侧修整是根据外圆坐标求滚轮坐标系偏置参数*)
+Clear[WormExternalModifyRollCoorOffsetAtYPositive,WormExternalModifyRollCoorOffsetAtYPositive]
+In[926]:= WormExternalModifyRollCoorOffsetAtZNegative[InPointInSg_,InRollerObj_]:=Module[{},If[InPointInSg[[2]]<0(*说明在修整区域在滚轮坐标系Z轴负向，要用正Sa点即右侧尖点修整*),
+Return[FRollOffset[InPointInSg[[1]],InPointInSg[[2]],-InRollerObj["Ra"],InRollerObj["Sa"]/2]],
+(*否则用负Sa点即左侧尖点修整*)
+Return[FRollOffset[InPointInSg[[1]],InPointInSg[[2]],-InRollerObj["Ra"],-InRollerObj["Sa"]/2]]
+]]
+
+In[927]:= VirtualGearObj["RaHeightOffset"]=WormExternalModifyRollCoorOffsetAtZNegative[{(da1/2/.par2),0},RollerObjForExternal][[1]]
+Out[927]= 131.
+In[928]:= (*从蜗杆到滚轮轴线坐标变换*)
+Clear[mwSrExternal,mrSwExternal]
+mwSrExternal[ToothHeightAxisOffset_,ToothAngleAxisOffset_,WormXOffset_,(*蜗杆在虚拟齿轮坐标系中X方向偏置,对应齿轮切向*)
+WormYOffset_,(*蜗杆在虚拟齿轮坐标系中Y方向偏置，对应轴向*)
+WormZOffset_(*蜗杆在虚拟齿轮坐标系中Z方向偏置，对应齿宽方向*)]=mw0Sg0[WormXOffset,WormYOffset,WormZOffset].mg0St0[ToothHeightAxisOffset,ToothAngleAxisOffset]
+mrSwExternal[ToothHeightAxisOffset_,ToothAngleAxisOffset_,WormXOffset_,WormYOffset_,WormZOffset_]=FullSimplify[Inverse[mwSrExternal[ToothHeightAxisOffset,ToothAngleAxisOffset,WormXOffset,WormYOffset,WormZOffset]]]
+Out[929]= {{1,0,0,ToothHeightAxisOffset-WormXOffset},{0,1,0,WormZOffset},{0,0,1,ToothAngleAxisOffset-WormYOffset},{0,0,0,1}}
+Out[930]= {{1,0,0,-ToothHeightAxisOffset+WormXOffset},{0,1,0,-WormZOffset},{0,0,1,-ToothAngleAxisOffset+WormYOffset},{0,0,0,1}}
+In[931]:= (*求解砂轮坐标系与滚轮坐标系在1点重合的参数值*)
+In[932]:= FWormExternalOffset[xw_,zw_(*砂轮坐标点*),xr_(*滚轮坐标点，对应滚轮半径，为负值*),zr_(*滚轮坐标点，对应滚轮轴向*),ToothHeightAxisOffset_]={WormXOffset,WormYOffset}/.Solve[(mrSwExternal[ToothHeightAxisOffset,0,WormXOffset,WormYOffset,0].{xw,0,zw,1})[[{1,3}]]=={xr,zr},{WormXOffset,WormYOffset}][[1]]
+Out[932]= {ToothHeightAxisOffset+xr-xw,zr-zw}
+In[933]:= (*砂轮对象*)
+WormObj=<|
+"Dwa0"->250.16,(*蜗杆初始外径*)
+"Dwa"->250,(*蜗杆目标外径*)
+"Tw"->42,(*蜗杆毛坯厚度*)
+"S"->41,(*蜗杆刃宽*)
+"TMeanToW"->0,
+"DeltaDepthForCylinda"->0.02,(*外圆修整吃刀量*)
+"OverCutLengthForCylinda"->2,(*两端超切量*)
+"InvExternalOffsetBase"->{0,0}(*蜗杆外圆加工时基本偏置量,OffsetY,OffsetZ*)
+|>
+WormObj["TMeanToW"]=MachineObj["Tf"]+MachineObj["T"]+WormObj["Tw"]/2
+Out[933]= <|Dwa0->250.16,Dwa->250,Tw->42,S->41,TMeanToW->0,DeltaDepthForCylinda->0.02,OverCutLengthForCylinda->2,InvExternalOffsetBase->{0,0}|>
+Out[934]= 138
+In[935]:= 
+In[936]:= FWormExternalOffset[WormObj["Dwa0"]/2,-WormObj["TMeanToW"](*砂轮坐标点*),-RollerObjForExternal["Da"]/2(*滚轮坐标点，对应滚轮半径，为负值*),RollerObjForExternal["Tg"]/2,VirtualGearObj["RaHeightOffset"]]//N
+Out[936]= {-74.08,160.5}
+In[937]:= 
+In[938]:= (*蜗杆外圆加工*)
+In[939]:= (*滚轮坐标系到机床坐标系的坐标变换，两个都为固定坐标系，目前滚轮坐标系Y轴基点为对称中心*)
+mmSrForExternal[UXFix_,UYFix_,UZFix_]=CRtransformV[IdentityMatrix[4],{{0,0,1,0},{1,0,0,0},{0,1,0,0},{UXFix,UYFix,UZFix,1}}]
+mrSmForExternal[UXFix_,UYFix_,UZFix_]=FullSimplify[Inverse[mmSrForExternal[UXFix,UYFix,UZFix]]];
+Out[939]= {{0,1,0,UXFix},{0,0,1,UYFix},{1,0,0,UZFix},{0,0,0,1}}
+In[941]:= VirtualGearObj["RaHeightOffset"]
+Out[941]= 131.
+In[942]:= Clear[mmStForExternal,mtSmForExternal]
+In[943]:= RollerObjForExternal
+Out[943]= <|alphan->20 °,Tg->45,Da->160,Ra->80,Ha->4,Sa->1.3,Sm->4.21176,Dm->152,Rm->76.|>
+In[944]:= parModifyExternalCircle={UYFix->MachineObj["Ypw"]+RollerObjForExternal["Tg"]/2,UZFix->MachineObj["zbd"]}
+Out[944]= {UYFix->-225.,UZFix->1068.44}
+In[945]:= WormExternalModifyRollCoorOffsetAtZNegative[{(da1/2/.par2),0},RollerObjForExternal]
+Out[945]= {131.,0.65}
+In[946]:= (*求砂轮Da和蜗杆坐标系中宽度坐标SwZ时，机床坐标系中点*)
+In[947]:= Clear[FGetWormMachineCoor]
+FGetWormMachineCoor[InDa_,InSwZ_,InMachineModifyExternalObj_,InWormObj_,InRollerObj_]:=Module[{tmpWormOffset},
+tmpWormOffset=FWormExternalOffset[InDa/2,InSwZ-InWormObj["TMeanToW"](*砂轮坐标点*),-InRollerObj["Da"]/2(*滚轮坐标点，对应滚轮半径，为负值*),0,InMachineModifyExternalObj["RaHeightOffset"]];(*WormOffsetX,WormOffsetY*)
+Return[mmSrForExternal[0,InMachineModifyExternalObj["UYFix"],InMachineModifyExternalObj["UZFix"]].mrSwExternal[InMachineModifyExternalObj["RaHeightOffset"],0,tmpWormOffset[[1]],tmpWormOffset[[2]],0].{0,0,0,1}];]
+In[949]:= FGetWormMachineCoor[250,0,MachineModifyExternalObj,WormObj,RollerObjForExternal]
+Out[949]= {0,138+MachineModifyExternalObj[UYFix],-205+MachineModifyExternalObj[UZFix],1}
+In[950]:= (*外圆修整参数*)
+MachineModifyExternalObj=<|
+"UYFix"->0,(*滚轮坐标系到绝对坐标系偏置量*)
+"UZFix"->0,(*滚轮坐标系到绝对坐标系偏置量*)
+"WormXOffset"->0,(*蜗轮坐标系基本偏置量,对应滚轮顶面中点与砂轮中点接触*)
+"WormYOffset"->0,(*蜗轮坐标系基本偏置量*)
+"RaHeightOffset"->0,(*虚拟齿轮与滚轮相切的基本偏量*)
+"Ra"->(da1/2/.par2),(*虚拟齿轮有效的x坐标最大值，对应Ra*)
+(*"xMin"->0(*虚拟齿轮有效的x坐标最小值，对应齿顶圆与砂轮边的交点*)*)
+(*安全坐标*)
+"SafeUX"->0,
+"SafeUYNegative"->0,
+"SafeUYPositive"->0,
+"SafeUZ"->0,
+"WormXFixOffset"->0,
+"WormZFixOffset"->0,
+"WormOAUZ"->0
+|>
+Out[950]= <|UYFix->0,UZFix->0,WormXOffset->0,WormYOffset->0,RaHeightOffset->0,Ra->51.,SafeUX->0,SafeUYNegative->0,SafeUYPositive->0,SafeUZ->0,WormXFixOffset->0,WormZFixOffset->0,WormOAUZ->0|>
+In[951]:= MachineModifyExternalObj["UYFix"]=MachineObj["Ypw"]+RollerObjForExternal["Tg"]/2;
+MachineModifyExternalObj["UZFix"]=MachineObj["zbd"];
+MachineModifyExternalObj["RaHeightOffset"]=WormExternalModifyRollCoorOffsetAtZNegative[{(da1/2/.par2),0},RollerObjForExternal][[1]]
+{MachineModifyExternalObj["WormXOffset"],MachineModifyExternalObj["WormYOffset"]}=FWormExternalOffset[WormObj["Dwa"]/2,-WormObj["TMeanToW"](*砂轮坐标点*),-RollerObjForExternal["Da"]/2(*滚轮坐标点，对应滚轮半径，为负值*),0,MachineModifyExternalObj["RaHeightOffset"]];
+MachineModifyExternalObj["SafeUX"]=0;
+{MachineModifyExternalObj["SafeUYNegative"],MachineModifyExternalObj["SafeUZ"]}=FGetWormMachineCoor[WormObj["Dwa0"]+2,-WormObj["Tw"]/2-2,MachineModifyExternalObj,WormObj,RollerObjForExternal][[2;;3]]
+MachineModifyExternalObj["SafeUYPositive"]=FGetWormMachineCoor[WormObj["Dwa0"]+2,WormObj["Tw"]/2+2,MachineModifyExternalObj,WormObj,RollerObjForExternal][[2]]
+
+Out[953]= 131.
+Out[956]= {-64.,862.363}
+Out[957]= -110.
+In[958]:= FGetWormMachineCoor[250,0,MachineModifyExternalObj,WormObj,RollerObjForExternal]
+Out[958]= {0.,-87.,863.443,1.}
+In[959]:= WormObj
+Out[959]= <|Dwa0->250.16,Dwa->250,Tw->42,S->41,TMeanToW->138,DeltaDepthForCylinda->0.02,OverCutLengthForCylinda->2,InvExternalOffsetBase->{0,0}|>
+In[960]:= RollerGeometryObj
+Out[960]= <|Sg->1.3,Dg->160,alphan->20 °,HgForWormTooth->1,HgForRootClear->1.2,Tg->45,Ypw->-247.5,zbd->1068.44|>
+In[961]:= (*将单向点变成首尾相连*)
+FConvertOneWayPointToDoubleWayList[InPointTable_]:=Module[{tmpPointList,tmpTotalPointCount,tmpIndexStart,tmpIndexEnd},tmpTotalPointCount=0;
+Do[tmpTotalPointCount=tmpTotalPointCount+Length[InPointTable[[i]]],{i,Length[InPointTable]}];
+tmpPointList=Table[,{tmpTotalPointCount}];
+tmpIndexStart=0;
+tmpIndexEnd=0;
+Do[
+If[Mod[i,2]==1,
+tmpIndexStart=tmpIndexEnd+1;
+tmpIndexEnd=tmpIndexStart+Length[InPointTable[[i]]]-1;
+tmpPointList[[tmpIndexStart;;tmpIndexEnd]]=InPointTable[[i]],
+(*否则*)
+tmpIndexStart=tmpIndexEnd+1;
+tmpIndexEnd=tmpIndexStart+Length[InPointTable[[i]]]-1;
+tmpPointList[[tmpIndexStart;;tmpIndexEnd]]=Reverse[InPointTable[[i]]]
+]
+
+
+,{i,1,Length[InPointTable]}];
+Return[tmpPointList]
+]
+In[962]:= (*将单向点变成末尾有回到第一个点*)
+FConvertOneWayPointToOneWayReturnList[InPointTable_]:=Module[{tmpPointList,tmpTotalPointCount,tmpIndexStart,tmpIndexEnd},tmpTotalPointCount=0;
+Do[tmpTotalPointCount=tmpTotalPointCount+Length[InPointTable[[i]]]+1,{i,Length[InPointTable]}];
+tmpPointList=Table[,{tmpTotalPointCount}];
+tmpIndexStart=0;
+tmpIndexEnd=0;
+Do[
+tmpIndexStart=tmpIndexEnd+1;
+tmpIndexEnd=tmpIndexStart+Length[InPointTable[[i]]]-1;
+tmpPointList[[tmpIndexStart;;tmpIndexEnd]]=InPointTable[[i]];
+tmpIndexEnd=tmpIndexEnd+1;
+tmpPointList[[tmpIndexEnd]]=InPointTable[[i,1]]
+
+,{i,1,Length[InPointTable]}];
+Return[tmpPointList]
+]
+In[963]:= Reverse[{{1},2,3}]
+Out[963]= {3,2,{1}}
+In[964]:= Clear[WormCylinderModifyCoorTable1]
+In[965]:= (*生成点云*)
+(*WormObj["DeltaDepthForCylinda"]=0.02;*)
+
+CutNumber=Round[(WormObj["Dwa0"]-2*WormObj["DeltaDepthForCylinda"]-WormObj["Dwa"])/2/WormObj["DeltaDepthForCylinda"]]+1
+CutSwZEdgeLim={-WormObj["Tw"]/2-WormObj["OverCutLengthForCylinda"]-RollerGeometryObj["Sg"]/2,WormObj["Tw"]/2+WormObj["OverCutLengthForCylinda"]+RollerGeometryObj["Sg"]/2}
+DaList=GenValueList[WormObj["Dwa0"]-2*WormObj["DeltaDepthForCylinda"],WormObj["Dwa"],CutNumber];(*这也是进刀坐标*)
+(*修整点位*)
+WormCylinderModifyCoorTable=Table[FGetWormMachineCoor[DaList[[i]],CutSwZEdgeLim[[j]],MachineModifyExternalObj,WormObj,RollerObjForExternal],{i,Length[DaList]},{j,Length[CutSwZEdgeLim]}]
+WormCylinderModifyCoorList=FConvertOneWayPointToDoubleWayList[WormCylinderModifyCoorTable];
+(*(*反向*)
+Do[tmpLength=Length[WormCylinderModifyCoorTable1[[i]]];Do[WormCylinderModifyCoorTable[[i,j]]=WormCylinderModifyCoorTable1[[i,tmpLength-j+1]],{j,tmpLength}],{i,2,Length[WormCylinderModifyCoorTable1],2}]*)
+Out[965]= 4
+Out[966]= {-23.65,23.65}
+Out[968]= {{{0.,-63.35,863.383,1.},{0.,-110.65,863.383,1.}},{{0.,-63.35,863.403,1.},{0.,-110.65,863.403,1.}},{{0.,-63.35,863.423,1.},{0.,-110.65,863.423,1.}},{{0.,-63.35,863.443,1.},{0.,-110.65,863.443,1.}}}
+In[970]:= FGenNCCodeByTable[InPointTable_,InMoveAxisList_(*运动轴*)]:=Module[{tmpStringList,tmpK},tmpStringList=Table[,Length[InPointTable]*Length[InPointTable[[1]]]];
+tmpK=1;
+Do[Do[tmpStringList[[tmpK]]="G01"<>
+If[InMoveAxisList[[1]]==1," X"<>ToString[InPointTable[[i,j,1]]],""]<>
+If[InMoveAxisList[[2]]==1," Y"<>ToString[InPointTable[[i,j,2]]],""]<>
+If[InMoveAxisList[[3]]==1," Z"<>ToString[InPointTable[[i,j,3]]],""];
+tmpK=tmpK+1,{j,Length[InPointTable[[i]]]}],{i,Length[InPointTable]}];
+Return[tmpStringList]]
+FGenNCCodeByPoint[InPoint_,InMoveAxisList_(*运动轴*)]:=Module[{tmpString,tmpK},
+tmpString="G01"<>
+If[InMoveAxisList[[1]]==1," X"<>ToString[InPoint[[1]]],""]<>
+If[InMoveAxisList[[2]]==1," Y"<>ToString[InPoint[[2]]],""]<>
+If[InMoveAxisList[[3]]==1," Z"<>ToString[InPoint[[3]]],""];
+Return[tmpString]]
+FGenNCCodeByPointList[InPointList_,InMoveAxisList_(*运动轴*)]:=Module[{tmpStringList,tmpK},tmpStringList=Table[,Length[InPointList]];
+tmpK=1;
+Do[tmpStringList[[tmpK]]="G01"<>
+If[InMoveAxisList[[1]]==1," X"<>ToString[InPointList[[i,1]]],""]<>
+If[InMoveAxisList[[2]]==1," Y"<>ToString[InPointList[[i,2]]],""]<>
+If[InMoveAxisList[[3]]==1," Z"<>ToString[InPointList[[i,3]]],""];
+tmpK=tmpK+1,{i,Length[InPointList]}];
+Return[tmpStringList]]
+
+FGenNCCodeByPoint6Aixes[InPoint_,InMoveAxisList_(*运动轴*)]:=Module[{tmpString,tmpK},
+tmpString="G01"<>
+If[InMoveAxisList[[1]]==1," X"<>ToString[InPoint[[1]]],""]<>
+If[InMoveAxisList[[2]]==1," Y"<>ToString[InPoint[[2]]],""]<>
+If[InMoveAxisList[[3]]==1," Z"<>ToString[InPoint[[3]]],""]<>
+If[InMoveAxisList[[4]]==1," A"<>ToString[Round[InPoint[[4]]/Degree,0.0001]],""]<>
+If[InMoveAxisList[[5]]==1," B"<>ToString[Round[InPoint[[5]]/Degree,0.0001]],""]<>
+If[InMoveAxisList[[6]]==1," C"<>ToString[Round[InPoint[[6]]/Degree,0.0001]],""];
+Return[tmpString]]
+FGenNCCodeByPointList6Aixes[InPointList_,InMoveAxisList_(*运动轴*)]:=Module[{tmpStringList,tmpK},tmpStringList=Table[,Length[InPointList]];
+tmpK=1;
+Do[tmpStringList[[tmpK]]="G01"<>
+If[InMoveAxisList[[1]]==1," X"<>ToString[InPointList[[i,1]]],""]<>
+If[InMoveAxisList[[2]]==1," Y"<>ToString[InPointList[[i,2]]],""]<>
+If[InMoveAxisList[[3]]==1," Z"<>ToString[InPointList[[i,3]]],""]<>
+If[InMoveAxisList[[4]]==1," A"<>ToString[Round[InPointList[[i,4]]/Degree,0.0001]],""]<>
+If[InMoveAxisList[[5]]==1," B"<>ToString[Round[InPointList[[i,5]]/Degree,0.0001]],""]<>
+If[InMoveAxisList[[6]]==1," C"<>ToString[Round[InPointList[[i,6]]/Degree,0.0001]],""];
+tmpK=tmpK+1,{i,Length[InPointList]}];
+Return[tmpStringList]]
+In[975]:= NCCodePath="D:\\WorkSpace\\HengXiang\\120\\NCCode\\"
+Out[975]= D:\WorkSpace\HengXiang\120\NCCode\
+In[976]:= WormCylinderModifyCoorTable[[1]]
+Out[976]= {{0.,-63.35,863.383,1.},{0.,-110.65,863.383,1.}}
+In[977]:= (*生成数控代码*)
+(*返回安全点文本*)
+ReturnSafePositivePointTextList={"G00 Z"<>ToString[MachineModifyExternalObj["SafeUZ"]],
+"G00 Y"<>ToString[MachineModifyExternalObj["SafeUYPositive"]]};
+ReturnSafeNegativePointTextList={"G00 Z"<>ToString[MachineModifyExternalObj["SafeUZ"]],
+"G00 Y"<>ToString[MachineModifyExternalObj["SafeUYNegative"]]};
+WormCylinderNCCodeList=Join[ReturnSafeNegativePointTextList,FGenNCCodeByPointList[WormCylinderModifyCoorList,{0,1,1}]]
+(*WormCylinderNCCodeList=Append[WormCylinderNCCodeList,"G00 Z"<>ToString[WormCylinderModifyCoorList[[1,3]]-1]]
+WormCylinderNCCodeList=Append[WormCylinderNCCodeList,"G00 Y"<>ToString[WormCylinderModifyCoorList[[1,2]]-1]]
+WormCylinderNCCodeList=Join[WormCylinderNCCodeList,FGenNCCodeByPointList[WormCylinderModifyCoorList,{0,1,1}]]*)
+(*Do[
+Do[WormCylinderNCCodeList=Append[WormCylinderNCCodeList,"G01 Y"<>ToString[WormCylinderModifyCoorTable[[i,j,2]]]<>" Z"<>ToString[WormCylinderModifyCoorTable[[i,j,3]]]],{j,Length[WormCylinderModifyCoorTable[[i]]]}];
+Do[WormCylinderNCCodeList=Append[WormCylinderNCCodeList,"G01 Y"<>ToString[WormCylinderModifyCoorTable[[i+1,-j,2]]]<>" Z"<>ToString[WormCylinderModifyCoorTable[[i+1,j,3]]]],{j,Length[WormCylinderModifyCoorTable[[i]]]}],
+{i,1,Length[WormCylinderModifyCoorTable],2}]*)
+Export[NCCodePath<>"TestCode1.txt",WormCylinderNCCodeList]
+Out[979]= {G00 Z862.363,G00 Y-64.,G01 Y-63.35 Z863.383,G01 Y-110.65 Z863.383,G01 Y-110.65 Z863.403,G01 Y-63.35 Z863.403,G01 Y-63.35 Z863.423,G01 Y-110.65 Z863.423,G01 Y-110.65 Z863.443,G01 Y-63.35 Z863.443}
+Out[980]= D:\WorkSpace\HengXiang\120\NCCode\TestCode1.txt
+In[981]:= (*蜗杆虚拟齿轮外圆加工*)
+In[982]:= WormObj
+Out[982]= <|Dwa0->250.16,Dwa->250,Tw->42,S->41,TMeanToW->138,DeltaDepthForCylinda->0.02,OverCutLengthForCylinda->2,InvExternalOffsetBase->{0,0}|>
+In[983]:= (*砂轮偏置*)
+(WormObj["InvExternalOffsetBase"])=FWormExternalOffset[WormObj["Dwa"]/2,WormObj["TMeanToW"](*砂轮坐标点*),-RollerObjForExternal["Da"]/2(*滚轮坐标点，对应滚轮半径，为负值*),RollerObjForExternal["Tg"]/2,VirtualGearObj["RaHeightOffset"]];
+In[984]:= (*砂轮走刀外圆点位*)
+Clear[WormExternalModifyCirClePointByXRa,WormExternalModifyCirClethetaByXRa]
+WormExternalModifyCirClePointBythetaRa[theta_,Ra_]=CRtransform[xy,-theta,0,0,0].{Ra,0,0,1};(*Ra走刀半径，需要逐渐调整*)
+WormExternalModifyCirClethetaByXRa[InX_,Ra_]=(theta/.Solve[WormExternalModifyCirClePointBythetaRa[theta,Ra][[1]]==InX,{theta}]/.Subscript[\[ConstantC], 1]->0)[[2]](*根据高度坐标求theta*)
+
+WormExternalModifyCirClethetaByYRa[InY_,Ra_]=(theta/.Solve[WormExternalModifyCirClePointBythetaRa[theta,Ra][[2]]==InY,{theta}]/.Subscript[\[ConstantC], 1]->0)[[2]]
+WormExternalModifyCirClePointByYRa[InY_,Ra_]=FullSimplify[WormExternalModifyCirClePointBythetaRa[WormExternalModifyCirClethetaByYRa[InY,Ra],Ra]]
+Out[986]= ArcCos[InX/Ra]
+Out[987]= ArcSin[InY/Ra]
+Out[988]= {Sqrt[1-InY^2/Ra^2] Ra,InY,0,1}
+In[989]:= (*根据齿高坐标通过theta均分求离散点*)
+(*Clear[FGenInvXYListByXLim]*)
+
+FGenInvXYListByXLim[InYMin_(*砂轮半厚度*),InXMax_(*修整时虚拟齿轮齿顶圆最大有效X坐标，确定修整范围*),InRa_(*修整时设定的虚拟齿轮修整半径*),InPointCount_]:=Module[{tmpXMin,tmpthetaMin,tmpthetaMax,tmpThetaList,tmpXMax,tmpPointTable},If[InXMax>InRa,tmpXMax=InRa,tmpXMax=InXMax];
+tmpXMin=WormExternalModifyCirClePointByYRa[InYMin,InRa][[1]];
+tmpthetaMax=WormExternalModifyCirClethetaByXRa[tmpXMin,InRa];
+tmpthetaMin=WormExternalModifyCirClethetaByXRa[tmpXMax,InRa];
+tmpThetaList=GenValueList[-tmpthetaMax,-tmpthetaMin,InPointCount];
+tmpPointTable={,};
+tmpPointTable[[1]]=Table[WormExternalModifyCirClePointBythetaRa[tmpThetaList[[i]],InRa],{i,Length[tmpThetaList]}];
+tmpThetaList=GenValueList[tmpthetaMax,tmpthetaMin,InPointCount];
+tmpPointTable[[2]]=Table[WormExternalModifyCirClePointBythetaRa[tmpThetaList[[i]],InRa],{i,Length[tmpThetaList]}];
+Return[tmpPointTable]
+];
+(*根据齿高坐标和DeltaTheta求离散点*)
+FGenInvXYListByXLimAndDeltaTheta[InYMin_(*砂轮半厚度*),InXMax_(*修整时虚拟齿轮齿顶圆最大有效X坐标，确定修整范围*),InRa_(*修整时设定的虚拟齿轮修整半径*),InDeltaTheta_]:=Module[{tmpXMin,tmpthetaMin,tmpthetaMax,tmpThetaList,tmpXMax,tmpPointTable,tmpPointCount},If[InXMax>InRa,tmpXMax=InRa,tmpXMax=InXMax];
+tmpXMin=WormExternalModifyCirClePointByYRa[InYMin,InRa][[1]];
+tmpthetaMax=WormExternalModifyCirClethetaByXRa[tmpXMin,InRa];
+tmpthetaMin=WormExternalModifyCirClethetaByXRa[tmpXMax,InRa];
+tmpPointCount=Ceiling[(tmpthetaMax-tmpthetaMin)/InDeltaTheta]+1;
+
+If[tmpPointCount<2,tmpPointCount=2];(*保证最少两个点*)
+tmpPointTable=FGenInvXYListByXLim[InYMin(*砂轮半厚度*),InXMax(*修整时虚拟齿轮齿顶圆最大有效X坐标，确定修整范围*),InRa(*修整时设定的虚拟齿轮修整半径*),tmpPointCount];
+(*tmpThetaList=GenValueList[-tmpthetaMax,-tmpthetaMin,tmpPointCount];
+tmpPointTable={,};
+tmpPointTable[[1]]=Table[WormExternalModifyCirClePointBythetaRa[tmpThetaList[[i]],InRa],{i,Length[tmpThetaList]}];
+tmpThetaList=GenValueList[tmpthetaMin,tmpthetaMax,tmpPointCount];
+tmpPointTable[[2]]=Table[WormExternalModifyCirClePointBythetaRa[tmpThetaList[[i]],InRa],{i,Length[tmpThetaList]}];*)
+Return[tmpPointTable]
+];
+
+In[991]:= (*将虚拟齿轮坐标生成加工坐标点*)
+Clear[FGenMachineXYByInvXY]
+FGenMachineXYByInvXY[InInvPointTable_,InMachineModifyExternalObj_,InRollerObj_]:=Module[{tmpRollOffset,tmpMachineCoorTable},
+(*得出虚拟齿轮坐标系与滚轮坐标系的坐标偏量*)
+tmpRollOffset=Table[WormExternalModifyRollCoorOffsetAtZNegative[InInvPointTable[[k,i]],InRollerObj],
+{k,Length[InInvPointTable]},{i,Length[InInvPointTable[[1]]]}];
+tmpRollOffset[[1,-1,2]]=-tmpRollOffset[[1,-1,2]];
+tmpRollOffset=Flatten[tmpRollOffset,1];
+(*基于虚拟齿轮坐标系与滚轮坐标系的坐标偏量，求出蜗杆坐标系在绝对坐标系中的运动轨迹*)
+tmpMachineCoorTable=Table[mmSrForExternal[0,InMachineModifyExternalObj["UYFix"],InMachineModifyExternalObj["UZFix"]].
+mrSwExternal[tmpRollOffset[[i,1]],tmpRollOffset[[i,2]],InMachineModifyExternalObj["WormXOffset"],InMachineModifyExternalObj["WormYOffset"],0].{0,0,0,1},{i,Length[tmpRollOffset]}];
+Return[tmpMachineCoorTable];
+]
+(*只根据pointList生成加工坐标点*)
+Clear[FGenMachineXYByInvXYForSemiLine]
+FGenMachineXYByInvXYForPointList[InInvPointList_,InMachineModifyExternalObj_,InRollerObj_]:=Module[{tmpRollOffset,tmpMachineCoorTable},
+(*得出虚拟齿轮坐标系与滚轮坐标系的坐标偏量*)
+
+tmpRollOffset=Table[WormExternalModifyRollCoorOffsetAtZNegative[InInvPointList[[i]],InRollerObj],{i,Length[InInvPointList]}];
+(*判断首末是不是对应滚轮中点，如果是滚轮中点，则要根据其他坐标确定最后点*)
+If[Abs[InInvPointList[[1,2]]]<0.00001,tmpRollOffset[[1,2]]=Sign[tmpRollOffset[[-1,2]]]*Abs[tmpRollOffset[[1,2]]]];
+If[Abs[InInvPointList[[-1,2]]]<0.00001,tmpRollOffset[[-1,2]]=Sign[tmpRollOffset[[1,2]]]*Abs[tmpRollOffset[[-1,2]]]];
+(*基于虚拟齿轮坐标系与滚轮坐标系的坐标偏量，求出蜗杆坐标系在绝对坐标系中的运动轨迹*)
+tmpMachineCoorTable=Table[mmSrForExternal[0,InMachineModifyExternalObj["UYFix"],InMachineModifyExternalObj["UZFix"]].
+mrSwExternal[tmpRollOffset[[i,1]],tmpRollOffset[[i,2]],InMachineModifyExternalObj["WormXOffset"],InMachineModifyExternalObj["WormYOffset"],0].{0,0,0,1},{i,Length[tmpRollOffset]}];
+Return[tmpMachineCoorTable];
+]
+In[995]:= tmpInvXY[[1,1,2]]
+\:6B63\:5728\:8BA1\:7B97In[995]:= Part::partd: 部分指定 tmpInvXY[[1,1,2]] 比对象深度更长.
+Out[995]= tmpInvXY[[1,1,2]]
+In[996]:= tmpInvXY=FGenInvXYListByXLimAndDeltaTheta[WormObj[["Tw"]]/2,VirtualGearObj[["Ra"]],VirtualGearObj[["Ra"]]+1,0.1]
+Out[996]= {{{47.571,-21.,0,1},{48.9776,-17.4698,0,1},{50.1226,-13.8463,0,1},{51.,-10.1489,0,1}},{{47.571,21.,0,1},{48.9776,17.4698,0,1},{50.1226,13.8463,0,1},{51.,10.1489,0,1}}}
+In[997]:= ExportUGCurve[CADModelPath<>"TestExternalCircle.dat",tmpInvXY[[1]]]
+Out[997]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestExternalCircle.dat
+In[998]:= tmpInvXY=FGenInvXYListByXLim[WormObj[["Tw"]]/2,VirtualGearObj[["Ra"]],VirtualGearObj[["Ra"]]+1,10]
+Out[998]= {{{47.571,-21.,0,1},{48.0685,-19.8348,0,1},{48.5375,-18.6578,0,1},{48.9776,-17.4698,0,1},{49.3887,-16.2714,0,1},{49.7704,-15.0633,0,1},{50.1226,-13.8463,0,1},{50.4451,-12.6211,0,1},{50.7376,-11.3884,0,1},{51.,-10.1489,0,1}},{{47.571,21.,0,1},{48.0685,19.8348,0,1},{48.5375,18.6578,0,1},{48.9776,17.4698,0,1},{49.3887,16.2714,0,1},{49.7704,15.0633,0,1},{50.1226,13.8463,0,1},{50.4451,12.6211,0,1},{50.7376,11.3884,0,1},{51.,10.1489,0,1}}}
+In[999]:= ExportUGCurve[CADModelPath<>"TestExternalCircle.dat",tmpInvXY[[1]]]
+Out[999]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestExternalCircle.dat
+In[1000]:= FGenMachineXYByInvXYForPointList[tmpInvXY[[1]],MachineModifyExternalObj,RollerObjForExternal]
+Out[1000]= {{0.,-65.35,866.872,1.},{0.,-66.5152,866.375,1.},{0.,-67.6922,865.906,1.},{0.,-68.8802,865.465,1.},{0.,-70.0786,865.054,1.},{0.,-71.2867,864.673,1.},{0.,-72.5037,864.32,1.},{0.,-73.7289,863.998,1.},{0.,-74.9616,863.705,1.},{0.,-76.2011,863.443,1.}}
+In[1001]:= FGenMachineXYByInvXYForPointList[tmpInvXY[[2]],MachineModifyExternalObj,RollerObjForExternal]
+Out[1001]= {{0.,-108.65,866.872,1.},{0.,-107.485,866.375,1.},{0.,-106.308,865.906,1.},{0.,-105.12,865.465,1.},{0.,-103.921,865.054,1.},{0.,-102.713,864.673,1.},{0.,-101.496,864.32,1.},{0.,-100.271,863.998,1.},{0.,-99.0384,863.705,1.},{0.,-97.7989,863.443,1.}}
+In[1002]:= TestExternalMachineCoor=FGenMachineXYByInvXY[tmpInvXY,MachineModifyExternalObj,RollerObjForExternal]
+Out[1002]= {{0.,-65.35,866.872,1.},{0.,-66.5152,866.375,1.},{0.,-67.6922,865.906,1.},{0.,-68.8802,865.465,1.},{0.,-70.0786,865.054,1.},{0.,-71.2867,864.673,1.},{0.,-72.5037,864.32,1.},{0.,-73.7289,863.998,1.},{0.,-74.9616,863.705,1.},{0.,-97.7989,863.443,1.},{0.,-108.65,866.872,1.},{0.,-107.485,866.375,1.},{0.,-106.308,865.906,1.},{0.,-105.12,865.465,1.},{0.,-103.921,865.054,1.},{0.,-102.713,864.673,1.},{0.,-101.496,864.32,1.},{0.,-100.271,863.998,1.},{0.,-99.0384,863.705,1.},{0.,-97.7989,863.443,1.}}
+In[1003]:= WormObj
+Out[1003]= <|Dwa0->250.16,Dwa->250,Tw->42,S->41,TMeanToW->138,DeltaDepthForCylinda->0.02,OverCutLengthForCylinda->2,InvExternalOffsetBase->{-74.,-(231/2)}|>
+In[1004]:= VirtualGearObj
+Out[1004]= <|Ra->51.,xMin->42,RaHeightOffset->131.|>
+In[1005]:= MachineModifyExternalObj
+Out[1005]= <|UYFix->-225.,UZFix->1068.44,WormXOffset->-74.,WormYOffset->138,RaHeightOffset->131.,Ra->51.,SafeUX->0,SafeUYNegative->-64.,SafeUYPositive->-110.,SafeUZ->862.363,WormXFixOffset->0,WormZFixOffset->0,WormOAUZ->0|>
+In[1006]:= 
+In[1007]:= (*生成轨迹*)
+WormObj["DeltaDepthForCylinda"]=0.04
+RaMax=Sqrt[(MachineModifyExternalObj["Ra"])^2+(WormObj["Tw"]/2)^2]
+RaMin=MachineModifyExternalObj["Ra"]
+RaModifyLineCount=Ceiling[(RaMax-RaMin)/(WormObj["DeltaDepthForCylinda"])]
+RaModifyIncre=(RaMax-RaMin)/(RaModifyLineCount+1)
+RaModifyList=GenValueList[RaMax-RaModifyIncre,RaMin,RaModifyLineCount]
+(*生成点云*)
+tmpDeltaTheta=0.03;
+(*生成虚拟坐标点列表*)
+tmpInvXYLineList=Table[FGenInvXYListByXLimAndDeltaTheta[WormObj[["Tw"]]/2+WormObj["OverCutLengthForCylinda"]/2,
+VirtualGearObj[["Ra"]]+WormObj["OverCutLengthForCylinda"]/4,RaModifyList[[i]],
+tmpDeltaTheta],{i,Length[RaModifyList]}];
+(*分成两部分*)
+(*FGenMachineXYByInvXYForPointList[InInvPointList_,InMachineModifyExternalObj_,InRollerObj_]*)
+(*提取负方向时的机床XY运动坐标*)
+tmpInvMachineXYLineListAtNegative=Table[FGenMachineXYByInvXYForPointList[tmpInvXYLineList[[i,1]],MachineModifyExternalObj,RollerObjForExternal],{i,Length[tmpInvXYLineList]}];
+(*提取正方向时的机床XY运动坐标*)
+tmpInvMachineXYLineListAtPositive=Table[FGenMachineXYByInvXYForPointList[tmpInvXYLineList[[i,2]],MachineModifyExternalObj,RollerObjForExternal],{i,Length[tmpInvXYLineList]}];
+(*首尾相连的列表*)
+tmpInvMachineXYLineListAtNegativeList=FConvertOneWayPointToDoubleWayList[tmpInvMachineXYLineListAtNegative];
+tmpInvMachineXYLineListAtPositiveList=FConvertOneWayPointToDoubleWayList[tmpInvMachineXYLineListAtPositive];
+
+ExportUGCurve[CADModelPath<>"TestInvXY01.dat",tmpInvMachineXYLineListAtNegativeList]
+ExportUGCurve[CADModelPath<>"TestInvXY02.dat",tmpInvMachineXYLineListAtPositiveList]
+(*清根线*)
+tmpInvMachineXYLastLine=Join[tmpInvMachineXYLineListAtNegative[[-1]],Reverse[tmpInvMachineXYLineListAtPositive[[-1]]]]
+ExportUGCurve[CADModelPath<>"tmpInvMachineXYLastLine.dat",tmpInvMachineXYLastLine]
+
+WormObj["DeltaDepthForCylinda"]=0.02
+(*RaModifyIncre=(MachineModifyExternalObj["xMax"]-MachineModifyExternalObj["xMin"])/(RaModifyLineCount+1);
+RaModifyList=GenValueList[MachineModifyExternalObj["xMax"]-RaModifyIncre,]*)
+Out[1007]= 0.04
+Out[1008]= 55.1543
+Out[1009]= 51.
+Out[1010]= 104
+Out[1011]= 0.039565
+Out[1012]= {55.1148,55.0748,55.0349,54.9949,54.955,54.915,54.8751,54.8351,54.7952,54.7552,54.7153,54.6753,54.6354,54.5954,54.5555,54.5155,54.4756,54.4356,54.3957,54.3557,54.3158,54.2758,54.2359,54.1959,54.156,54.116,54.0761,54.0361,53.9962,53.9562,53.9163,53.8763,53.8364,53.7964,53.7565,53.7165,53.6766,53.6366,53.5967,53.5567,53.5168,53.4768,53.4369,53.3969,53.357,53.3171,53.2771,53.2372,53.1972,53.1573,53.1173,53.0774,53.0374,52.9975,52.9575,52.9176,52.8776,52.8377,52.7977,52.7578,52.7178,52.6779,52.6379,52.598,52.558,52.5181,52.4781,52.4382,52.3982,52.3583,52.3183,52.2784,52.2384,52.1985,52.1585,52.1186,52.0786,52.0387,51.9987,51.9588,51.9188,51.8789,51.8389,51.799,51.759,51.7191,51.6791,51.6392,51.5992,51.5593,51.5193,51.4794,51.4394,51.3995,51.3595,51.3196,51.2796,51.2397,51.1997,51.1598,51.1198,51.0799,51.0399,51.}
+Out[1019]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestInvXY01.dat
+Out[1020]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestInvXY02.dat
+Out[1021]= {{0.,-64.35,868.432,1.},{0.,-65.7276,867.798,1.},{0.,-67.1235,867.206,1.},{0.,-68.5363,866.655,1.},{0.,-69.9649,866.147,1.},{0.,-71.408,865.681,1.},{0.,-72.8643,865.258,1.},{0.,-74.3325,864.879,1.},{0.,-75.8114,864.544,1.},{0.,-77.2995,864.252,1.},{0.,-78.7957,864.006,1.},{0.,-80.2985,863.803,1.},{0.,-81.8067,863.646,1.},{0.,-83.3189,863.533,1.},{0.,-84.8338,863.466,1.},{0.,-86.35,863.443,1.},{0.,-87.65,863.443,1.},{0.,-89.1662,863.466,1.},{0.,-90.6811,863.533,1.},{0.,-92.1933,863.646,1.},{0.,-93.7015,863.803,1.},{0.,-95.2043,864.006,1.},{0.,-96.7005,864.252,1.},{0.,-98.1886,864.544,1.},{0.,-99.6675,864.879,1.},{0.,-101.136,865.258,1.},{0.,-102.592,865.681,1.},{0.,-104.035,866.147,1.},{0.,-105.464,866.655,1.},{0.,-106.877,867.206,1.},{0.,-108.272,867.798,1.},{0.,-109.65,868.432,1.}}
+Out[1022]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\tmpInvMachineXYLastLine.dat
+Out[1023]= 0.02
