@@ -41,6 +41,8 @@ module TAN_FaceGear
         integer::MeasureSurfRCount=9, MeasureSurfHCount=5
         real,allocatable::MeasurePointTable(:,:,:)!测量点坐标,总共8维，前3维坐标，后3维法线,最后2维为R和H值
         type(CubicSurf_Tan)::DevSurf  !误差齿面        
+        ! FaceGearRect矩形区域参数
+        real,allocatable::FaceGearRect(:,:)  ! (2,2)面齿轮矩形区域参数
     contains
         procedure :: DefinePara=>TheoryFaceGearSurf_DefinePara_Tan
         procedure :: CalcParaWithoutInv=>TheoryFaceGearSurf_CalcPara_Tan
@@ -95,6 +97,18 @@ module TAN_FaceGear
     call this%CalcParaWithoutInv(InInv%z1,InInv%InitialAngle)    
     this%HMean=-InInv%rm1
     THIS%InvGearPtr => InInv
+    
+    ! 分配并计算FaceGearRect根据Mathematica公式
+    ! FaceGearRect = {{FaceGearRMin, FaceGearRMax}, {-(da1/2), -(df1/2)}}
+    if (.not. allocated(this%FaceGearRect)) then
+        allocate(this%FaceGearRect(2,2))
+    end if
+    
+    this%FaceGearRect(1,1) = this%RMin        ! FaceGearRMin
+    this%FaceGearRect(1,2) = this%RMax        ! FaceGearRMax  
+    this%FaceGearRect(2,1) = -(InInv%da1/2.0) ! -(da1/2)
+    this%FaceGearRect(2,2) = -(InInv%df1/2.0) ! -(df1/2)
+    
     return
     end subroutine TheoryFaceGearSurf_CalcParaByInv_Tan
 
@@ -117,6 +131,7 @@ module TAN_FaceGear
         deallocate (this%MeasurePointTable)
     end if    
     call this%DevSurf%DeleteSpace()
+
     !THIS%InvGearPtr => null()
     this%CreatMethod=0
     return
@@ -140,6 +155,10 @@ module TAN_FaceGear
     implicit none
     type(FaceGear_Tan), intent(inout) :: this
     call this%DeleteSpace()
+        ! 清理FaceGearRect内存
+    if (ALLOCATED(this%FaceGearRect)) then
+        deallocate(this%FaceGearRect)
+    end if
     end subroutine FaceGear_Destructor_Tan
 
     !理论面齿轮空间创建 (legacy wrapper functions for backward compatibility)
@@ -1052,8 +1071,130 @@ module TAN_FaceGear
     deallocate(pTmpFFuncObjPrtList)
     return
     end subroutine CalTheta1AndRRHHByFaceToothCorrect_TAN
+    !数控代码生成
+    !根据理论渐开线和面齿轮的啮合点求thetaG2
+    !标准啮合RH方程FaceGearREqu
+    real function FaceGearREqu(theta1,InTVar,InFaceGearObj) result(ans)
+    implicit none
+    real, intent(in) :: theta1, InTVar
+    type(FaceGear_TAN), intent(in) :: InFaceGearObj
+    real :: rb, i21, beta
+    real :: cos_diff, sin_diff, cos_i21theta, sin_i21theta, cos_beta
+    real :: sec_diff, tan_diff
+    real :: term1, term2, term3, term4, term5
+    real:: xCoor,yCoor
+    ! 获取所需参数
+    rb = InFaceGearObj%InvGearPtr%rb
+    i21 = InFaceGearObj%i21
+    beta = InFaceGearObj%beta
+    ! 计算常用三角函数值
+    cos_diff = cos(InTVar - theta1)
+    sin_diff = sin(InTVar - theta1)
+    cos_i21theta = cos(i21 * theta1)
+    sin_i21theta = sin(i21 * theta1)
+    cos_beta = cos(beta)
+    sec_diff = 1.0 / cos_diff
+    tan_diff = tan(InTVar - theta1)
+    ! 计算X坐标分量
+    term1 = -InTVar * cos_diff + sin_diff
+    term2 = sec_diff + i21 * cos_beta * sin_diff * (InTVar - tan_diff)
+    xCoor = rb * (term1 * sin_i21theta - (cos_i21theta * term2) / i21)
+    ! 计算Y坐标分量  
+    term3 = (rb * sec_diff * sin_i21theta) / i21
+    term4 = InTVar - tan_diff
+    term5 = -cos_i21theta + cos_beta * sin_i21theta * tan_diff
+    yCoor = term3 + rb * cos_diff * term4 * term5
+    ! 计算最终结果    
+    ans = sqrt(xCoor**2+yCoor**2)
+    return
+    end function FaceGearREqu
+    !标准啮合RH方程FaceGearHEqu
+    real function FaceGearHEqu(theta1, InTVar, InFaceGearObj) result(ans)
+    implicit none
+    real, intent(in) :: theta1, InTVar
+    type(FaceGear_TAN), intent(in) :: InFaceGearObj
+    real :: rb, i21, beta
+    real :: cos_diff, sin_diff, cos_beta, sin_beta
+    real :: sec_diff, cot_beta
+    real :: term1, term2
+    ! 获取所需参数
+    rb = InFaceGearObj%InvGearPtr%rb
+    i21 = InFaceGearObj%i21
+    beta = InFaceGearObj%beta
+    ! 计算常用三角函数值
+    cos_diff = cos(InTVar - theta1)
+    sin_diff = sin(InTVar - theta1)
+    cos_beta = cos(beta)
+    sin_beta = sin(beta)
+    sec_diff = 1.0 / cos_diff
+    cot_beta = cos_beta / sin_beta
+    ! 计算Z坐标分量
+    term1 = (rb * (-1 + i21 * cos_beta) * cot_beta * sec_diff) / i21
+    term2 = rb * sin_beta * (cos_diff + InTVar * sin_diff)
+    ans = term1 + term2
+    return
+    end function FaceGearHEqu
+    !求解FGetTheoryThetaG2RangeByTAndR的辅助函数
+    real function AuxiliaryFGetTheoryThetaG2RangeByTAndR_TAN(InVarList, InFFuncObjPrtList) result(ans)
+    implicit none
+    real :: InVarList(:)!对应theta1和RR
+    type(c_ptr),optional:: InFFuncObjPrtList(:)
+    real,pointer::tmpR,tmpH
+    type(FaceGear_TAN),pointer::tmpFaceGearObj
+    real::Equ1,Equ2
+    call c_f_pointer(InFFuncObjPrtList(1), tmpR)
+    call c_f_pointer(InFFuncObjPrtList(2), tmpH)
+    call c_f_pointer(InFFuncObjPrtList(3), tmpFaceGearObj)
+    Equ1=FaceGearREqu(InVarList(1),InVarList(2),tmpFaceGearObj )-tmpR
+    Equ2=FaceGearHEqu(InVarList(1),InVarList(2),tmpFaceGearObj )-tmpH
+    ans=Equ1*Equ1+Equ2*Equ2
+    return
+    end function AuxiliaryFGetTheoryThetaG2RangeByTAndR_TAN
+    !求解FGetTheoryThetaG2RangeByTAndR的辅助函数2
+    real function AuxiliaryFGetTheoryThetaG2RangeByTAndR2_TAN(InVarList, InFFuncObjPrtList) result(ans)
+    implicit none
+    real :: InVarList(:)!对应theta1
+    type(c_ptr),optional:: InFFuncObjPrtList(:)
+    real,pointer::tmpR,TmpT
+    type(FaceGear_TAN),pointer::tmpFaceGearObj
+    real::Equ1,Equ2
+    call c_f_pointer(InFFuncObjPrtList(1), tmpR)
+    call c_f_pointer(InFFuncObjPrtList(2), TmpT)
+    call c_f_pointer(InFFuncObjPrtList(3), tmpFaceGearObj)
+    Equ1=FaceGearREqu(InVarList(1),TmpT,tmpFaceGearObj )-tmpR
+    ans=Equ1*Equ1
+    return
+    end function AuxiliaryFGetTheoryThetaG2RangeByTAndR2_TAN
     
-    
+    !FGetTheoryThetaG2RangeByTAndR
+    subroutine GetTheoryThetaG2RangeByTAndR_TAN(InFaceGearObj,OutThetaG2Range)
+    use TAN_NumericOptimization
+    implicit none
+    type(FaceGear_TAN),target::InFaceGearObj
+    real::OutThetaG2Range(2)    
+    type(c_ptr),allocatable,target:: pTmpFFuncObjPrtList(:)
+    real,allocatable::pTmpVarList(:)
+    real::tmpvar
+    allocate(pTmpVarList(2))
+    allocate(pTmpFFuncObjPrtList(3))
+    pTmpFFuncObjPrtList(1)=c_loc(InFaceGearObj%FaceGearRect(1,2))!最大半径
+    pTmpFFuncObjPrtList(2)=c_loc(InFaceGearObj%FaceGearRect(2,2))!最大高度
+    pTmpFFuncObjPrtList(3)=c_loc(InFaceGearObj)
+    pTmpVarList(1)=sign(0.1,InFaceGearObj%InvGearPtr%tInDa1)
+    pTmpVarList(2)=InFaceGearObj%InvGearPtr%tInDa1
+    tmpvar=FindMinValueWithoutConstrain_Tan(AuxiliaryFGetTheoryThetaG2RangeByTAndR_TAN,pTmpVarList(1:2),pTmpFFuncObjPrtList)
+    pTmpVarList(1)=pTmpVarList(1)-InFaceGearObj%InvGearPtr%InitialAngle
+    pTmpVarList(2)=sign(0.1,InFaceGearObj%InvGearPtr%tInDa1)    
+    pTmpFFuncObjPrtList(1)=c_loc(InFaceGearObj%FaceGearRect(1,1))
+    pTmpFFuncObjPrtList(2)=c_loc(InFaceGearObj%InvGearPtr%tInDa1)
+    tmpvar=FindMinValueWithoutConstrain_Tan(AuxiliaryFGetTheoryThetaG2RangeByTAndR2_TAN,pTmpVarList(2:2),pTmpFFuncObjPrtList)
+    pTmpVarList(2)=pTmpVarList(2)-InFaceGearObj%InvGearPtr%InitialAngle
+    OutThetaG2Range(1)=minval(pTmpVarList)
+    OutThetaG2Range(2)=maxval(pTmpVarList)
+    deallocate(pTmpVarList)
+    deallocate(pTmpFFuncObjPrtList)    
+    return
+    end subroutine GetTheoryThetaG2RangeByTAndR_TAN
 
     !计算文本4，根据机床反调量进一步求渐开线齿轮偏差
     !对应MeshEquFaceToothCorrect[theta1, RR, HH]

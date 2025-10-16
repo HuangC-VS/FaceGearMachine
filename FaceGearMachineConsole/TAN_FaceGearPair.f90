@@ -27,10 +27,13 @@ module TAN_FaceGearPair
         real:: Sg=1.3d0  !滚轮齿顶厚
         real:: Hg=1.0d0  !滚轮齿高收缩量
         real:: Tg=45.d0  !滚轮宽度
+        real:: Ypm=-247.5
         !蜗杆基本参数
         real:: DaWorm=250.d0  !蜗杆大径
         real:: WormN=1.d0  !蜗杆齿数
-        integer::SpiralNotation=-1!旋向标识，-1右旋，1左旋       
+        integer::SpiralNotation=-1!旋向标识，-1右旋，1左旋    
+        !机床基本参数
+        
     end type
     type::FaceGearPair_Tan
         real::i21
@@ -110,7 +113,7 @@ contains
     !
     !! 使用FaceWorm的DefineGeometryPara方法设置几何参数
     !call OutFaceGear%Worm%DefineGeometryPara(1.,InDaWorm,InSpiralNotation)
-    !call OutFaceGear%Worm%CalcPara(OutFaceGear%InvGear,OutFaceGear%i1w)  ! 更新为使用新的合并类
+    !call OutFaceGear%Worm%CalcPara(OutFaceGear%InvGear,OutFaceGear%I1w)  ! 更新为使用新的合并类
     !return
     !end subroutine DefineFaceWormPara_Tan
     
@@ -151,7 +154,7 @@ contains
     !定义齿轮副基本参数
     call CalTheoryFaceToothPara_Tan(InFaceGearPairInput%SideNotation,InFaceGearPairInput%beta,InFaceGearPairInput%SideNotation*abs(InFaceGearPairInput%alphan),InFaceGearPairInput%Mn,InFaceGearPairInput%Z1,InFaceGearPairInput%Z2,InFaceGearPairInput%BB,InFaceGearPairInput%HaX,InFaceGearPairInput%HfX,OutFaceGear)
     !定义滚轮参数
-    call OutFaceGear%Worm%Roller%DefinePara(InFaceGearPairInput%Dg,InFaceGearPairInput%SideNotation*abs(InFaceGearPairInput%AlphanTooth),InFaceGearPairInput%Sg,InFaceGearPairInput%Hg,InFaceGearPairInput%Tg)    
+    call OutFaceGear%Worm%Roller%init(InFaceGearPairInput%Sg,InFaceGearPairInput%Dg,InFaceGearPairInput%SideNotation*abs(InFaceGearPairInput%AlphanTooth),InFaceGearPairInput%Hg,InFaceGearPairInput%Tg,inYpw=InFaceGearPairInput%Ypm)    
     call OutFaceGear%Worm%Roller%CalcPara(OutFaceGear%InvGear)
     OutFaceGear%Worm%Roller%rcm=OutFaceGear%Worm%Roller%GetRcm(OutFaceGear%InvGear%hf1)
     !定义蜗杆参数

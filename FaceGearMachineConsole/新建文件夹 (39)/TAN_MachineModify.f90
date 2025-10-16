@@ -1,0 +1,244 @@
+module TAN_MachineModify
+    use vector_array_module
+    implicit none    
+    ! 机床基本参数结构体 (原MachineBase_TAN)
+    type :: MachineBase_TAN
+        real :: ypw = -247.5d0           ! 滚轮基准位置
+        real :: ycw = -196.165d0         ! 砂轮基准位置
+        real :: zbd = 1068.443d0         ! 轴向基准位置
+        real :: transsp = 0d0            ! 传动参数
+        real :: xbc = 0.068d0            ! X轴偏置
+        real :: t = 60d0                 ! 厚度参数T
+        real :: tf = 57d0                ! 厚度参数Tf
+        real :: deltaac = 0.48d0         ! AC方向偏差
+        real :: deltaab = -0.5d0         ! AB方向偏差
+    contains
+        procedure :: init => machineBaseInitialize
+    end type MachineBase_TAN
+    
+    ! 外圆修整参数结构体
+    type :: MachineModify_TAN
+        ! 虚拟齿轮有效的x坐标最大值        
+        real :: ra = 51d0                    
+        ! 安全坐标
+        real :: safeUX = 0d0
+        real :: safeUYNegative = 0d0
+        real :: safeUYPositive = 0d0
+        real :: safeUZ = 0d0        
+        ! 固定偏置量
+        real :: wormXFixOffset = 0d0      ! 对应Mathematica中的MachineObj["deltaab"]
+        real :: wormZFixOffset = 0d0      ! 对应-WormObj["TMeanToW"]
+        real :: wormOAUZ = 0d0            ! 对应MachineObj["deltaac"]-(MachineObj["Ypw"]-MachineObj["Ycw"])-RollerObjForExternal["Tg"]/2
+        
+        ! 两端面加工相关参数 (对应Mathematica中的新增参数)
+        real :: machineUYOffset = 0d0     ! 对应MachineObj["Ycw"]+MachineObj["deltaac"]
+        real :: machineUZOffset = 0d0     ! 对应MachineObj["zbd"]-MachineObj["deltaab"]
+        
+    contains
+        procedure :: init => machineModifyInitialize
+        procedure :: FGetOAUXUZExternal => FGetOAUXUZExternal_TAN
+        procedure :: FGetMachineCoorExternal => FGetMachineCoorExternal_TAN
+    end type MachineModify_TAN
+
+contains
+    
+    ! 初始化机床基本参数
+    subroutine machineBaseInitialize(this, inYpw, inYcw, inZbd, inTranssp, inXbc, inT, inTf, inDeltaac, inDeltaab)
+        implicit none
+        class(MachineBase_TAN), intent(inout) :: this
+        real, intent(in) :: inYpw, inYcw, inZbd, inTranssp, inXbc
+        real, intent(in) :: inT, inTf, inDeltaac, inDeltaab
+        
+        this%ypw = inYpw
+        this%ycw = inYcw
+        this%zbd = inZbd
+        this%transsp = inTranssp
+        this%xbc = inXbc
+        this%t = inT
+        this%tf = inTf
+        this%deltaac = inDeltaac
+        this%deltaab = inDeltaab
+    end subroutine machineBaseInitialize
+    
+    ! 合并后的初始化函数 - 同时支持外圆修整和两端面加工参数初始化
+    subroutine machineModifyInitialize(this, machineObj, wormObj, rollerObjForExternal, inRa)
+        use TAN_MachineWorm
+        use TAN_FaceRoller  ! 更新：使用合并后的TAN_FaceRoller模块
+        implicit none
+        class(MachineModify_TAN), intent(inout) :: this
+        type(MachineBase_TAN), intent(in) :: machineObj
+        type(MachineWorm_TAN), intent(in) :: wormObj
+        type(FaceRoller_Tan), intent(in) :: rollerObjForExternal  ! 更新：使用合并后的FaceRoller_Tan类型
+        real, intent(in), optional :: inRa                  ! ra参数现在是可选的
+        
+        ! 如果提供了ra参数，则设置它；否则使用默认值
+        if (present(inRa)) then
+            this%ra = inRa
+        end if
+        
+        ! 初始化两端面加工相关参数 (对应Mathematica文档中的参数设置)
+        ! MachineModifyExternalObj["WormXFixOffset"]=MachineObj["deltaab"]
+        this%wormXFixOffset = machineObj%deltaab
+        
+        ! MachineModifyExternalObj["WormZFixOffset"]=-WormObj["TMeanToW"]
+        this%wormZFixOffset = -wormObj%tMeanToW
+        
+        ! MachineModifyExternalObj["WormOAUZ"]=MachineObj["deltaac"]-(MachineObj["Ypw"]-MachineObj["Ycw"])-RollerObjForExternal["Tg"]/2
+        this%wormOAUZ = machineObj%deltaac - (machineObj%ypw - machineObj%ycw) - rollerObjForExternal%tg/2d0
+        
+        ! MachineModifyExternalObj["MachineUYOffset"]=MachineObj["Ycw"]+MachineObj["deltaac"]
+        this%machineUYOffset = machineObj%ycw + machineObj%deltaac
+        
+        ! MachineModifyExternalObj["MachineUZOffset"]=MachineObj["zbd"]-MachineObj["deltaab"]
+        this%machineUZOffset = machineObj%zbd - machineObj%deltaab
+        !write(6,*) [ this%WormXFixOffset, this%WormZFixOffset, this%WormOAUZ]
+    end subroutine machineModifyInitialize
+
+    ! FGetOAUXUZExternal函数 - 对应Mathematica中的同名函数
+    ! 根据滚轮坐标系点与蜗杆坐标系点重合求WormOAUX，WormUZ值
+    subroutine FGetOAUXUZExternal_TAN(this, wx, wz, rx, rz, rotA, wormOAUX, wormUZ)
+        implicit none
+        class(MachineModify_TAN), intent(in) :: this
+        real, intent(in) :: wx, wz           ! 蜗杆坐标系点坐标
+        real, intent(in) :: rx, rz           ! 滚轮坐标系点坐标
+        real, intent(in) :: rotA             ! A轴转角(弧度)
+        real, intent(out) :: wormOAUX, wormUZ ! 输出偏置量        
+        real :: cosRotA, sinRotA, secRotA, tanRotA        
+        ! 计算三角函数值
+        cosRotA = cos(rotA)
+        sinRotA = sin(rotA)
+        secRotA = 1d0 / cosRotA
+        tanRotA = sinRotA / cosRotA        
+        ! 对应Mathematica公式:
+        ! {Rx+(WormXFixOffset-Wx) Sec[RotA]+(Rz-WormOAUZ) Tan[RotA],
+        !  -Sec[RotA] (-Rz+WormOAUZ+(WormZFixOffset+Wz) Cos[RotA]+(-WormXFixOffset+Wx) Sin[RotA])}
+        wormOAUX = rx + (this%wormXFixOffset - wx) * secRotA + (rz - this%wormOAUZ) * tanRotA        
+        wormUZ = -secRotA * (-rz + this%wormOAUZ + (this%wormZFixOffset + wz) * cosRotA + &
+
+                           (-this%wormXFixOffset + wx) * sinRotA)
+        
+    end subroutine FGetOAUXUZExternal_TAN
+
+    ! FGetMachineCoorExternal函数 - 对应Mathematica中的同名函数
+    ! 获取机床坐标系中的坐标
+    subroutine FGetMachineCoorExternal_TAN(this, wx, wz, rx, rz, rotA, machineCoordinates)
+        implicit none
+        class(MachineModify_TAN), intent(in) :: this
+        real, intent(in) :: wx, wz           ! 蜗杆坐标系点坐标
+        real, intent(in) :: rx, rz           ! 滚轮坐标系点坐标
+        real, intent(in) :: rotA             ! A轴转角(弧度)
+        real, intent(out) :: machineCoordinates(4) ! 输出机床坐标系坐标 [X, Y, Z, W]        
+        real :: tmpWormOAUX, tmpWormUZ        
+        ! 获取偏置量
+        call this%FGetOAUXUZExternal(wx, wz, rx, rz, rotA, tmpWormOAUX, tmpWormUZ)        
+        ! 对应Mathematica中的逻辑:
+        ! tmpMachineCoor={0,tmpOffset[[2]]+InMachineModifyExternalObj["MachineUYOffset"],tmpOffset[[1]]+InMachineModifyExternalObj["MachineUZOffset"],1}
+        ! 确定各运动轴坐标，而不是绝对坐标
+        machineCoordinates(1) = 0d0  ! X轴坐标固定为0
+        machineCoordinates(2) = tmpWormUZ + this%machineUYOffset    ! Y轴坐标
+        machineCoordinates(3) = tmpWormOAUX + this%machineUZOffset  ! Z轴坐标
+        machineCoordinates(4) = 1d0  ! 齐次坐标        
+    end subroutine FGetMachineCoorExternal_TAN
+
+    ! 将单向点变成首尾相连 - FConvertOneWayPointToDoubleWayList函数 (模块内函数)
+    subroutine FConvertOneWayPointToDoubleWayList_TAN(inPointTable, outPointList)
+        implicit none
+        type(vector_array_real), intent(in) :: inPointTable(:)  ! InPointTable_ 输入点表数组
+        type(vector_array_real), intent(inout) :: outPointList  ! 输出点列表
+        
+        integer :: numRows, numCols, i, j
+        real, allocatable :: tmpPoint(:)
+        
+        ! 获取行数
+        numRows = size(inPointTable)
+        
+        ! 清空输出列表
+        call outPointList%clear()
+        
+        do i = 1, numRows
+            ! 获取当前行的列数
+            numCols = inPointTable(i)%size
+            
+            if (mod(i, 2) == 1) then
+                ! 奇数行：正序
+                do j = 1, numCols
+                    tmpPoint = inPointTable(i)%get(j)
+                    call outPointList%push_back(tmpPoint)
+                end do
+            else
+                ! 偶数行：倒序
+                do j = numCols, 1, -1
+                    tmpPoint = inPointTable(i)%get(j)
+                    call outPointList%push_back(tmpPoint)
+                end do
+            end if
+        end do
+        
+    end subroutine FConvertOneWayPointToDoubleWayList_TAN
+
+    ! FGenNCCodeByPointList函数 - 对应Mathematica中的同名函数 (模块内函数)
+    subroutine FGenNCCodeByPointList_TAN(inPointList, inMoveAxisList, outNCCodeList)
+        implicit none
+        type(vector_array_real), intent(in) :: inPointList      ! InPointList_ 输入点列表
+        integer, intent(in) :: inMoveAxisList(3)                ! InMoveAxisList_ 运动轴
+        character(len=100), allocatable, intent(out) :: outNCCodeList(:)
+        
+        integer :: numPoints, i
+        character(len=20) :: xStr, yStr, zStr
+        real, allocatable :: tmpPoint(:)
+        
+        ! 获取点数
+        numPoints = inPointList%size
+        
+        ! 分配输出数组
+        allocate(outNCCodeList(numPoints))
+        
+        do i = 1, numPoints
+            outNCCodeList(i) = "G01"
+            
+            ! 获取当前点
+            tmpPoint = inPointList%get(i)
+            
+            ! If[InMoveAxisList[[1]]==1," X"<>ToString[InPointList[[i,1]]],""] 
+            if (inMoveAxisList(1) == 1) then
+                write(xStr, '(F10.3)') tmpPoint(1)
+                outNCCodeList(i) = trim(outNCCodeList(i)) // " X" // trim(adjustl(xStr))
+            end if
+            
+            ! If[InMoveAxisList[[2]]==1," Y"<>ToString[InPointList[[i,2]]],""]             
+            if (inMoveAxisList(2) == 1) then
+                write(yStr, '(F10.3)') tmpPoint(2)
+                outNCCodeList(i) = trim(outNCCodeList(i)) // " Y" // trim(adjustl(yStr))
+            end if
+            
+            ! If[InMoveAxisList[[3]]==1," Z"<>ToString[InPointList[[i,3]]],""]           
+            if (inMoveAxisList(3) == 1) then
+                write(zStr, '(F10.3)') tmpPoint(3)
+                outNCCodeList(i) = trim(outNCCodeList(i)) // " Z" // trim(adjustl(zStr))
+            end if
+        end do
+        
+    end subroutine FGenNCCodeByPointList_TAN
+
+    ! 辅助函数：根据所需向量求解A轴转角 (对应Mathematica中的FGetRotA函数)
+    function FGetRotA(wtx, wtz, rtx, rtz) result(rotA)
+        implicit none
+        real, intent(in) :: wtx, wtz  ! 蜗杆向量分量
+        real, intent(in) :: rtx, rtz  ! 滚轮向量分量
+        real :: rotA                  ! 返回A轴转角(弧度)        
+        real :: numerator, denominator
+        
+        ! 对应Mathematica复杂公式的简化实现
+        ! 这里需要根据具体的几何关系来实现
+        ! 暂时使用简化的atan2实现
+        numerator = rtx * wtx + rtz * wtz
+        denominator = sqrt(rtx*rtx + rtz*rtz) * sqrt(wtx*wtx + wtz*wtz)        
+        if (abs(denominator) > 1e-12) then
+            rotA = acos(numerator / denominator)
+        else
+            rotA = 0d0
+        end if
+        
+    end function FGetRotA
+
+end module TAN_MachineModify

@@ -1,26 +1,10 @@
-! =============================================================================
-! TAN_MachineWormModify.f90
-! 
-! 基于 Mathematica 文档实现的 MachineWormModify_TAN 类
-! "数控代码-3-开槽-17-添加了压力角不等时的程序-X-1.txt"
-!
-! 主要对应关系:
-! - XOffset 对应 FaceWorm_Tan%XOffset 和 Mathematica WormXOffset
-! - SideNotation 对应 FaceWorm_Tan%InvGearPtr%SideNotation 和 Mathematica SideNotation  
-! - FiToothUzByThetaG 函数对应 FaceCutPara_Tan%GetUz
-! - 变换矩阵 mw0StpAFix 和 mw0StAFix 在 mw0StAFix/mtSw0AFix 中实现
-! - 机床坐标计算遵循 Mathematica FGetMachineCoorByPointAtSt 逻辑
-! 
-! 该类封装了蜗杆加工修整参数，用于数控代码生成，包括坐标变换、理论点计算
-! 和机床坐标系转换。
-! =============================================================================
-
 module TAN_MachineWormModify
-    use TAN_FaceWorm
-    use TAN_FaceCutPara
+    use TAN_FaceGearPair  ! 使用 FaceGearPair 模块
+    use TAN_FaceGear      ! 添加 FaceGear 模块，用于 GetTheoryThetaG2RangeByTAndR_TAN 函数
     use TAN_MachineModify
-    use TAN_MachineRoller
-    use TAN_FaceRoller
+    use TAN_MachineWorm
+    use TAN_FaceRoller  ! 更新：使用合并后的TAN_FaceRoller模块
+    use iso_c_binding, only: c_ptr, c_f_pointer, c_loc
     implicit none
     
     ! MachineWormModify_TAN 类 - 对应 Mathematica 蜗杆加工修整参数
@@ -38,7 +22,7 @@ module TAN_MachineWormModify
         real :: GearAxisOffset = 0d0     ! 齿轮轴偏置
         real :: HMinCut = 0d0            ! 加工时对应齿廓范围的最小高度
         real :: HMaxCut = 0d0            ! 加工时对应齿廓范围的最大高度
-        real :: RollerHg = 0d0           ! 滚轮几何参数，对应创建RollerObj时使用的hg值
+        real :: RollerHg = 0d0           ! 滚轮几何参数，对应创建RollerRough时使用的hg值
         
         ! 加工控制参数
         real, allocatable :: EdgeZ(:)    ! 蜗杆边缘Z坐标数组（修改为可分配数组）
@@ -48,9 +32,9 @@ module TAN_MachineWormModify
         real :: ThetaG2Interp = 0d0      ! 刀具转角增量
         integer :: ThetaG3Count = 41     ! 单面螺旋线数
         real :: SideTolerance = 0.02d0   ! 侧边余量
-        real :: ThetaG2MeshRange = 0d0   ! ThetaG2展成加工范围
-        real :: ThetaG2ModifyRange = 0d0 ! ThetaG2展成加工范围
-        real :: ThetaG3ModifyRange = 0d0 ! ThetaG3修整加工范围
+        real, allocatable :: ThetaG2MeshRange(:)     ! ThetaG2展成加工范围（修改为可分配数组）
+        real, allocatable :: ThetaG2ModifyRange(:)   ! ThetaG2展成加工范围（修改为可分配数组）
+        real, allocatable :: ThetaG3ModifyRange(:)   ! ThetaG3修整加工范围（修改为可分配数组）
         integer :: SideNotation = 0      ! 边标识，对应 FaceWorm_Tan%InvGearPtr%SideNotation
         
         ! 新增的可分配数组成员
@@ -58,20 +42,18 @@ module TAN_MachineWormModify
         real, allocatable :: TheoryRootPTForRough(:,:)  ! (4,2) 理论根部点和切线
         
         ! 合并后的单一滚轮对象
-        type(MachineRoller_TAN) :: RollerObj    ! 合并后的单一滚轮对象
-        
-        ! 引用对象
-        type(FaceWorm_TAN), pointer :: WormObj => null()
-        type(FaceCutPara_TAN), pointer :: CutPara => null()
+        type(FaceRoller_Tan) :: RollerRough    ! 更新：使用合并后的FaceRoller_Tan类型，改名为RollerRough
+        type(MachineWorm_TAN),pointer:: MachineWormObj => null() 
+        ! 重构后的引用对象：用一个 FaceGearPair_Tan 成员替代原来的三个成员
+        type(FaceGearPair_Tan), pointer :: GearPair => null()  ! 替代 WormObj、CutPara、FaceGearObj
         type(MachineModify_TAN), pointer :: MachineModifyObj => null()
         
     contains
         procedure :: init => MachineWormModify_Init_TAN
         procedure :: destroy => MachineWormModify_Destroy_TAN
         procedure :: SetBasicParameters => MachineWormModify_SetBasicParameters_TAN
-        procedure :: SetRollerObj => MachineWormModify_SetRollerObj_TAN  ! 修改：设置单一滚轮对象
+        procedure :: SetRollerRough => MachineWormModify_SetRollerRough_TAN  ! 修改：设置单一滚轮对象
         procedure :: InitRollerFromFaceRoller => MachineWormModify_InitRollerFromFaceRoller_TAN  ! 修改：从FaceRoller初始化
-        procedure :: FGetMachineRollerObj => MachineWormModify_FGetMachineRollerObj_TAN
         procedure :: FGetTheoryPTForOneRough => MachineWormModify_FGetTheoryPTForOneRough_TAN
         ! 与 Mathematica 文本匹配的函数名（为编译缩短）
         procedure :: mw0StAFix => MachineWormModify_mw0StAFix_TAN          ! Mathematica mw0StAFix
@@ -93,32 +75,29 @@ module TAN_MachineWormModify
 contains
 
     ! 初始化 MachineWormModify_TAN
-    subroutine MachineWormModify_Init_TAN(this, wormObj, cutPara, machineModifyObj, rollerObj)
+    subroutine MachineWormModify_Init_TAN(this, gearPair, machineModifyObj, rollerObj,MachineWormObj)
         implicit none
         class(MachineWormModify_TAN), intent(inout) :: this
-        type(FaceWorm_TAN), target, intent(in) :: wormObj
-        type(FaceCutPara_TAN), target, intent(in) :: cutPara
+        type(FaceGearPair_Tan), target, intent(in) :: gearPair
         type(MachineModify_TAN), target, intent(in) :: machineModifyObj
-        type(MachineRoller_TAN), intent(in) :: rollerObj
-        
+        type(FaceRoller_Tan), intent(in) :: rollerObj  ! 更新：使用合并后的FaceRoller_Tan类型
+        type(MachineWorm_TAN), target, intent(in) :: MachineWormObj
         ! 设置对象引用
-        this%WormObj => wormObj
-        this%CutPara => cutPara
+        this%GearPair => gearPair
         this%MachineModifyObj => machineModifyObj
+        this%MachineWormObj => MachineWormObj
+        ! 复制滚轮对象 - 使用从FaceRoller初始化的接口
+        call this%RollerRough%init(rollerObj, 0.0)  ! 使用faceRollerInitFromFaceRoller接口，inYpw=0
         
-        ! 复制滚轮对象
-        this%RollerObj = rollerObj
-        this%RollerHg = rollerObj%Hg  ! 设置RollerHg为rollerObj的Hg值
+        ! 从 GearPair%Worm 复制参数（对应 Mathematica 映射）
+        this%XOffset = gearPair%Worm%XOffset
         
-        ! 从 FaceWorm_TAN 复制参数（对应 Mathematica 映射）
-        this%XOffset = wormObj%XOffset
-        
-        ! SideNotation 现在对应 FaceWorm_Tan%InvGearPtr%SideNotation
+        ! SideNotation 现在对应 GearPair%Worm%InvGearPtr%SideNotation
         ! 如果 InvGearPtr 未关联，则设置 SideNotation = 1
-        if (associated(wormObj%InvGearPtr)) then
-            this%SideNotation = wormObj%InvGearPtr%SideNotation
+        if (associated(gearPair%Worm%InvGearPtr)) then
+            this%SideNotation = gearPair%Worm%InvGearPtr%SideNotation
             ! 从InvGearPtr获取ThetaG2AddAngle并计算WormAddAngle
-            this%ThetaG2AddAngle = wormObj%InvGearPtr%ThetaG2AddAngle
+            this%ThetaG2AddAngle = gearPair%Worm%InvGearPtr%ThetaG2AddAngle
             call this%CalcWormAddAngleInternal()
         else
             this%SideNotation = 1  ! InvGearPtr 不可用时的默认值
@@ -144,6 +123,24 @@ contains
             allocate(this%TheoryRootPTForRough(4,2))
             this%TheoryRootPTForRough = 0d0
         end if
+        
+        ! 分配新的加工范围数组内存
+        if (.not. allocated(this%ThetaG2MeshRange)) then
+            allocate(this%ThetaG2MeshRange(2))
+            this%ThetaG2MeshRange = 0d0
+        end if
+        
+        if (.not. allocated(this%ThetaG2ModifyRange)) then
+            allocate(this%ThetaG2ModifyRange(2))
+            this%ThetaG2ModifyRange = 0d0
+        end if
+        
+        if (.not. allocated(this%ThetaG3ModifyRange)) then
+            allocate(this%ThetaG3ModifyRange(2))
+            this%ThetaG3ModifyRange = 0d0
+        end if
+        
+        call this%SetBasicParameters()  ! 初始化基本加工参数
     end subroutine MachineWormModify_Init_TAN
 
     ! 销毁 MachineWormModify_TAN
@@ -164,13 +161,26 @@ contains
             deallocate(this%TheoryRootPTForRough)
         end if
         
-        ! 销毁MachineRoller对象
-        call this%RollerObj%destroy()
+        ! 释放新的加工范围数组
+        if (allocated(this%ThetaG2MeshRange)) then
+            deallocate(this%ThetaG2MeshRange)
+        end if
+        
+        if (allocated(this%ThetaG2ModifyRange)) then
+            deallocate(this%ThetaG2ModifyRange)
+        end if
+        
+        if (allocated(this%ThetaG3ModifyRange)) then
+            deallocate(this%ThetaG3ModifyRange)
+        end if
+        
+        ! 销毁FaceRoller对象
+        call this%RollerRough%destroy()
         
         ! 置空指针
-        this%WormObj => null()
-        this%CutPara => null()
+        this%GearPair => null()
         this%MachineModifyObj => null()
+        this%MachineWormObj => null()
     end subroutine MachineWormModify_Destroy_TAN
 
     ! 自动析构函数
@@ -181,85 +191,91 @@ contains
     end subroutine MachineWormModify_AutoDestroy_TAN
 
     ! 修改：设置单一滚轮对象
-    subroutine MachineWormModify_SetRollerObj_TAN(this, sg, dg, alphan, hg, tg, ypw, ha, invGear)
+    subroutine MachineWormModify_SetRollerRough_TAN(this, sg, dg, alphan, hg, tg, ha, invGear, ypw)
         use TAN_InvGear
         implicit none
         class(MachineWormModify_TAN), intent(inout) :: this
-        real, intent(in) :: sg, dg, alphan, hg, tg, ypw, ha
+        real, intent(in) :: sg, dg, alphan, hg, tg, ha
         type(InvGear_Tan), intent(in), optional :: invGear  ! 可选的InvGear参数，用于计算CorrectAngle
+        real, intent(in), optional :: ypw  ! 更新：ypw为可选参数，默认值为0
         
-        ! 初始化RollerObj
-        call this%RollerObj%init(sg, dg, alphan, hg, tg, ypw, ha)
+        ! 初始化RollerRough（ypw为可选参数，默认值为0）
+        call this%RollerRough%init(sg, dg, alphan, hg, tg, ha, ypw)
         
         ! 设置RollerHg
         this%RollerHg = hg
         
         ! 如果提供了InvGear，则计算CorrectAngle
         if (present(invGear)) then
-            call this%RollerObj%CalcPara(invGear)
+            call this%RollerRough%CalcPara(invGear)
         end if
-    end subroutine MachineWormModify_SetRollerObj_TAN
+    end subroutine MachineWormModify_SetRollerRough_TAN
 
     ! 修改：从FaceRoller_Tan初始化滚轮对象
     subroutine MachineWormModify_InitRollerFromFaceRoller_TAN(this, faceRoller, ypw)
         implicit none
         class(MachineWormModify_TAN), intent(inout) :: this
         type(FaceRoller_Tan), intent(in) :: faceRoller
-        real, intent(in) :: ypw
+        real, intent(in), optional :: ypw  ! 更新：ypw为可选参数，默认值为0
         
-        ! 从FaceRoller_Tan初始化MachineRoller_TAN对象
-        call this%RollerObj%init(faceRoller, ypw)
+        ! 从FaceRoller_Tan初始化FaceRoller_Tan对象（ypw为可选参数，默认值为0）
+        call this%RollerRough%init(faceRoller, faceRoller%Hg, ypw)
         
         ! 设置RollerHg
         this%RollerHg = faceRoller%Hg
     end subroutine MachineWormModify_InitRollerFromFaceRoller_TAN
 
-    ! 设置基本加工参数
-    subroutine MachineWormModify_SetBasicParameters_TAN(this, hMin, hMax, ra, gearSm, gearAxisOffset)
+    ! 设置基本加工参数 - 简化版本，不需要输入参数，内部从GearPair获取
+    subroutine MachineWormModify_SetBasicParameters_TAN(this)
         implicit none
         class(MachineWormModify_TAN), intent(inout) :: this
-        real, intent(in) :: hMin, hMax, ra, gearSm, gearAxisOffset
+        real :: tmpThetaG2Range(2)  ! 临时存储理论ThetaG2范围
         
-        this%hMin = hMin
-        this%hMax = hMax
-        this%Ra = ra
-        this%GearSm = gearSm
-        this%GearAxisOffset = gearAxisOffset
-        
+        ! 内部设置参数，基于 GearPair 的属性
+        if (associated(this%GearPair) .and. associated(this%GearPair%Worm%InvGearPtr)) then
+            this%hMin = -this%GearPair%Worm%InvGearPtr%hf1
+            this%hMax = this%GearPair%Worm%InvGearPtr%ha1
+            this%gearSm = this%GearPair%Worm%InvGearPtr%gearSm
+            this%GearAxisOffset = -this%GearPair%Worm%XOffset
+        else
+            ! 如果GearPair或InvGearPtr不可用，设置默认值
+            this%hMin = 0d0
+            this%hMax = 0d0
+            this%gearSm = 0d0
+            this%GearAxisOffset = 0d0
+        end if
+        this%Ra = this%GearPair%Worm%InvGearPtr%ra1+0.02!0.02的半径超切量        
         ! 计算派生参数
-        this%HMinCut = this%FGetHByThoeryLineHightInSt(hMin)
-        this%HMaxCut = this%FGetHByThoeryLineHightInSt(hMax)
+        this%HMinCut = this%FGetHByThoeryLineHightInSt(this%hMin)
+        this%HMaxCut = this%FGetHByThoeryLineHightInSt(this%hMax)
         
         ! 根据 FGetTheoryPointAndTangentInStForOneSideRough 逻辑初始化理论点
         call this%FGetTheoryPTForOneRough(this%HMinCut, this%TheoryTipPTForRough)
         call this%FGetTheoryPTForOneRough(this%HMaxCut, this%TheoryRootPTForRough)
+        
+        ! 计算ThetaG2MeshRange和ThetaG2ModifyRange
+        if (associated(this%GearPair)) then
+            ! 调用GetTheoryThetaG2RangeByTAndR_TAN获取理论ThetaG2范围
+            call GetTheoryThetaG2RangeByTAndR_TAN(this%GearPair%FaceGear, tmpThetaG2Range)
+            
+            ! 根据Mathematica代码：ThetaG2MeshRange = ThetaG2Range + [-0.02, +0.02]
+            this%ThetaG2MeshRange(1) = tmpThetaG2Range(1) - 0.02d0
+            this%ThetaG2MeshRange(2) = tmpThetaG2Range(2) + 0.02d0
+            
+            ! 根据Mathematica代码：ThetaG2ModifyRange = Reverse[-ThetaG2MeshRange]
+            ! Reverse表示颠倒顺序，负号表示取负值
+            this%ThetaG2ModifyRange(1) = -this%ThetaG2MeshRange(2)  ! 取第二个元素的负值作为第一个
+            this%ThetaG2ModifyRange(2) = -this%ThetaG2MeshRange(1)  ! 取第一个元素的负值作为第二个
+        else
+            ! 默认值
+            this%ThetaG2MeshRange = 0d0
+            this%ThetaG2ModifyRange = 0d0
+        end if       
+        this%EdgeZ(1) = -this%MachineWormObj%Tw/2-0.1
+        this%EdgeZ(2) = this%MachineWormObj%Tw/2+0.1
+        
+        call FGetThetaG3Range_TAN(this,this%ThetaG3ModifyRange)
     end subroutine MachineWormModify_SetBasicParameters_TAN
-
-    ! FGetMachineRollerObj - 基于 Mathematica FGetMachineRollerObj 函数
-    subroutine MachineWormModify_FGetMachineRollerObj_TAN(this, inRollerObj)
-        implicit none
-        class(MachineWormModify_TAN), intent(inout) :: this
-        type(MachineRoller_TAN), intent(in) :: inRollerObj
-        integer :: tmpSideNotation
-        
-        ! 设置滚轮对象
-        this%RollerObj = inRollerObj
-        this%RollerHg = inRollerObj%Hg
-        
-        ! 根据压力角符号确定侧面标识
-        tmpSideNotation = sign(1, int(this%RollerObj%alphan * 180d0 / 3.14159265359d0))
-        
-        ! 根据 Mathematica 逻辑，如果是负面，需要调整压力角
-        if (tmpSideNotation < 0) then
-            ! 对于负面，压力角取负值（在 Mathematica 中实现）
-            ! 这里保持原有逻辑，实际计算在使用时处理
-        end if
-        
-        ! 计算理论点和切线（对应 Mathematica 中的 TheoryTipPT 和 TheoryRootPT）
-        call this%FGetTheoryPTForOneRough(this%HMinCut, this%TheoryTipPTForRough)
-        call this%FGetTheoryPTForOneRough(this%HMaxCut, this%TheoryRootPTForRough)
-        
-    end subroutine MachineWormModify_FGetMachineRollerObj_TAN
 
     ! FGetTheoryPTForOneRough - FGetTheoryPointAndTangentInStForOneSideRough（缩短名称）
     subroutine MachineWormModify_FGetTheoryPTForOneRough_TAN(this, inH, theoryPointAndTangent)
@@ -282,10 +298,10 @@ contains
         real, intent(out) :: transformMatrix(4,4)
         real :: cosTheta, sinTheta, fiToothUz, toothHeightAxisOffset
         
-        ! 使用 CutPara%GetUz 获取 FiToothUzByThetaG（对应 Mathematica FiToothUzByThetaG）
-        if (associated(this%CutPara)) then
-            fiToothUz = this%CutPara%GetUz(thetaG2 + thetaG3)
-            toothHeightAxisOffset = this%CutPara%ToothHeightAxisOffset
+        ! 使用 GearPair%Worm%CutPara%GetUz 获取 FiToothUzByThetaG（对应 Mathematica FiToothUzByThetaG）
+        if (associated(this%GearPair)) then
+            fiToothUz = this%GearPair%Worm%CutPara%GetUz(thetaG2 + thetaG3)
+            toothHeightAxisOffset = this%GearPair%Worm%CutPara%ToothHeightAxisOffset
         else
             fiToothUz = 0d0
             toothHeightAxisOffset = 0d0
@@ -293,7 +309,6 @@ contains
         
         cosTheta = cos(thetaG3)
         sinTheta = sin(thetaG3)
-        !write(6,*) this%CutPara%itgCoef
         ! 构建变换矩阵（Mathematica mw0StAFix）
         ! 原始公式包含 ToothHeightAxisOffset 和 ToothAngleAxisOffset
         ! 只有 ToothAngleAxisOffset = 0，但 ToothHeightAxisOffset != 0
@@ -316,10 +331,10 @@ contains
         real, intent(out) :: inverseTransformMatrix(4,4)
         real :: cosTheta, sinTheta, fiToothUz, toothHeightAxisOffset
         
-        ! 使用 CutPara%GetUz 获取 FiToothUzByThetaG（对应 Mathematica FiToothUzByThetaG）
-        if (associated(this%CutPara)) then
-            fiToothUz = this%CutPara%GetUz(thetaG2 + thetaG3)
-            toothHeightAxisOffset = this%CutPara%ToothHeightAxisOffset
+        ! 使用 GearPair%Worm%CutPara%GetUz 获取 FiToothUzByThetaG（对应 Mathematica FiToothUzByThetaG）
+        if (associated(this%GearPair)) then
+            fiToothUz = this%GearPair%Worm%CutPara%GetUz(thetaG2 + thetaG3)
+            toothHeightAxisOffset = this%GearPair%Worm%CutPara%ToothHeightAxisOffset
         else
             fiToothUz = 0d0
             toothHeightAxisOffset = 0d0
@@ -346,9 +361,9 @@ contains
         real, intent(out) :: theoryPoint(4)
         real :: rollAlphan, correctAngle
         
-        ! 从RollerObj获取参数
-        rollAlphan = this%RollerObj%alphan
-        correctAngle = this%RollerObj%CorrectAngle
+        ! 从RollerRough获取参数
+        rollAlphan = this%RollerRough%alphan
+        correctAngle = this%RollerRough%CorrectAngle
         
         ! 计算理论线点（Mathematica STheoryRollLineInSt）
         if (abs(cos(rollAlphan)) > 1e-12) then
@@ -368,9 +383,9 @@ contains
         real, intent(out) :: theoryTangent(4)
         real :: rollAlphan, correctAngle
         
-        ! 从RollerObj获取参数
-        rollAlphan = this%RollerObj%alphan
-        correctAngle = this%RollerObj%CorrectAngle
+        ! 从RollerRough获取参数
+        rollAlphan = this%RollerRough%alphan
+        correctAngle = this%RollerRough%CorrectAngle
         
         ! 计算理论切线（Mathematica STheoryRollLineInStDh）
         ! STheoryRollLineInStDh[Rollalphan_, CorrectAngle_] = {Cos[CorrectAngle + Rollalphan], 0, Sin[CorrectAngle + Rollalphan], 0}
@@ -387,8 +402,8 @@ contains
         real, intent(out) :: theoryTangent(4)
         real :: rollAlphan
         
-        ! 从RollerObj获取参数
-        rollAlphan = this%RollerObj%alphan
+        ! 从RollerRough获取参数
+        rollAlphan = this%RollerRough%alphan
         
         ! 计算理论切线（Mathematica STheoryRollLineInStpDh）
         ! STheoryRollLineInStpDh[Rollalphan_] = {Cos[Rollalphan], 0, Sin[Rollalphan], 0}
@@ -399,16 +414,16 @@ contains
     end subroutine MachineWormModify_STheoryRollLineInStpDh_TAN
 
     ! FGetHByThoeryLineHightInSt - 根据理论线获取高度（对应 Mathematica FGetHByThoeryLineHightInSt），已验证
-    ! 现在直接调用RollerObj的FGetHaAfterAngleCorrect函数，因为计算逻辑完全一致
+    ! 现在直接调用RollerRough的FGetHaAfterAngleCorrect函数，因为计算逻辑完全一致
     real function MachineWormModify_FGetHByThoeryLineHightInSt_TAN(this, inH) result(h)
         implicit none
         class(MachineWormModify_TAN), intent(in) :: this
         real, intent(in) :: inH
         
-        ! 直接调用RollerObj的FGetHaAfterAngleCorrect函数
+        ! 直接调用RollerRough的FGetHaAfterAngleCorrect函数
         ! 该函数计算结果与原来的计算逻辑完全一致：
         ! h = inH * cos(rollAlphan) / cos(correctAngle + rollAlphan)
-        h = this%RollerObj%FGetHaAfterAngleCorrect(inH)
+        h = this%RollerRough%FGetHaAfterAngleCorrect(inH)
         
     end function MachineWormModify_FGetHByThoeryLineHightInSt_TAN
 
@@ -457,15 +472,15 @@ contains
         ! 获取变换后的点和切线
         call this%FGetTheoryPointByRollerInSw0(thetaG3, thetaG2, theoryCP, theoryCT, transformedResults)        
         ! 计算旋转角A，使用滚轮的CutterPT切向量
-        if (allocated(this%RollerObj%CutterPT)) then
-            rotA = this%FGetRotAByVectorModify(transformedResults(:,2), this%RollerObj%CutterPT(:,2))
+        if (allocated(this%RollerRough%CutterPT)) then
+            rotA = this%FGetRotAByVectorModify(transformedResults(:,2), this%RollerRough%CutterPT(:,2))
         else
             rotA = this%FGetRotAByVectorModify(transformedResults(:,2), [1d0, 0d0, 0d0, 0d0])
         end if        
-        ! 修正：从RollerObj的CutterPT获取滚轮坐标
-        if (allocated(this%RollerObj%CutterPT)) then
-            rx = this%RollerObj%CutterPT(1,1)  ! CutterPT第1列第1行：滚轮X坐标
-            rz = this%RollerObj%CutterPT(3,1)  ! CutterPT第1列第3行：滚轮Z坐标
+        ! 修正：从RollerRough的CutterPT获取滚轮坐标
+        if (allocated(this%RollerRough%CutterPT)) then
+            rx = this%RollerRough%CutterPT(1,1)  ! CutterPT第1列第1行：滚轮X坐标
+            rz = this%RollerRough%CutterPT(3,1)  ! CutterPT第1列第3行：滚轮Z坐标
         else
             rx = 0d0
             rz = 0d0
@@ -482,8 +497,8 @@ contains
         end if
         
         ! 计算旋转角B
-        if (associated(this%WormObj)) then
-            rotB = this%WormAddAngle + (this%WormObj%iwg2 * thetaG2)
+        if (associated(this%GearPair)) then
+            rotB = this%WormAddAngle + (this%GearPair%Worm%iwg2 * thetaG2)
         else
             rotB = this%WormAddAngle
         end if      
@@ -515,10 +530,10 @@ contains
         ! 将理论点变换到蜗杆坐标系
         transformedPoint = matmul(transformMatrix, theoryCP)
         
-        ! 修正：从RollerObj的CutterPT获取滚轮坐标
-        if (allocated(this%RollerObj%CutterPT)) then
-            rx = this%RollerObj%CutterPT(1,1)  ! CutterPT第1列第1行：滚轮X坐标
-            rz = this%RollerObj%CutterPT(3,1)  ! CutterPT第1列第3行：滚轮Z坐标
+        ! 修正：从RollerRough的CutterPT获取滚轮坐标
+        if (allocated(this%RollerRough%CutterPT)) then
+            rx = this%RollerRough%CutterPT(1,1)  ! CutterPT第1列第1行：滚轮X坐标
+            rz = this%RollerRough%CutterPT(3,1)  ! CutterPT第1列第3行：滚轮Z坐标
         else
             rx = 0d0
             rz = 0d0
@@ -536,8 +551,8 @@ contains
         end if
         
         ! 计算旋转角B
-        if (associated(this%WormObj)) then
-            rotB = this%WormAddAngle + (this%WormObj%iwg2 * thetaG2)
+        if (associated(this%GearPair)) then
+            rotB = this%WormAddAngle + (this%GearPair%Worm%iwg2 * thetaG2)
         else
             rotB = this%WormAddAngle
         end if
@@ -552,13 +567,14 @@ contains
 
     ! CalcWormAddAngleInternal - 内部计算WormAddAngle函数
     subroutine MachineWormModify_CalcWormAddAngleInternal_TAN(this)
+        use TAN_BasicCoef, only: PI
         implicit none
         class(MachineWormModify_TAN), intent(inout) :: this
         real :: iwg2
         
-        ! 从WormObj获取iwg2参数
-        if (associated(this%WormObj)) then
-            iwg2 = this%WormObj%iwg2
+        ! 从GearPair获取iwg2参数
+        if (associated(this%GearPair)) then
+            iwg2 = this%GearPair%Worm%iwg2
         else
             iwg2 = 1.0d0  ! 默认值
         end if
@@ -569,7 +585,7 @@ contains
             this%WormAddAngle = iwg2 * this%ThetaG2AddAngle
         else
             ! 对应MachineRoughModifyObjNegative: iwg2*ThetaG2AddAngle-2*Pi
-            this%WormAddAngle = iwg2 * this%ThetaG2AddAngle - 2d0 * Pi
+            this%WormAddAngle = iwg2 * this%ThetaG2AddAngle - 2d0 * PI
         end if
     end subroutine MachineWormModify_CalcWormAddAngleInternal_TAN
 
@@ -586,8 +602,363 @@ contains
         this%ThetaG2AddAngle = thetaG2AddAngle
         
         ! 调用内部计算函数
-        call this%CalcWormAddAngleInternal()
-        
+        call this%CalcWormAddAngleInternal()        
     end subroutine MachineWormModify_CalcWormAddAngle_TAN
+    !计算加工范围,好像没有用上
+    !对应FGetthetaG2Range
+    !基于MeshEquForwtForthetaG2ForRollGeneral_Tan方程函数
+    real function AuxiliaryGetthetaG2RangeForOneSide_Tan(InVar,InFuncObjPrtList) result(val)
+    implicit none
+    real::InVar(:)!ThetaG1
+    type(c_ptr),optional::InFuncObjPrtList(:)  
+    real,pointer::thetaG3,h
+    type(FaceWorm_Tan),pointer::tmpWorm
+    !解包
+    call c_f_pointer(InFuncObjPrtList(1), ThetaG3)  
+    call c_f_pointer(InFuncObjPrtList(2), h)  
+    call c_f_pointer(InFuncObjPrtList(3), tmpWorm)  
+    val=MeshEquForwtForthetaG2ForRollGeneral_Tan(ThetaG3+InVar(1),InVar(1),h,tmpWorm)
+    return
+    end function AuxiliaryGetthetaG2RangeForOneSide_Tan
+    !FGetthetaG2ByThetaG3AndH
+    real function GetRollerThetaG2ByThetaG3H_Tan(InThetaG3,InHH,InWormObj,InOptThetaG2) result(ans)
+    use TAN_NumericSolveEqu
+    implicit none
+    real,target::InThetaG3,InHH
+    type(FaceWorm_Tan),target::InWormObj
+    real,optional::InOptThetaG2
+    real,pointer::pTmpVar(:)
+    type(c_ptr),pointer::pTempFuncObjPrtList(:)
+    real::TmpIncr=1d-2
+    allocate(pTmpVar(2))!第一个是解,其它是辅助函数
+    allocate(pTempFuncObjPrtList(3))        
+    if(PRESENT(InOptThetaG2)) then
+        pTmpVar(1)=InOptThetaG2
+    else
+        pTmpVar(1)=0d0
+    end if
+    !封包    
+    pTempFuncObjPrtList(1)=c_Loc(InThetaG3)
+    pTempFuncObjPrtList(2)=c_Loc(InHH)
+    pTempFuncObjPrtList(3)=c_Loc(InWormObj)
+    pTmpVar(2)=pTmpVar(1)+1.0
+    pTmpVar(1)=pTmpVar(1)-1.0
+    pTmpVar(1)=FindScalarEquRootByBisection_Tan(AuxiliaryGetthetaG2RangeForOneSide_Tan,pTmpVar,pTempFuncObjPrtList)
+    call FindScalarEquRootByNewton_Tan(AuxiliaryGetthetaG2RangeForOneSide_Tan,pTmpVar(1:1),pTempFuncObjPrtList)
+    ans=pTmpVar(1)    
+    deallocate(pTmpVar)    
+    deallocate(pTempFuncObjPrtList)
+    return
+    end function GetRollerThetaG2ByThetaG3H_Tan
+    !由thetaG3和H范围确定thetaG2范围,不考虑齿厚对应转角 FGetthetaG2Range
+    subroutine FGetthetaG2RangeOneSide_TAN(InThetaG3,InMachineWormObj,OutThetaG2Range)
+    implicit none
+    real::InThetaG3,InHMin,InHMax
+    type(MachineWormModify_TAN)::InMachineWormObj
+    real::OutThetaG2Range(2)
+    OutThetaG2Range(1)=GetRollerThetaG2ByThetaG3H_Tan(InThetaG3,InMachineWormObj%HMinCut,InMachineWormObj%GearPair%Worm)
+    OutThetaG2Range(2)=GetRollerThetaG2ByThetaG3H_Tan(InThetaG3,InMachineWormObj%HMaxCut,InMachineWormObj%GearPair%Worm)  
+    return
+    end subroutine FGetthetaG2RangeOneSide_TAN
+    
+    !FGetThetaG2TheoryRange,计算thetaG2范围,基于ThetaG3
+    subroutine FGetThetaG2TheoryRange_TAN(InTheta3,InMachineObjPositive, InMachineObjNegative,OutThetaG2RangeTable)
+    implicit none
+    real::InTheta3
+    type(MachineWormModify_TAN)::InMachineObjPositive, InMachineObjNegative
+    real,allocatable::pTmpThetaG2Range(:,:)
+    real::OutThetaG2RangeTable(2,2)
+    real::TmpThicknessAngle
+    allocate(pTmpThetaG2Range(2,2))!第一列正面，第二列负面
+    ! 计算理论范围
+    call FGetthetaG2RangeOneSide_TAN(InTheta3, InMachineObjPositive, pTmpThetaG2Range(:,1))
+    call FGetthetaG2RangeOneSide_TAN(InTheta3, InMachineObjNegative, pTmpThetaG2Range(:,2))
+    TmpThicknessAngle=InMachineObjPositive%GearPair%Worm%InvGearPtr%ThetaG2AddAngle-InMachineObjNegative%GearPair%Worm%InvGearPtr%ThetaG2AddAngle
+    pTmpThetaG2Range(:,2)=pTmpThetaG2Range(:,2)+TmpThicknessAngle
+    OutThetaG2RangeTable(:,1)=[minval(pTmpThetaG2Range),maxval(pTmpThetaG2Range)]
+    pTmpThetaG2Range(:,:)=pTmpThetaG2Range(:,:)-TmpThicknessAngle
+    OutThetaG2RangeTable(:,2)=[minval(pTmpThetaG2Range),maxval(pTmpThetaG2Range)]        
+    deallocate(pTmpThetaG2Range)
+    return
+    end subroutine FGetThetaG2TheoryRange_TAN
+    
+    
+    
+    !求ThetaG3范围
+    !先求理论模型ThetaG2范围
+    real function AuxiliaryFGetThetaG3ByThetaG2AndH_Tan(InVar,InFuncObjPrtList) result(val)
+    implicit none
+    real::InVar(:)!ThetaG1
+    type(c_ptr),optional::InFuncObjPrtList(:)  
+    real,pointer::thetaG2,h
+    type(FaceWorm_Tan),pointer::tmpWorm
+    !解包
+    call c_f_pointer(InFuncObjPrtList(1), ThetaG2)  
+    call c_f_pointer(InFuncObjPrtList(2), h)  
+    call c_f_pointer(InFuncObjPrtList(3), tmpWorm)  
+    val=MeshEquForwtForthetaG2ForRollGeneral_Tan(ThetaG2+InVar(1),ThetaG2,h,tmpWorm)
+    return
+    end function AuxiliaryFGetThetaG3ByThetaG2AndH_Tan    
+    !FGetthetaG2ByThetaG3AndH
+    real function FGetThetaG3ByThetaG2AndH_Tan(InThetaG2,InHH,InWormObj,InOptThetaG3) result(ans)
+    use TAN_NumericSolveEqu
+    implicit none
+    real,target::InThetaG2,InHH
+    type(FaceWorm_Tan),target::InWormObj
+    real,optional::InOptThetaG3
+    real,pointer::pTmpVar(:)
+    type(c_ptr),pointer::pTempFuncObjPrtList(:)
+    real::TmpIncr=1d-2
+    allocate(pTmpVar(2))!第一个是解,其它是辅助函数
+    allocate(pTempFuncObjPrtList(3))        
+    if(PRESENT(InOptThetaG3)) then
+        pTmpVar(1)=InOptThetaG3
+    else
+        pTmpVar(1)=sign(0.2,InWormObj%InvGearPtr%alphan)
+    end if
+    !封包    
+    pTempFuncObjPrtList(1)=c_Loc(InThetaG2)
+    pTempFuncObjPrtList(2)=c_Loc(InHH)
+    pTempFuncObjPrtList(3)=c_Loc(InWormObj)
+    pTmpVar(2)=pTmpVar(1)+1.0
+    pTmpVar(1)=pTmpVar(1)-1.0
+    pTmpVar(1)=FindScalarEquRootByBisection_Tan(AuxiliaryFGetThetaG3ByThetaG2AndH_Tan,pTmpVar,pTempFuncObjPrtList)
+    call FindScalarEquRootByNewton_Tan(AuxiliaryFGetThetaG3ByThetaG2AndH_Tan,pTmpVar(1:1),pTempFuncObjPrtList)
+    ans=pTmpVar(1)    
+    deallocate(pTmpVar)    
+    deallocate(pTempFuncObjPrtList)
+    return
+    end function FGetThetaG3ByThetaG2AndH_Tan
+    !FGetThetaG3RangeTable
+    subroutine FGetThetaG3Range_TAN(InMachineGearPairObj,OutThetaG3Range)
+    implicit none
+    type(MachineWormModify_TAN)::InMachineGearPairObj
+    real::OutThetaG3Range(2)
+    real,allocatable::pTmpThetaG3Range(:,:)
+    real,allocatable::pTmpVal(:)
+    integer::i,j
+    allocate(pTmpVal(2))!"HMinCut"和"HMaxCut"
+    allocate(pTmpThetaG3Range(2,2))
+    pTmpVal(1)=InMachineGearPairObj%HMinCut
+    pTmpVal(2)=InMachineGearPairObj%HMaxCut
+    do i=1,2
+        do j=1,2
+            pTmpThetaG3Range(i,j)=FGetThetaG3ByThetaG2AndH_Tan(InMachineGearPairObj%ThetaG2ModifyRange(i),pTmpVal(j),InMachineGearPairObj%GearPair%Worm) 
+        end do
+    end do
+    OutThetaG3Range(1)=minval(pTmpThetaG3Range)
+    OutThetaG3Range(2)=maxval(pTmpThetaG3Range)
+    deallocate(pTmpVal)
+    deallocate(pTmpThetaG3Range)
+    return
+    end subroutine FGetThetaG3Range_TAN
+    
+    !刀盘平放开槽时的点位FGetPointByThoeryLineHightInSt
+    subroutine FGetPointByThoeryLineHightInSt_TAN( inH, InMachineWormObj,point)
+        implicit none
+        type(MachineWormModify_TAN), intent(in) :: InMachineWormObj
+        real, intent(in) :: inH
+        real, intent(out) :: point(4)
+        point(1)=inH
+        point(2)=0d0
+        point(3)=InH*tan(InMachineWormObj%GearPair%InvGear%alphan)
+        point(4)=1d0
+    end subroutine FGetPointByThoeryLineHightInSt_TAN
+    !获取初切时的刀具顶点和切点,在刀具坐标系中
+    subroutine FGetCutterPointForRough_TAN(InTheoryH,InMachineWormObj,InRollerObj,OutCutterPoint)
+    implicit none
+    real::InTheoryH
+    type(MachineWormModify_TAN),intent(in)::InMachineWormObj
+    type(FaceRoller_Tan),intent(in)::InRollerObj
+    real::OutCutterPoint(4)!第一列顶点，第二列切点
+    if(abs(InMachineWormObj%GearPair%InvGear%alphan)>abs(InRollerObj%alphan)) then
+        call FGetPointByThoeryLineHightInSt_TAN( InTheoryH, InMachineWormObj,OutCutterPoint(:))
+    else
+        OutCutterPoint(:)=InMachineWormObj%TheoryRootPTForRough(:,1)+(InTheoryH-InMachineWormObj%hMin)/cos(InRollerObj%alphan)*InMachineWormObj%TheoryRootPTForRough(:,2)
+    end if
+    
+    return
+    end subroutine FGetCutterPointForRough_TAN
+    
+    !获取单边的理论点和切线, 根据ThetaG2范围
+    ! FGetZMeshEndInSw0ForSingleSideRough - 对应 Mathematica FGetZMeshEndInSw0ForSingleSideRough
+    subroutine MachineWormModify_FGetZMeshEndInSw0ForSingleSideRough_TAN(this, InThetaG3, InThetaG2Edge, InTheoryH, OutZEdgePT, OutPointInSt)
+        implicit none
+        class(MachineWormModify_TAN), intent(in) :: this
+        real, intent(in) :: InThetaG3, InTheoryH
+        real, intent(in) :: InThetaG2Edge(2)  ! 对应 Mathematica InThetaG2Edge_（两个边缘值）
+        real, intent(out) :: OutZEdgePT(4,4)  ! 对应 Mathematica OutZEdgePT{{,}}（4个分量，2个边缘点）
+        real, intent(out) :: OutPointInSt(4)  ! 对应 Mathematica OutPointInSt={}        
+        ! 局部变量
+        real :: tmpRollerCutterTangent(4)  ! 刀具切线向量
+        real :: tmpTransformedResults(4,2)  ! 临时存储变换结果
+        call FGetCutterPointForRough_TAN(InTheoryH, this,this%RollerRough, OutPointInSt)
+        ! 计算第一个边缘点
+        ! 对应 Mathematica: OutZEdgePT[[1]]=FGetTheoryPointByRollerInSw0[InThetaG3,InThetaG2Edge[[1]],OutPointInSt,InMachineObj["RollerCutterPT"][[2]],InMachineObj["ParRollModify"]]
+        call this%FGetTheoryPointByRollerInSw0(InThetaG3, InThetaG2Edge(1), OutPointInSt, this%RollerRough%CutterPT(:,2), OutZEdgePT(:,1:2))        
+        ! 计算第二个边缘点  
+        ! 对应 Mathematica: OutZEdgePT[[2]]=FGetTheoryPointByRollerInSw0[InThetaG3,InThetaG2Edge[[2]],OutPointInSt,InMachineObj["RollerCutterPT"][[2]],InMachineObj["ParRollModify"]]
+        call this%FGetTheoryPointByRollerInSw0(InThetaG3, InThetaG2Edge(2), OutPointInSt, this%RollerRough%CutterPT(:,2), OutZEdgePT(:,3:4))
+        ! 函数返回 {OutZEdgePT, tmpPointInSt}，在Fortran中通过输出参数实现        
+    end subroutine MachineWormModify_FGetZMeshEndInSw0ForSingleSideRough_TAN
+    
+    ! FGetWormCutEdge - 对应 Mathematica FGetWormCutEdge，计算蜗杆切削边缘Z坐标范围
+    subroutine MachineWormModify_FGetWormCutEdge_TAN(this, InMeshZEdgePT, OutWormEdgeZ0)
+        use TAN_GeometryLine  ! 使用几何线模块中的函数
+        implicit none
+        type(MachineWormModify_TAN), intent(in) :: this
+        real, intent(in) :: InMeshZEdgePT(4,4)  ! 对应 Mathematica InMeshZEdgePT_
+        ! InMeshZEdgePT(:,1) 对应 InMeshZEdgePT[[1,1]]
+        ! InMeshZEdgePT(:,2) 对应 InMeshZEdgePT[[1,2]]
+        ! InMeshZEdgePT(:,3) 对应 InMeshZEdgePT[[2,1]]
+        ! InMeshZEdgePT(:,4) 对应 InMeshZEdgePT[[2,2]]
+        real, intent(out) :: OutWormEdgeZ0(2)  ! 对应 Mathematica tmpWormEdgeZ0={,}
+        
+        ! 局部变量
+        real :: tmpLineDistance  ! 点到直线距离
+        real,allocatable:: tmpWormMeshEdge(:,:)  ! 直线与圆的交点 [x,z; x,z]
+        allocate(tmpWormMeshEdge(2,2))
+        ! 先判断是否在圆范围内
+        ! 对应 Mathematica: tmpLineDistance=FStraightLinePointDistance[InMeshZEdgePT[[1,1,1]],InMeshZEdgePT[[1,1,3]],InMeshZEdgePT[[2,1,1]],InMeshZEdgePT[[2,1,3]],InMachineObj["GearAxisOffset"],0]
+        tmpLineDistance = FStraightLinePointDistance_TAN( &
+            InMeshZEdgePT(1,1), InMeshZEdgePT(3,1), &  ! x0, z0 (第1列的x,z分量)
+            InMeshZEdgePT(1,3), InMeshZEdgePT(3,3), &  ! x1, z1 (第3列的x,z分量)
+            this%GearAxisOffset, 0.0)                 ! 点坐标 (GearAxisOffset, 0)
+        
+        ! 判断圆与啮合轨迹是否有交点
+        ! 对应 Mathematica: If[tmpLineDistance<InMachineObj["Ra"]+InMachineObj["GearAxisOffset"]
+        if (tmpLineDistance < this%Ra + this%GearAxisOffset) then
+            ! 如果圆与啮合轨迹有交点
+            call GetInterPointBetweenLineAndCircle_TAN( &
+                InMeshZEdgePT(1,1), InMeshZEdgePT(3,1), &  ! x0, z0 (第1列的x,z分量)
+                InMeshZEdgePT(1,3), InMeshZEdgePT(3,3), &  ! x1, z1 (第3列的x,z分量)
+                this%Ra, this%GearAxisOffset, 0.0, &      ! 圆参数：半径，圆心x，圆心z
+                tmpWormMeshEdge(1,:), tmpWormMeshEdge(2,:)) ! 两个交点
+            
+            ! 对应 Mathematica: tmpWormEdgeZ0={Min[tmpWormMeshEdge[[;;,2]]],Max[tmpWormMeshEdge[[;;,2]]]}
+            ! 在Fortran中，第2列对应Z坐标
+            OutWormEdgeZ0(1) = min(tmpWormMeshEdge(1,2), tmpWormMeshEdge(2,2))  ! 最小Z
+            OutWormEdgeZ0(2) = max(tmpWormMeshEdge(1,2), tmpWormMeshEdge(2,2))  ! 最大Z
+            
+            ! 边界条件检查和修正
+            ! 对应 Mathematica: If[tmpWormEdgeZ0[[1]]<InMachineObj["WormEdgeZ"][[1]],tmpWormEdgeZ0[[1]]=InMachineObj["WormEdgeZ"][[1]]]
+            if (OutWormEdgeZ0(1) < this%EdgeZ(1)) then
+                OutWormEdgeZ0(1) = this%EdgeZ(1)
+            end if
+            
+            ! 对应 Mathematica: If[tmpWormEdgeZ0[[1]]<InMeshZEdgePT[[1,1,3]],tmpWormEdgeZ0[[1]]=InMeshZEdgePT[[1,1,3]]]
+            if (OutWormEdgeZ0(1) < InMeshZEdgePT(3,1)) then
+                OutWormEdgeZ0(1) = InMeshZEdgePT(3,1)
+            end if
+            
+            ! 对应 Mathematica: If[tmpWormEdgeZ0[[2]]>InMachineObj["WormEdgeZ"][[2]],tmpWormEdgeZ0[[2]]=InMachineObj["WormEdgeZ"][[2]]]
+            if (OutWormEdgeZ0(2) > this%EdgeZ(2)) then
+                OutWormEdgeZ0(2) = this%EdgeZ(2)
+            end if
+            
+            ! 对应 Mathematica: If[tmpWormEdgeZ0[[2]]>InMeshZEdgePT[[2,1,3]],tmpWormEdgeZ0[[2]]=InMeshZEdgePT[[2,1,3]]]
+            if (OutWormEdgeZ0(2) > InMeshZEdgePT(3,3)) then
+                OutWormEdgeZ0(2) = InMeshZEdgePT(3,3)
+            end if
+        else
+            ! 如果圆与啮合轨迹没有交点
+            ! 对应 Mathematica: tmpWormEdgeZ0={0,0}
+            OutWormEdgeZ0 = [0.0, 0.0]
+        end if
+        deallocate(tmpWormMeshEdge)
+        return
+        
+    end subroutine MachineWormModify_FGetWormCutEdge_TAN
+    !根据两边缘点和对应的理论刀尖点求对应theta2,FGetTheta2ByZw0ThoeryPointWithA[InThetaG3_, InRX_, InRZ_, InZw0_]
+    !辅助方程
+    real function AuxiliaryFGetThetaG2ByZw0ThoeryPointWithA_Tan(InVar,InFuncObjPrtList) result(val)
+    implicit none
+        real::InVar(:)!ThetaG2
+        type(c_ptr),optional::InFuncObjPrtList(:)
+        real :: InThetaG2     ! ThetaG2 参数
+        real, pointer:: InThetaG3     ! ThetaG3 参数  
+        real, pointer :: InRX, InRZ    ! R坐标分量
+        real, pointer:: InZw0
+        type(FaceWorm_Tan), pointer :: InWormObj  ! 蜗杆对象        
+        ! 局部变量
+        real :: rm1           ! 齿轮中径半径
+        real :: fiToothUz     ! 对应 FiToothUzByThetaG (GetUz方法)
+        real :: cosG3, sinG3  ! 三角函数值
+        call c_f_pointer(InFuncObjPrtList(1), InThetaG3)
+        call c_f_pointer(InFuncObjPrtList(2), InRX)
+        call c_f_pointer(InFuncObjPrtList(3), InRZ)
+        call c_f_pointer(InFuncObjPrtList(4), InZw0)
+        call c_f_pointer(InFuncObjPrtList(5), InWormObj)
+        rm1 = InWormObj%InvGearPtr%rm1        
+        ! 获取 FiToothUzByThetaG 值（对应 CutPara 的 GetUz 方法）
+        fiToothUz = InWormObj%CutPara%GetUz(InVar(1) + InThetaG3)        
+        ! 计算三角函数值
+        cosG3 = cos(InThetaG3)
+        sinG3 = sin(InThetaG3)        
+        ! 计算方程值
+        ! 对应: InRZ Cos[InThetaG3]+Cos[InThetaG3] FiToothUzByThetaG[InThetaG2+InThetaG3,itg1,aa,thetaGm]-InRX Sin[InThetaG3]-rm1 Sin[InThetaG3]
+        val = InRZ * cosG3 + cosG3 * fiToothUz - InRX * sinG3 - rm1 * sinG3-InZw0
+        return
+    end function AuxiliaryFGetThetaG2ByZw0ThoeryPointWithA_Tan
+    real function FGetThetaG2ByZw0ThoeryPointWithA_Tan(InThetaG3, InRX, InRZ, InZw0, InWormObj, InOptThetaG2) result(ans)
+    use TAN_NumericSolveEqu
+    implicit none
+    real,target::InThetaG3, InRX, InRZ, InZw0
+    type(FaceWorm_Tan),target::InWormObj
+    real,optional::InOptThetaG2
+    type(c_ptr),pointer::pTempFuncObjPrtList(:)
+    real,allocatable::pTmpVar(:)
+    allocate(pTmpVar(2))!第一个是解,其它是辅助函数
+    if (PRESENT(InOptThetaG2)) then
+        pTmpVar(1)=InOptThetaG2
+    else
+        pTmpVar(1)=0d0
+    end if
+    allocate(pTempFuncObjPrtList(5))
+    pTempFuncObjPrtList(1)=c_Loc(InThetaG3)
+    pTempFuncObjPrtList(2)=c_Loc(InRX)
+    pTempFuncObjPrtList(3)=c_Loc(InRZ)
+    pTempFuncObjPrtList(4)=c_Loc(InZw0)
+    pTempFuncObjPrtList(5)=c_Loc(InWormObj)
+    call FindScalarEquRootByIteration_Tan(AuxiliaryFGetThetaG2ByZw0ThoeryPointWithA_Tan,pTmpVar,pTempFuncObjPrtList)
+    ans=pTmpVar(1)
+    deallocate(pTempFuncObjPrtList)
+    deallocate(pTmpVar)
+    return
+    end function FGetThetaG2ByZw0ThoeryPointWithA_Tan
+    
+    !对应每一个H和thetaG3的路径规划，先不管可行域
+    !对应每一个H thetaG3和thetaG2，都应该有一个对应齿宽由GetUz的关系得到
+    
+    
+    !!在一个高度时的理论齿宽FGetTheoryWidthByToothHeight
+    !real function FGetTheoryWidthByToothHeight_TAN(inH,InGearSm,InMachineObjPositive,InMachineObjNegative) result(width)
+    !    implicit none
+    !    real::inH,InGearSm
+    !    type(MachineWormModify_TAN), intent(in) :: InMachineObjPositive,InMachineObjNegative
+    !    real,allocatable::pTmpTheoryPoint(:,:)
+    !    allocate(pTmpTheoryPoint(4,2))!第一列正面，第二列负面
+    !    !计算正面和负面的理论点
+    !    call FGetPointByThoeryLineHightInSt_TAN(InMachineObjPositive, inH, pTmpTheoryPoint(:,1))
+    !    call FGetPointByThoeryLineHightInSt_TAN(InMachineObjNegative, inH, pTmpTheoryPoint(:,2))
+    !    width=
+    !    deallocate(pTmpTheoryPoint)
+    !
+    !    width=2d0*inH*tan(this%GearPair%InvGear%alphan)
+    !end function MachineWormModify_FGetTheoryWidthByToothHeight_TAN
+    
+    
+    
+    !! 添加独立的外部函数以支持新的接口
+    !subroutine MachineWormModifyGetMachineCoorWithRotA_TAN(machineWormModify, thetaG3, thetaG2, rotA, theoryCP, machineCoords)
+    !    implicit none
+    !    type(MachineWormModify_TAN), intent(inout) :: machineWormModify
+    !    real, intent(in) :: thetaG3, thetaG2, rotA
+    !    real, intent(in) :: theoryCP(4)
+    !    real, intent(out) :: machineCoords(5)
+    !    
+    !    ! 直接调用类方法
+    !    call machineWormModify%FGetMachineCoorWithRotA(thetaG3, thetaG2, rotA, theoryCP, machineCoords)
+    !end subroutine MachineWormModifyGetMachineCoorWithRotA_TAN
 
 end module TAN_MachineWormModify

@@ -63,12 +63,12 @@ contains
     ! 合并后的初始化函数 - 同时支持外圆修整和两端面加工参数初始化
     subroutine machineModifyInitialize(this, machineObj, wormObj, rollerObjForExternal, inRa)
         use TAN_MachineWorm
-        use TAN_MachineRoller
+        use TAN_FaceRoller  ! 更新：使用合并后的TAN_FaceRoller模块
         implicit none
         class(MachineModify_TAN), intent(inout) :: this
         type(MachineBase_TAN), intent(in) :: machineObj
         type(MachineWorm_TAN), intent(in) :: wormObj
-        type(MachineRoller_TAN), intent(in) :: rollerObjForExternal
+        type(FaceRoller_Tan), intent(in) :: rollerObjForExternal  ! 更新：使用合并后的FaceRoller_Tan类型
         real, intent(in), optional :: inRa                  ! ra参数现在是可选的
         
         ! 如果提供了ra参数，则设置它；否则使用默认值
@@ -91,7 +91,7 @@ contains
         
         ! MachineModifyExternalObj["MachineUZOffset"]=MachineObj["zbd"]-MachineObj["deltaab"]
         this%machineUZOffset = machineObj%zbd - machineObj%deltaab
-        write(6,*) [ this%WormXFixOffset, this%WormZFixOffset, this%WormOAUZ]
+        !write(6,*) [ this%WormXFixOffset, this%WormZFixOffset, this%WormOAUZ]
     end subroutine machineModifyInitialize
 
     ! FGetOAUXUZExternal函数 - 对应Mathematica中的同名函数
@@ -114,6 +114,7 @@ contains
         !  -Sec[RotA] (-Rz+WormOAUZ+(WormZFixOffset+Wz) Cos[RotA]+(-WormXFixOffset+Wx) Sin[RotA])}
         wormOAUX = rx + (this%wormXFixOffset - wx) * secRotA + (rz - this%wormOAUZ) * tanRotA        
         wormUZ = -secRotA * (-rz + this%wormOAUZ + (this%wormZFixOffset + wz) * cosRotA + &
+
                            (-this%wormXFixOffset + wx) * sinRotA)
         
     end subroutine FGetOAUXUZExternal_TAN
@@ -198,19 +199,19 @@ contains
             ! 获取当前点
             tmpPoint = inPointList%get(i)
             
-            ! If[InMoveAxisList[[1]]==1," X"<>ToString[InPointList[[i,1]]],""]
+            ! If[InMoveAxisList[[1]]==1," X"<>ToString[InPointList[[i,1]]],""] 
             if (inMoveAxisList(1) == 1) then
                 write(xStr, '(F10.3)') tmpPoint(1)
                 outNCCodeList(i) = trim(outNCCodeList(i)) // " X" // trim(adjustl(xStr))
             end if
             
-            ! If[InMoveAxisList[[2]]==1," Y"<>ToString[InPointList[[i,2]]],""]
+            ! If[InMoveAxisList[[2]]==1," Y"<>ToString[InPointList[[i,2]]],""]             
             if (inMoveAxisList(2) == 1) then
                 write(yStr, '(F10.3)') tmpPoint(2)
                 outNCCodeList(i) = trim(outNCCodeList(i)) // " Y" // trim(adjustl(yStr))
             end if
             
-            ! If[InMoveAxisList[[3]]==1," Z"<>ToString[InPointList[[i,3]]],""]
+            ! If[InMoveAxisList[[3]]==1," Z"<>ToString[InPointList[[i,3]]],""]           
             if (inMoveAxisList(3) == 1) then
                 write(zStr, '(F10.3)') tmpPoint(3)
                 outNCCodeList(i) = trim(outNCCodeList(i)) // " Z" // trim(adjustl(zStr))

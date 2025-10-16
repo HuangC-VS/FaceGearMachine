@@ -15,7 +15,7 @@ module TAN_InvGear
         real::hfX=1
         real::ha1,hf1,dm1,da1,df1,rm1,ra1,rf1
         real::tInDf1,tInDm1,tInDa1
-        real::SemiToothThickness
+        real::gearSm  ! 更改：从 SemiToothThickness 改名为 gearSm
         integer::SideNotation=1!面标识,1对应正向加工面，-1对应负向加工面
         real::delta!齿轮节锥角 (moved from delta1 in FaceGear_Tan)
         real::mmn=4!模数
@@ -100,8 +100,8 @@ module TAN_InvGear
     this%tInDa1=GetInvParaByRadius_Tan(this%ra1, this%SideNotation*0.1, this%rb)
     this%InitialAngle=IniRotFor_Tan(this%rm1,this%rb,this%SideNotation)
     
-    ! 计算半齿厚
-    this%SemiToothThickness=pi*this%rm1/this%z1
+    ! 计算半齿厚 - 更改：使用 gearSm 替代 SemiToothThickness
+    this%gearSm=pi*this%rm1/this%z1
     ! 计算半齿厚对应转角范围
     call this%SetToothThickCorrection(this%DeltaS)
     return

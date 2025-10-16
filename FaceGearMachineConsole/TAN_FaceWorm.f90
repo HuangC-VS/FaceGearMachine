@@ -155,63 +155,23 @@ contains
     end if  
     end function FfybythetaG1AndhForRoll_Tan
     
-    !real function AuxiliaryMeshEquForwtForthetaG1ForRollWithLessPara_Tan(InVar,InFuncObjPrtList) result(val)
-    !implicit none
-    !real::InVar(:)!ThetaG1
-    !type(c_ptr),optional::InFuncObjPrtList(:)  
-    !real,pointer::thetaG2,h
-    !type(FaceWorm_Tan),pointer::tmpWorm
-    !real::RRoll,rm1,CorrectAngle,Rollalphan,iwg2,thetaG1,WormXOffset
-    !real::uz,uzd,ca,sa,ra,secra2,tanra,tg1tg2,ca_tg1tg2,sa_tg1tg2,A,B,ratio,sqrt_term,part1,part2,part3,part4,part5,part6 
-    !!解包
-    !call c_f_pointer(InFuncObjPrtList(1), thetaG2)  
-    !call c_f_pointer(InFuncObjPrtList(2), h)  
-    !call c_f_pointer(InFuncObjPrtList(3), tmpWorm)  
-    !RRoll=tmpWorm%Roller%rcm
-    !rm1=tmpWorm%CutPara%ToothHeightAxisOffset
-    !CorrectAngle=tmpWorm%Roller%CorrectAngle
-    !Rollalphan=tmpWorm%Roller%alphan
-    !WormXOffset=tmpWorm%XOffset
-    !iwg2=tmpWorm%iwg2
-    !thetaG1=InVar(1)    
-    !uz=tmpWorm%CutPara%GetUz(thetaG1);uzd=tmpWorm%CutPara%GetUzD1(thetaG1)
-    !ca=cos(CorrectAngle);sa=sin(CorrectAngle);ra=cos(Rollalphan);secra2=1.0/ra**2;tanra=tan(Rollalphan)
-    !tg1tg2=thetaG1-thetaG2;ca_tg1tg2=cos(CorrectAngle-tg1tg2);sa_tg1tg2=sin(CorrectAngle-tg1tg2)
-    !A=-RRoll-rm1*ca+ca*uzd-uz*sa
-    !B=-RRoll+h*secra2+ca*uz*tanra-rm1*sa*tanra+uzd*sa*tanra
-    !if(abs(B)<tiny(1.0))then;val=huge(1.0);return;endif
-    !ratio=A/B;sqrt_term=sqrt(max(0.0,1.0-ratio**2))
-    !part1=(-h*A*tanra/B+RRoll*A*tanra/B)
-    !part2=(-ca*uz+rm1*sa-h*tanra+iwg2*(h-RRoll)*ca_tg1tg2*sqrt_term)
-    !part3=(RRoll+rm1*ca+uz*sa+(h-RRoll)*A/B-iwg2*(h-RRoll)*sa_tg1tg2*sqrt_term)
-    !part4=(h*(A/B)**2-RRoll*(A/B)**2+h*(1.0-(A/B)**2)-RRoll*(1.0-(A/B)**2))
-    !part5=iwg2*(-h*tanra*sqrt_term+RRoll*tanra*sqrt_term)
-    !part6=(WormXOffset-rm1*cos(tg1tg2)-uz*sin(tg1tg2)+h*sa_tg1tg2*tanra-ca_tg1tg2*(RRoll+(h-RRoll)*A/B))
-    !val=part1*part2+part3*part4+part5*part6
-    !return
-    !end function AuxiliaryMeshEquForwtForthetaG1ForRollWithLessPara_Tan
-    real function AuxiliaryMeshEquForwtForthetaG1ForRoll_Tan(InVar,InFuncObjPrtList) result(val)
+    
+    !基本啮合方程，对应MeshEquForwtForthetaG2ForRoll
+    real function MeshEquForwtForthetaG2ForRollGeneral_Tan(ThetaG1,ThetaG2,h,InWorm) result(val)
     implicit none
-    real::InVar(:)!ThetaG1
-    type(c_ptr),optional::InFuncObjPrtList(:)  
-    real,pointer::thetaG2,h
-    type(FaceWorm_Tan),pointer::tmpWorm
-    real::RRoll,rm1,CorrectAngle,Rollalphan,iwg2,thetaG1,WormXOffset
+    real::ThetaG1,ThetaG2,h
+    type(FaceWorm_Tan)::InWorm
+    real::RRoll,rm1,CorrectAngle,Rollalphan,iwg2,WormXOffset
     real::uz,uzd,fy
     real :: cos_fy, sin_fy, cos_ca, sin_ca, tan_ra, cos_ca_tg, sin_ca_tg, cos_tg
     real :: part1, part2, part3, part4, part5, part6    
-    !解包
-    call c_f_pointer(InFuncObjPrtList(1), thetaG2)  
-    call c_f_pointer(InFuncObjPrtList(2), h)  
-    call c_f_pointer(InFuncObjPrtList(3), tmpWorm)  
-    RRoll=tmpWorm%Roller%rcm
-    rm1=tmpWorm%CutPara%ToothHeightAxisOffset
-    CorrectAngle=tmpWorm%Roller%CorrectAngle
-    Rollalphan=tmpWorm%Roller%alphan
-    WormXOffset=tmpWorm%XOffset
-    iwg2=tmpWorm%iwg2
-    thetaG1=InVar(1)    
-    uz=tmpWorm%CutPara%GetUz(thetaG1);uzd=tmpWorm%CutPara%GetUzD1(thetaG1)
+    RRoll=InWorm%Roller%rcm
+    rm1=InWorm%CutPara%ToothHeightAxisOffset
+    CorrectAngle=InWorm%Roller%CorrectAngle
+    Rollalphan=InWorm%Roller%alphan
+    WormXOffset=InWorm%XOffset
+    iwg2=InWorm%iwg2 
+    uz=InWorm%CutPara%GetUz(thetaG1);uzd=InWorm%CutPara%GetUzD1(thetaG1)
     fy=FfybythetaG1AndhForRoll_Tan(h,RRoll,rm1,CorrectAngle,Rollalphan,uz,uzd)
     ! 预先计算三角函数
     cos_fy = cos(fy); sin_fy = sin(fy)
@@ -226,6 +186,44 @@ contains
     part3 = iwg2*(-h*sin_fy*tan_ra + RRoll*sin_fy*tan_ra) * (WormXOffset - rm1*cos_tg - (RRoll + (h - RRoll)*cos_fy)*cos_ca_tg - Uz*sin(thetaG1 - thetaG2) + h*sin_ca_tg*tan_ra)
     ! 组合结果
     val = part1 + part2 + part3
+    return
+    end function MeshEquForwtForthetaG2ForRollGeneral_Tan
+
+    real function AuxiliaryMeshEquForwtForthetaG1ForRoll_Tan(InVar,InFuncObjPrtList) result(val)
+    implicit none
+    real::InVar(:)!ThetaG1
+    type(c_ptr),optional::InFuncObjPrtList(:)  
+    real,pointer::thetaG2,h
+    type(FaceWorm_Tan),pointer::tmpWorm
+    !解包
+    call c_f_pointer(InFuncObjPrtList(1), thetaG2)  
+    call c_f_pointer(InFuncObjPrtList(2), h)  
+    call c_f_pointer(InFuncObjPrtList(3), tmpWorm)  
+    val=MeshEquForwtForthetaG2ForRollGeneral_Tan(InVar(1),thetaG2,h,tmpWorm)
+    !
+    !
+    !RRoll=tmpWorm%Roller%rcm
+    !rm1=tmpWorm%CutPara%ToothHeightAxisOffset
+    !CorrectAngle=tmpWorm%Roller%CorrectAngle
+    !Rollalphan=tmpWorm%Roller%alphan
+    !WormXOffset=tmpWorm%XOffset
+    !iwg2=tmpWorm%iwg2
+    !thetaG1=InVar(1)    
+    !uz=tmpWorm%CutPara%GetUz(thetaG1);uzd=tmpWorm%CutPara%GetUzD1(thetaG1)
+    !fy=FfybythetaG1AndhForRoll_Tan(h,RRoll,rm1,CorrectAngle,Rollalphan,uz,uzd)
+    !! 预先计算三角函数
+    !cos_fy = cos(fy); sin_fy = sin(fy)
+    !cos_ca = cos(CorrectAngle); sin_ca = sin(CorrectAngle)
+    !tan_ra = tan(Rollalphan)
+    !cos_ca_tg = cos(CorrectAngle - thetaG1 + thetaG2)
+    !sin_ca_tg = sin(CorrectAngle - thetaG1 + thetaG2)
+    !cos_tg = cos(thetaG1 - thetaG2)
+    !! 计算三个主要部分
+    !part1 = (h - RRoll) * (RRoll + rm1*cos_ca + (h - RRoll)*cos_fy + Uz*sin_ca - iwg2*(h - RRoll)*sin_fy*sin_ca_tg)
+    !part2 = (-Uz*cos_ca + rm1*sin_ca + iwg2*(h - RRoll)*cos_ca_tg*sin_fy - h*tan_ra) * (-h*cos_fy*tan_ra + RRoll*cos_fy*tan_ra)
+    !part3 = iwg2*(-h*sin_fy*tan_ra + RRoll*sin_fy*tan_ra) * (WormXOffset - rm1*cos_tg - (RRoll + (h - RRoll)*cos_fy)*cos_ca_tg - Uz*sin(thetaG1 - thetaG2) + h*sin_ca_tg*tan_ra)
+    !! 组合结果
+    !val = part1 + part2 + part3
     return
     end function AuxiliaryMeshEquForwtForthetaG1ForRoll_Tan
     
@@ -294,34 +292,7 @@ contains
     return
     end subroutine SolveRollerThetaG1TableByThetaG2HByRecursion_Tan
     
-    !!通过已知蜗杆转角ThetaG2和刀具H，计算滚轮对应的蜗杆展成点坐标
-    !subroutine CalTheoryRollerWormPointByThetaGAndH_Tan(thetaG1,thetaG2,h,InWormObj,vec)
-    !implicit none
-    !real:: thetaG1,thetaG2, h
-    !type(FaceWorm_Tan)::InWormObj
-    !real:: RRoll, rm1, CorrectAngle,  Rollalphan, iwg2,  WormXOffset
-    !real :: vec(3)
-    !real :: uz, uzd, cos_ca, sin_ca, secra2, tanra, cos_iwg2t2, sin_iwg2t2, cos_tg, sin_tg, cos_ca_tg, sin_ca_tg, A, B, ratio, sqrt_term
-    !uz = InWormObj%CutPara%GetUz(thetaG1); uzd = InWormObj%CutPara%GetUzD1(thetaG1)
-    !RRoll=InWormObj%Roller%rcm
-    !rm1=InWormObj%CutPara%ToothHeightAxisOffset
-    !CorrectAngle=InWormObj%Roller%CorrectAngle
-    !Rollalphan=InWormObj%Roller%alphan
-    !WormXOffset=InWormObj%XOffset
-    !iwg2=InWormObj%iwg2
-    !cos_ca = cos(CorrectAngle); sin_ca = sin(CorrectAngle)
-    !secra2 = 1.0/(cos(Rollalphan)**2); tanra = tan(Rollalphan)
-    !cos_iwg2t2 = cos(iwg2*thetaG2); sin_iwg2t2 = sin(iwg2*thetaG2)
-    !cos_tg = cos(thetaG1-thetaG2); sin_tg = sin(thetaG1-thetaG2)
-    !cos_ca_tg = cos(CorrectAngle-thetaG1+thetaG2); sin_ca_tg = sin(CorrectAngle-thetaG1+thetaG2)
-    !A = -RRoll - rm1*cos_ca + cos_ca*uzd - uz*sin_ca
-    !B = -RRoll + h*secra2 + cos_ca*uz*tanra - rm1*sin_ca*tanra + uzd*sin_ca*tanra
-    !if(abs(B) < tiny(1.0)) then; vec = [huge(1.0), huge(1.0), huge(1.0)]; return; endif
-    !ratio = A/B; sqrt_term = sqrt(max(0.0, 1.0 - ratio**2))
-    !vec(1) = cos_iwg2t2*uz*sin_tg + (h-RRoll)*sin_iwg2t2*sqrt_term + cos_iwg2t2*(-WormXOffset + rm1*cos_tg - h*sin_ca_tg*tanra + cos_ca_tg*(RRoll + (h-RRoll)*A/B))
-    !vec(2) = (WormXOffset - rm1*cos_tg - uz*sin_tg)*sin_iwg2t2 + h*sin_iwg2t2*sin_ca_tg*tanra + (h-RRoll)*cos_iwg2t2*sqrt_term - cos_ca_tg*sin_iwg2t2*(RRoll + (h-RRoll)*A/B)
-    !vec(3) = cos_tg*uz - rm1*sin_tg + h*cos_ca_tg*tanra + sin_ca_tg*(RRoll + (h-RRoll)*A/B)
-    !end subroutine CalTheoryRollerWormPointByThetaGAndH_Tan
+    !!通过已知蜗杆转角ThetaG2和刀具H，计算滚轮对应的蜗杆展成点坐标    
     subroutine CalTheoryRollerWormPointByThetaGAndH_Tan(thetaG1,thetaG2,h,InWormObj,vec)
     implicit none
     real:: thetaG1,thetaG2, h
@@ -459,7 +430,7 @@ contains
         do j=1,SIZE(InWormObj%CoorTable,2)
             do k=1,SIZE(InWormObj%CoorTable,3)
                 call InWormObj%M1SwForMachinePlusCoor(tmpWormRotAng,InWormObj%CoorTable(:,j,k),pTmpRotVector)
-                call ptmpVectorList%push_backInXYRange(tmpXMin,tmpXMax,-InInvObj%SemiToothThickness,InInvObj%SemiToothThickness,pTmpRotVector)
+                call ptmpVectorList%push_backInXYRange(tmpXMin,tmpXMax,-InInvObj%gearSm,InInvObj%gearSm,pTmpRotVector)
                 !call ptmpVectorList%push_backInYRange(-InFaceObj%SemiToothThickness,InFaceObj%SemiToothThickness,pTmpRotVector)
             end do            
         end do
@@ -511,7 +482,7 @@ contains
         if(pTmpProfileMask(i)) then
             call OutPointVector%push_back(pTmpProfileList%data(:,i))
         else
-            write(6,*) '剔除异常点:',pTmpProfileList%data(:,i)
+            !write(6,*) '剔除异常点:',pTmpProfileList%data(:,i)
         end if        
     end do
     !pTmpProfileAfterMask(:,:)

@@ -1,0 +1,68 @@
+In[357]:= Clear[InvCurveModify,InvCurveModifyDt,InvCurveModifyNormalize,InvCurvePressure]
+In[291]:= (*加工时的渐开线齿廓方程*)
+InvCurveModify[t_,rb_]=(CRtransform[xy,Pi/2,0,0,0].{rb*(Sin[t]-t*Cos[t]),rb*(Cos[t]+t*Sin[t]),0,1})[[1;;2]](*曲线方程*)
+InvCurveModifyDt[t_]=FullSimplify[(D[InvCurveModify[t,rb],t]/rb)/Sqrt[(D[InvCurveModify[t,rb],t]/rb).(D[InvCurveModify[t,rb],t]/rb)],rb>0&&Element[t,Reals]]
+InvCurveModifyNormalize[t_]=FullSimplify[InvCurveModify[t,rb]/Sqrt[InvCurveModify[t,rb].InvCurveModify[t,rb]],rb>0&&Element[t,Reals]]
+InvCurvePressure[t_]=FullSimplify[ArcCos[InvCurveModifyNormalize[t].InvCurveModifyDt[t]]]
+
+Out[291]= {rb (Cos[t]+t Sin[t]),-rb (-t Cos[t]+Sin[t])}
+Out[292]= {Cos[t] Sign[t],-Sign[t] Sin[t]}
+Out[293]= {(Cos[t]+t Sin[t])/Sqrt[1+t^2],(t Cos[t]-Sin[t])/Sqrt[1+t^2]}
+Out[294]= ArcCos[Sign[t]/Sqrt[1+t^2]]
+In[253]:= (*根据thetaG2可求得对应蜗杆转角*)
+In[254]:= NMeshEquForwtForthetaG2ForRoll1[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*齿条展成渐开线对应运动*)
+h_,
+fy_
+]=N[MeshEquForwtForthetaG2ForRoll[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,fy]/.parwtRollModify1]
+NMeshEquForwtForthetaG2ForRoll2[
+thetaG1_,(*齿条展成渐开线对应运动*)
+thetaG2_,(*齿条展成渐开线对应运动*)
+h_,
+fy_
+]=N[MeshEquForwtForthetaG2ForRoll[thetaG1,(*齿条展成渐开线对应运动*)thetaG2,(*虚拟齿轮展成蜗杆对应运动*)h,fy]/.parwtRollModify2]
+In[257]:= (*由thetaG3确定thetaG2范围*)
+In[258]:= FGetthetaG2Range[InThetaG3_,InhMin_,InhMax_]:=Module[{tmpThetaG2},tmpThetaG2={{,},{,}};
+tmpThetaG2[[1,1]]=Re[thetaG2/.FindRoot[NMeshEquForwtForthetaG2ForRoll1[InThetaG3+thetaG2,thetaG2,InhMax,NFfybythetaG1AndhForRoll1[InThetaG3+thetaG2,InhMax]]==0,{thetaG2,0}]];
+tmpThetaG2[[1,2]]=Re[thetaG2/.FindRoot[NMeshEquForwtForthetaG2ForRoll1[InThetaG3+thetaG2,thetaG2,InhMin,NFfybythetaG1AndhForRoll1[InThetaG3+thetaG2,InhMin]]==0,{thetaG2,0}]];
+tmpThetaG2[[2,1]]=Re[thetaG2/.FindRoot[NMeshEquForwtForthetaG2ForRoll2[InThetaG3+thetaG2,thetaG2,InhMax,NFfybythetaG1AndhForRoll2[InThetaG3+thetaG2,InhMax]]==0,{thetaG2,0}]];
+tmpThetaG2[[2,2]]=Re[thetaG2/.FindRoot[NMeshEquForwtForthetaG2ForRoll2[InThetaG3+thetaG2,thetaG2,InhMin,NFfybythetaG1AndhForRoll2[InThetaG3+thetaG2,InhMin]]==0,{thetaG2,0}]];
+Return[tmpThetaG2]
+]
+
+In[259]:= FGetthetaG2RangeForOneSide[InThetaG3_,InhMin_,InhMax_,InSideNotation_]:=Module[{tmpThetaG2},tmpThetaG2={,};
+If[
+(*正向面*)
+InSideNotation>0,
+tmpThetaG2[[1]]=Re[thetaG2/.FindRoot[NMeshEquForwtForthetaG2ForRoll1[InThetaG3+thetaG2,thetaG2,InhMax,NFfybythetaG1AndhForRoll1[InThetaG3+thetaG2,InhMax]]==0,{thetaG2,0}]];
+tmpThetaG2[[2]]=Re[thetaG2/.FindRoot[NMeshEquForwtForthetaG2ForRoll1[InThetaG3+thetaG2,thetaG2,InhMin,NFfybythetaG1AndhForRoll1[InThetaG3+thetaG2,InhMin]]==0,{thetaG2,0}]],
+(*反向面*)
+tmpThetaG2[[1]]=Re[thetaG2/.FindRoot[NMeshEquForwtForthetaG2ForRoll2[InThetaG3+thetaG2,thetaG2,InhMax,NFfybythetaG1AndhForRoll2[InThetaG3+thetaG2,InhMax]]==0,{thetaG2,0}]];
+tmpThetaG2[[2]]=Re[thetaG2/.FindRoot[NMeshEquForwtForthetaG2ForRoll2[InThetaG3+thetaG2,thetaG2,InhMin,NFfybythetaG1AndhForRoll2[InThetaG3+thetaG2,InhMin]]==0,{thetaG2,0}]];
+
+];
+Return[{Min[tmpThetaG2],Max[tmpThetaG2]}]
+]
+In[355]:= FGetThetaG2TheoryRange[InTheta3_,InMachineObjPositive_,InMachineObjNegative_]:=Module[{tmpThetaG2Range,tmpThicknessAngle(*,tmpThetaG2RangeTable,tmpThetaG2RangeTable1*)},
+(*考虑轮齿齿厚对应的相位，要多走一段距离,进一步确定thetaG2*)
+tmpThetaG2Range=FGetthetaG2Range[InTheta3,InMachineObjPositive["HMinCut"],InMachineObjNegative["HMaxCut"]];
+tmpThicknessAngle=(InMachineObjPositive["ThetaG2AddAngle"]-InMachineObjNegative["ThetaG2AddAngle"]);
+Return[FGetTwoSideThetaG2RangeTable[tmpThicknessAngle,tmpThetaG2Range[[1]],tmpThetaG2Range[[2]]]];
+]
+In[356]:= testThetaG2RangeTable=FGetThetaG2TheoryRange[0,MachineRoughModifyObjPositive,MachineRoughModifyObjNegative]
+Out[356]= {{-0.284908,0.421499},{-0.421499,0.284908}}
+(*计算thetaG2范围,左旋，右旋有不一样吗？*)
+Clear[tmpThetaG2Range,tmpThicknessAngle,tmpThetaG2RangeTable,tmpThetaG2RangeTable1]
+(*计算thetaG2范围*)
+FGetTwoSideThetaG2RangeTable[InThicknessAngle_,InThetaG2RangePositive_,InThetaG2RangeNegative_]:=Module[{tmpThetaG2RangeTable={,},tmpThetaG2RangeTable1},
+tmpThetaG2RangeTable1={InThetaG2RangePositive,InThetaG2RangeNegative};
+tmpThetaG2RangeTable1[[2]]=tmpThetaG2RangeTable1[[2]]+InThicknessAngle;(*为了对应负向面加工*)
+
+tmpThetaG2RangeTable[[1]]={Min[tmpThetaG2RangeTable1],Max[tmpThetaG2RangeTable1]};
+tmpThetaG2RangeTable1={InThetaG2RangePositive,InThetaG2RangeNegative};
+tmpThetaG2RangeTable1[[1]]=tmpThetaG2RangeTable1[[1]]-InThicknessAngle;
+tmpThetaG2RangeTable[[2]]={Min[tmpThetaG2RangeTable1],Max[tmpThetaG2RangeTable1]};(*为了对应正向面加工*)
+Return[tmpThetaG2RangeTable];
+
+]

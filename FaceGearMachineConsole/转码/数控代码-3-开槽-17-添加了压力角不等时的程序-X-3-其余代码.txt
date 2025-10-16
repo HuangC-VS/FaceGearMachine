@@ -1,0 +1,400 @@
+In[119]:= (*生成点云列表*)
+(*蜗杆中的外圆方程*)
+FCircleInSw[InTheta_,InRa_,InXOffset_]=CRtransform[zx,-InTheta,0,0,0].{InRa,0,0,1}+{InXOffset,0,0,0}
+(*根据X坐标即高度坐标求theta*)
+FGetCirleThetaByX[InX_,InRa_,InXOffset_]=Reverse[Theta/.Solve[FCircleInSw[Theta,InRa,InXOffset][[1]]==InX,{Theta}]/.Subscript[\[ConstantC], 1]->0]
+(*根据X坐标求对应圆两侧坐标点*)
+FGetCirleZByX[InX_,InRa_,InXOffset_]=FullSimplify[FCircleInSw[#,InRa,InXOffset]&/@FGetCirleThetaByX[InX,InRa,InXOffset]]
+Out[119]= {InXOffset+InRa Cos[InTheta],0,-InRa Sin[InTheta],1}
+Out[120]= {ArcCos[(InX-InXOffset)/InRa],-ArcCos[(InX-InXOffset)/InRa]}
+Out[121]= {{InX,0,-InRa Sqrt[1-(InX-InXOffset)^2/InRa^2],1},{InX,0,InRa Sqrt[1-(InX-InXOffset)^2/InRa^2],1}}
+In[122]:= (*求直线到点的距离，XY平面*)
+Clear[FStraightLinePointDistance]
+FStraightLineEqu[t_,x0_,y0_,x1_,y1_]={x0+(x1-x0)*t,y0+(y1-y0)*t}
+FStraightLinePointDistance[x0_,y0_,x1_,y1_,x2_,y2_]=FullSimplify[Sqrt[({x2,y2}-FStraightLineEqu[t,x0,y0,x1,y1]).({x2,y2}-FStraightLineEqu[t,x0,y0,x1,y1])]/.FullSimplify[Solve[D[({x2,y2}-FStraightLineEqu[t,x0,y0,x1,y1]).({x2,y2}-FStraightLineEqu[t,x0,y0,x1,y1]),t]==0,t]][[1]]]
+(*直线与圆的交点，XY平面*)
+FCircleLine[InTheta_,InRa_,InCenterX_,InCenterY_]={InRa Cos[InTheta]+InCenterX,InRa Sin[InTheta]+InCenterY}
+FCircleEqu[InX_,InY_,InRa_,InCenterX_,InCenterY_]=(InX-InCenterX)^2+(InY-InCenterY)^2-InRa^2
+FInterPointBetweenLineAndCircle[x0_,y0_,x1_,y1_,InRa_,InCenterX_,InCenterY_]=FullSimplify[FStraightLineEqu[t,x0,y0,x1,y1]/.FullSimplify[Solve[FCircleEqu[x0+(x1-x0)*t,y0+(y1-y0)*t,InRa,InCenterX,InCenterY]==0,{t}]]];
+Out[123]= {x0+t (-x0+x1),y0+t (-y0+y1)}
+Out[124]= Sqrt[(x1 y0-x2 y0-x0 y1+x2 y1+x0 y2-x1 y2)^2/((x0-x1)^2+(y0-y1)^2)]
+Out[125]= {InCenterX+InRa Cos[InTheta],InCenterY+InRa Sin[InTheta]}
+Out[126]= -InRa^2+(-InCenterX+InX)^2+(-InCenterY+InY)^2
+In[128]:= Clear[FGetZMeshEndInSw0,FGetZMeshEndInSw0ForSingleSide]
+In[129]:= Clear[FGetZMeshEndInSw0ForSingleSide]
+In[130]:= Clear[FGetZMeshEndInSw0]
+
+(*获取单边的理论点和切线*)
+FGetZMeshEndInSw0ForSingleSideRough[InThetaG3_,InThetaG2Edge_,InTheoryH_,InMachineObj_]:=Module[{tmpPointInSt={},tmpZEdgePT={,}},
+(*如果刀具齿形角小于齿轮压力角*)
+If[Abs[InMachineObj["RollerObj"]["alphan"]]<=Abs[(alphan/.InMachineObj["ParRollModify"])],
+tmpPointInSt=FGetPointByThoeryLineHightInSt[InTheoryH]/.InMachineObj["ParRollModify"],(*理论高度，从hMax到hMin*)
+(*否则*)
+tmpPointInSt=InMachineObj["TheoryRootPT"][[1]]+(InTheoryH-InMachineObj["hMax"])/Cos[InMachineObj["RollerObj"]["alphan"]]*InMachineObj["RollerCutterPT"][[2]];
+];
+tmpZEdgePT[[1]]=FGetTheoryPointByRollerInSw0[InThetaG3,InThetaG2Edge[[1]],tmpPointInSt,InMachineObj["RollerCutterPT"][[2]](*因为是初切，所以实际是用的刀具切线*),InMachineObj["ParRollModify"]];
+
+(*tmpPointInSt[[2]]=FGetPointByThoeryLineHightInSt[InTheoryH]/.InMachineObj["ParRollModify"];(*理论高度，从hMax到hMin*)*)
+tmpZEdgePT[[2]]=FGetTheoryPointByRollerInSw0[InThetaG3,InThetaG2Edge[[2]],tmpPointInSt,InMachineObj["RollerCutterPT"][[2]],InMachineObj["ParRollModify"]];
+
+
+Return[{tmpZEdgePT,tmpPointInSt}]]
+In[132]:= (*确定蜗杆边缘*)
+Clear[FGetWormCutEdge]
+FGetWormCutEdge[InMeshZEdgePT_,InMachineObj_]:=Module[{tmpLineDistance,tmpWormEdgeZ0={,},tmpWormMeshEdge},
+(*tmpWormEdgeZ0[[1]]=FGetCirleZByX[InMeshZEdgePT[[1,1,1]],InMachineObj["Ra"],InMachineObj["GearAxisOffset"]][[1,3]];
+tmpWormEdgeZ0[[2]]=FGetCirleZByX[InMeshZEdgePT[[2,1,1]],InMachineObj["Ra"],InMachineObj["GearAxisOffset"]][[2,3]];*)
+(*先判断是否在圆范围内*)
+tmpLineDistance=FStraightLinePointDistance[InMeshZEdgePT[[1,1,1]],InMeshZEdgePT[[1,1,3]],InMeshZEdgePT[[2,1,1]],InMeshZEdgePT[[2,1,3]],InMachineObj["GearAxisOffset"],0];
+If[
+(*如果圆与啮合轨迹有交点*)
+tmpLineDistance<InMachineObj["Ra"]+InMachineObj["GearAxisOffset"],
+(*Print[{InMeshZEdgePT[[1,1,1]],InMachineObj["Ra"],InMachineObj["GearAxisOffset"]}];*)
+tmpWormMeshEdge=FInterPointBetweenLineAndCircle[InMeshZEdgePT[[1,1,1]],InMeshZEdgePT[[1,1,3]],InMeshZEdgePT[[2,1,1]],InMeshZEdgePT[[2,1,3]],InMachineObj["Ra"],InMachineObj["GearAxisOffset"],0];
+tmpWormEdgeZ0={Min[tmpWormMeshEdge[[;;,2]]],Max[tmpWormMeshEdge[[;;,2]]]};
+If[tmpWormEdgeZ0[[1]]<InMachineObj["WormEdgeZ"][[1]],tmpWormEdgeZ0[[1]]=InMachineObj["WormEdgeZ"][[1]]];
+If[tmpWormEdgeZ0[[1]]<InMeshZEdgePT[[1,1,3]],tmpWormEdgeZ0[[1]]=InMeshZEdgePT[[1,1,3]]];
+If[tmpWormEdgeZ0[[2]]>InMachineObj["WormEdgeZ"][[2]],tmpWormEdgeZ0[[2]]=InMachineObj["WormEdgeZ"][[2]]];
+If[tmpWormEdgeZ0[[2]]>InMeshZEdgePT[[2,1,3]],tmpWormEdgeZ0[[2]]=InMeshZEdgePT[[2,1,3]]],
+(*如果圆与啮合轨迹没有交点*)
+
+tmpWormEdgeZ0={0,0}
+];
+
+
+
+Return[tmpWormEdgeZ0]
+]
+In[135]:= (*在一个高度时的理论齿宽*)
+FGetTheoryWidthByToothHeight[InH_,InMachineObjPositive_,InMachineObjNegative_]:=Module[{tmpV1,tmpV2},
+tmpV1=FGetPointByThoeryLineHightInSt[InH]/.InMachineObjPositive["ParRollModify"];
+tmpV2=FGetPointByThoeryLineHightInSt[InH]/.InMachineObjNegative["ParRollModify"];
+Return[N[InMachineObjPositive["GearSm"]-(tmpV2[[3]]-tmpV1[[3]])]]
+]
+In[136]:= (*在一个高度时的初切的顶部齿宽*)
+FGetTipCutWidthByToothHeightRough[InH_,InMachineObjPositive_,InMachineObjNegative_]:=Module[{tmpV1,tmpV2,tmpGearSa1(*正向齿宽缩减两*),tmpGearSa2(*负向齿宽缩减量*)},
+
+If[Abs[InMachineObjPositive["RollerObj"]["alphan"]]>Abs[(alphan/.InMachineObjPositive["ParRollModify"])],
+tmpGearSa1=Abs[(InH-InMachineObjPositive["hMax"])*(Abs[Tan[(alphan/.InMachineObjPositive["ParRollModify"])]]-Tan[Abs[InMachineObjPositive["RollerObj"]["alphan"]]])],
+tmpGearSa1=0
+];
+If[Abs[InMachineObjNegative["RollerObj"]["alphan"]]>Abs[(alphan/.InMachineObjNegative["ParRollModify"])],
+tmpGearSa2=Abs[(InH-InMachineObjNegative["hMax"])*(Abs[Tan[(alphan/.InMachineObjNegative["ParRollModify"])]]-Tan[Abs[InMachineObjNegative["RollerObj"]["alphan"]]])],
+tmpGearSa2=0
+];
+Return[FGetTheoryWidthByToothHeight[InH,InMachineObjPositive,InMachineObjNegative]-tmpGearSa1-tmpGearSa2];
+]
+In[137]:= (*在理论齿宽时的齿高*)
+FGetTheryHByToothWidthSolve[InS_,InGearSm_,InTheryAlphanPositive_,InTheryAlphanNegative_]=Hx/.Solve[InGearSm-Hx( Tan[InTheryAlphanNegative]-Tan[InTheryAlphanPositive])==InS,{Hx}][[1]]
+Out[137]= (InGearSm-InS)/(Tan[InTheryAlphanNegative]-Tan[InTheryAlphanPositive])
+In[138]:= FGetTheryHByToothWidthSolve[1.3,MachineRoughModifyObjPositive["GearSm"],alphan/.MachineRoughModifyObjPositive["ParRollModify"],alphan/.MachineRoughModifyObjNegative["ParRollModify"]]//N
+Out[138]= -5.34324
+In[139]:= (*根据两边缘点和对应的理论刀尖点求对应theta2*)
+Clear[FGetTheta2ByZw0,FGetTheta2ByZw0TPVector]
+(*a不存在*)
+FGetTheta2ByZw0ThoeryPointWithoutA[InThetaG3_,InRX_,InRZ_,InZw0_]=InThetaG2/.FullSimplify[Solve[(mw0StAFix[InThetaG3,InThetaG2].{InRX,y,InRZ,1}/.a->0)[[3]]==InZw0,{InThetaG2}]][[1]]
+(*a存在*)
+FGetTheta2ByZw0ThoeryPointWithA[InThetaG3_,InRX_,InRZ_,InZw0_]=Re[(InThetaG2/.FullSimplify[Solve[(mw0StAFix[InThetaG3,InThetaG2].{InRX,y,InRZ,1})[[3]]==InZw0,{InThetaG2}]])[[1]]]
+FGetTheta2ByZw0TPVector[InThetaG3_,InThoeryPoint_,InZw0_,InPar_]:=Module[{},If[Abs[a/.InPar]<0.00001,
+Return[FGetTheta2ByZw0ThoeryPointWithoutA[InThetaG3,InThoeryPoint[[1]],InThoeryPoint[[3]],InZw0]]/.InPar,
+Return[FGetTheta2ByZw0ThoeryPointWithA[InThetaG3,InThoeryPoint[[1]],InThoeryPoint[[3]],InZw0]]/.InPar
+]]
+Out[140]= -((cc+InRZ+InThetaG3 itg1+ToothAngleAxisOffset-(InZw0+WormYOffset) Sec[InThetaG3]-(InRX+ToothHeightAxisOffset) Tan[InThetaG3])/itg1)
+Out[141]= -(1/2) Re[1/a (2 a InThetaG3+itg1+Sqrt[-Cos[InThetaG3]] Sec[InThetaG3] Sqrt[(-itg1^2+4 a (cc+InRZ+ToothAngleAxisOffset)) Cos[InThetaG3]-4 a (InZw0+WormYOffset+(InRX+ToothHeightAxisOffset) Sin[InThetaG3])])]
+In[143]:= (*获取带偏置的刀刃坐标*)
+In[144]:= (*(*根据一套Z参数生成一个机器坐标，在未达到Hg高度前*)
+Clear[FGetMachineCoorWithZRangeWithRotA]
+FGetMachineCoorWithZRangeWithRotA[InTheta3_,InRotA_,InTheoryPInSt_,InWormZList_,InMachineObj_]:=Module[{tmpthetaG2,ResultMachineCoorList},
+(*tmpZList=GenValueList[InWormZRange[[1]],InWormZRange[[2]],InPointCount];*)
+ResultMachineCoorList=Table[,{Length[InWormZList]}];
+Do[tmpthetaG2=FGetTheta2ByZw0TPVector[InTheta3,InTheoryPInSt,InWormZList[[i]],InMachineObj["ParRollModify"]];
+ResultMachineCoorList[[i]]=FGetMachineCoorByPointAtStWithRotA[InTheta3,tmpthetaG2,InRotA,InTheoryPInSt,InMachineObj];
+,{i,Length[ResultMachineCoorList]}
+];
+Return[ResultMachineCoorList]
+]*)
+In[145]:= (*离散Z方法*)
+FDiscreteDataByDelta[InDataRange_,InDeltaZ_]:=Module[{tmpPointCount},
+tmpPointCount=Ceiling[Abs[InDataRange[[2]]-InDataRange[[1]]]/InDeltaZ]+1;
+If[tmpPointCount<2,tmpPointCount=2];
+Return[GenValueList[InDataRange[[1]],InDataRange[[2]],tmpPointCount]]
+]
+FGetThetaG2TwoSideListRangleWithCutEdge[InTheta3_,InThetaG2Range_,InH_,InDeltaZ_,InMachineObjPositive_,InMachineObjNegative_]:=Module[{tmpEdgePTInSw01,tmpTheoryPInSt1,tmpWormEdgeZ1,tmpThetaG2Table={,},tmpEdgePTInSw02,tmpTheoryPInSt2,tmpDeltaTheta,tmpThetaG2Count,tmpthetaG2List1,tmpthetaG2List2},
+{tmpEdgePTInSw01,tmpTheoryPInSt1}=FGetZMeshEndInSw0ForSingleSideRough[InTheta3,InThetaG2Range[[1]],InH,InMachineObjPositive];
+(*根据形状确定最后的边缘点,只考虑单面刃*)
+(*是否考虑在0度时候 要走完*)
+If[Abs[InTheta3]>0.0001,
+tmpWormEdgeZ1=FGetWormCutEdge[tmpEdgePTInSw01,InMachineObjPositive],
+tmpWormEdgeZ1=InMachineObjPositive["WormEdgeZ"]
+];
+
+
+(*对应ZEdgeTheTaG2点*)
+tmpThetaG2Table[[1]]=Table[FGetTheta2ByZw0TPVector[InTheta3,tmpTheoryPInSt1,tmpWormEdgeZ1[[i]],InMachineObjPositive["ParRollModify"]],{i,Length[tmpWormEdgeZ1]}];
+tmpDeltaTheta=Abs[tmpThetaG2Table[[1,1]]-tmpThetaG2Table[[1,2]]]*InDeltaZ/Abs[tmpWormEdgeZ1[[2]]-tmpWormEdgeZ1[[1]]];
+{tmpEdgePTInSw02,tmpTheoryPInSt2}=FGetZMeshEndInSw0ForSingleSideRough[InTheta3,InThetaG2Range[[2]],InH,InMachineObjNegative];
+tmpThetaG2Table[[2]]=Table[FGetTheta2ByZw0TPVector[InTheta3,tmpTheoryPInSt2,tmpWormEdgeZ1[[i]],InMachineObjNegative["ParRollModify"]],{i,Length[tmpWormEdgeZ1]}];
+(*综合两边的ThetaG2范围确定最后的ThetaG2列表*)
+tmpThetaG2Table=FGetTwoSideThetaG2RangeTable[InMachineObjPositive["ThetaG2AddAngle"]-InMachineObjNegative["ThetaG2AddAngle"],tmpThetaG2Table[[1]],tmpThetaG2Table[[2]]];
+tmpThetaG2Count=Round[Abs[tmpThetaG2Table[[2,2]]-tmpThetaG2Table[[2,1]]]/tmpDeltaTheta]+1;
+
+tmpthetaG2List1=GenValueList[tmpThetaG2Table[[1,1]],tmpThetaG2Table[[1,2]],tmpThetaG2Count];
+tmpthetaG2List2=GenValueList[tmpThetaG2Table[[2,1]],tmpThetaG2Table[[2,2]],tmpThetaG2Count];
+Return[{tmpEdgePTInSw01,tmpTheoryPInSt1,tmpthetaG2List1,tmpEdgePTInSw02,tmpTheoryPInSt2,tmpthetaG2List2}];
+
+]
+(*FGetEdgePTThetaG2List*)
+Clear[FGetEdgePTThetaG2ListByH]
+(*FGetEdgePTThetaG2ListByH[InTheta3_,InThetaG2Range_,InH_,InDeltaZ_,InMachineObj_]:=Module[{tmpEdgePTInSw01,tmpTheoryPInSt1,tmpWormEdgeZ1,tmpWormEdgeZList1,ResultTetaG2List},
+(*求出啮合的极限边缘点*)
+(*Print["1"];*)
+{tmpEdgePTInSw01,tmpTheoryPInSt1}=FGetZMeshEndInSw0ForSingleSide[InTheta3,InThetaG2Range,InH,InMachineObj];
+(*Print[tmpEdgePTInSw01];*)
+(*根据形状确定最后的边缘点,只考虑单面刃*)
+tmpWormEdgeZ1=FGetWormCutEdge[tmpEdgePTInSw01,InMachineObj];
+(*Print[tmpWormEdgeZ1];*)
+(*Z离散*)
+tmpWormEdgeZList1=FDiscreteDataByDelta[tmpWormEdgeZ1,InDeltaZ];
+(*Print[tmpWormEdgeZ1];*)
+ResultTetaG2List=Table[FGetTheta2ByZw0TPVector[InTheta3,tmpTheoryPInSt1,tmpWormEdgeZList1[[i]],InMachineObj["ParRollModify"]],{i,Length[tmpWormEdgeZList1]}];
+(*Print[tmpTheoryPInSt1];*)
+Return[{tmpEdgePTInSw01,tmpTheoryPInSt1,ResultTetaG2List}];
+]*)
+(*生成从左面到右面的刀轨,适用与Hg前和Hg后*)
+Clear[FGetRoughCutMachineCoorWithHWithRotA]
+FGetRoughCutMachineCoorWithHWithRotA[InH_,InTheta3_,InThetaG2RangeTable_,InRotA_,InMachineObjPositive_,InMachineObjNegative_]:=Module[{tmpEdgePTInSw01,tmpTheoryPInSt1,tmpThetaG2List1,tmpEdgePTInSw02,tmpTheoryPInSt2,tmpThetaG2List2,tmpZIncr,tmpZPathCount,tmpWidth,ResultMachineCoorTable,
+tmpTheoryPInStWithTolerence,ResultMachineCoorList},
+(*tmpRollerSa=(InMachineObjPositive["RollerTipPT"][[1,3]]-InMachineObjNegative["RollerTipPT"][[1,3]]);*)
+
+
+(*两面*)
+{tmpEdgePTInSw01,tmpTheoryPInSt1,tmpThetaG2List1,tmpEdgePTInSw02,tmpTheoryPInSt2,tmpThetaG2List2}=FGetThetaG2TwoSideListRangleWithCutEdge[InTheta3,InThetaG2RangeTable,InH,InMachineObjPositive["ZInterpDist"],InMachineObjPositive,InMachineObjNegative];
+
+tmpWidth=FGetTipCutWidthByToothHeightRough[InH,InMachineObjPositive,InMachineObjNegative]-InMachineObjPositive["SideTolerance"]-InMachineObjNegative["SideTolerance"]-
+InMachineObjPositive["RollerObj"]["Sa"](*考虑滚轮顶部宽度影响*);
+(*Print[{InH,tmpWidth}];*)
+(*Print[{tmpTheoryPInSt1,tmpTheoryPInSt2}];*)
+tmpZPathCount=2*Round[tmpWidth/InMachineObjPositive["RollerObj"]["Sa"](*InMachineObjPositive["ZFeedRate"]*)(*考虑用单独的ZFeedRate还是顶尖齿宽*)/2]+1;(*为偶数*)
+If[tmpZPathCount==1,
+tmpZIncr=0,
+tmpZIncr=tmpWidth/(tmpZPathCount-1);(*每轮轨迹的偏置量*)
+];
+
+
+ResultMachineCoorTable=Table[,{tmpZPathCount}];
+
+(*{tmpEdgePTInSw02,tmpTheoryPInSt2,tmpThetaG2List2}=FGetEdgePTThetaG2ListByH[InTheta3,InThetaG2RangeTable[[2]],InH,InMachineObjNegative["ZInterpDist"],InMachineObjNegative];*)
+(*Print[{InThetaG2RangeTable}];
+Print[{tmpThetaG2List1[[1]],tmpThetaG2List1[[-1]]}];
+Print[{tmpThetaG2List2[[1]],tmpThetaG2List2[[-1]]}];*)
+Do[
+(*Print[tmpTheoryPInStWithTolerence];*)
+tmpTheoryPInStWithTolerence=tmpTheoryPInSt1-({0,0,InMachineObjPositive["SideTolerance"]+(i-1)*tmpZIncr,0});
+ResultMachineCoorTable[[i]]=Table[FGetMachineCoorByPointAtStWithRotA[InTheta3,tmpThetaG2List1[[i]],InRotA,tmpTheoryPInStWithTolerence,InMachineObjPositive],{i,Length[tmpThetaG2List1]}];,{i,(tmpZPathCount+1)/2}];
+(*后半部分加工*)
+(*Print[tmpZIncr*tmpZPathCount];*)
+If[tmpZPathCount!=1,(*不止一条轨迹线*)
+Do[
+tmpTheoryPInStWithTolerence=tmpTheoryPInSt2+{0,0,InMachineObjPositive["SideTolerance"]+(tmpZPathCount-i)*tmpZIncr,0};
+(*Print[tmpTheoryPInStWithTolerence];*)
+ResultMachineCoorTable[[i]]=Table[FGetMachineCoorByPointAtStWithRotA[InTheta3,tmpThetaG2List2[[i]],InRotA,tmpTheoryPInStWithTolerence,InMachineObjNegative],{i,Length[tmpThetaG2List2]}];,{i,(tmpZPathCount+1)/2+1,tmpZPathCount,1}];
+(*在最后一段轨迹后面进行补充第一条轨迹的末端点，以便停靠在修整正向端面*)
+ResultMachineCoorTable[[-1]]=Join[ResultMachineCoorTable[[-1]],{ResultMachineCoorTable[[1,-1]]}];
+(*将轨迹线转换为往复运动*)
+ResultMachineCoorList=FConvertOneWayPointToDoubleWayList[ResultMachineCoorTable];,
+(*否则只有一条轨迹线，不用进行变换*)
+ResultMachineCoorList=ResultMachineCoorTable[[1]]
+
+];
+
+
+
+Return[ResultMachineCoorList]
+
+]
+In[150]:= 
+In[151]:= -(CRtransform[yz,InAAngle,0,0,0]).{0,0,1,0}
+Out[151]= {0,-Sin[InAAngle],-Cos[InAAngle],0}
+In[152]:= (*从某点按某A轴角度回退一定距离*)
+FReturnDistanceAsAAngle[InStartPoint_,InAAngle_,InDist_]:=Module[{tmpEndPoint},
+Return[InStartPoint[[1;;3]]+{0,-Sin[InAAngle],-Cos[InAAngle]}*InDist];
+
+]
+In[153]:= (*回退程序*)
+(*FGenReturnCoor[InCoorList]*)
+In[154]:= (*生成对应1个theta3所有高度的轨迹列表，目前只编写了对应tip点的*)
+FGenRoughCutMachineCoorWithTheta3[InThetaG3_,InMachineObjPositive_,InMachineObjNegative_]:=Module[{tmpHList,tmpHIncre,tmpHCount,tmpHMin,tmpWidth,tmpTheoryHMax,ResultCoorTable,tmpThetaG2TheoryRange,tmpRotA,tmpTheoryTangentInSw,ResultCoorList,tmpReturnCoor},
+tmpTheoryHMax=hMax/.InMachineObjPositive["ParRollModify"];
+If[(*用根部的齿宽进行考虑*)Abs[MachineRoughModifyObjPositive["RollerObj"]["alphan"]]<Abs[(alphan/.InMachineObjPositive["ParRollModify"])],
+(*考虑余量时的中部齿宽*)
+tmpWidth=InMachineObjPositive["GearSm"]-InMachineObjPositive["SideTolerance"]-InMachineObjNegative["SideTolerance"];
+tmpHMin=FGetTheryHByToothWidthSolve[InMachineObjPositive["RollerObj"]["Sa"],tmpWidth,alphan/.InMachineObjPositive["ParRollModify"],alphan/.InMachineObjNegative["ParRollModify"]],
+(*用顶部的齿宽进行考虑*)
+(*考虑余量时的顶部齿宽*)
+tmpWidth=FGetTheoryWidthByToothHeight[tmpTheoryHMax,InMachineObjPositive,InMachineObjNegative]-InMachineObjPositive["SideTolerance"]-InMachineObjNegative["SideTolerance"];
+tmpHMin=FGetTheryHByToothWidthSolve[tmpWidth,InMachineObjPositive["RollerObj"]["Sa"],InMachineObjPositive["RollerObj"]["alphan"],-InMachineObjPositive["RollerObj"]["alphan"]];
+tmpHMin=tmpTheoryHMax-tmpHMin;
+-InMachineObjPositive["SideTolerance"]-InMachineObjNegative["SideTolerance"]
+
+];
+If[tmpHMin<(InMachineObjPositive["hMin"]-InMachineObjPositive["RollerHg"]),tmpHMin=InMachineObjPositive["hMin"]-InMachineObjPositive["RollerHg"]];
+
+(*InMachineObjPositive*)
+tmpHCount=Ceiling[(tmpTheoryHMax-tmpHMin)/InMachineObjPositive["DepthFeed"]]+1;
+tmpHIncre=(tmpTheoryHMax-tmpHMin)/(tmpHCount-1);
+(*后续要考虑滚轮压力角大于理论压力角的情况*)
+tmpHList=GenValueList[tmpTheoryHMax,tmpHMin,tmpHCount];
+tmpThetaG2TheoryRange=FGetThetaG2TheoryRange[InThetaG3,InMachineObjPositive,InMachineObjNegative];
+tmpTheoryTangentInSw=mw0StAFix[InThetaG3,0].(InMachineObjPositive["RollerCutterPT"][[2]])/.InMachineObjPositive["ParRollModify"];
+
+tmpRotA=FGetRotAByVectorModify[tmpTheoryTangentInSw,InMachineObjPositive["RollerCutterPT"][[2]]]//N;
+
+ResultCoorTable=Table[FGetRoughCutMachineCoorWithHWithRotA[tmpHList[[i]],InThetaG3,tmpThetaG2TheoryRange,tmpRotA,InMachineObjPositive,InMachineObjNegative],{i,Length[tmpHList]}];
+
+ResultCoorList=FConvertOneWayPointToDoubleWayList[ResultCoorTable];
+(*返回起刀点*)
+(*先回退到一半*)
+tmpReturnCoor={,};
+tmpReturnCoor[[1]]=ResultCoorList[[-2]];
+tmpReturnCoor[[2]]=Join[FReturnDistanceAsAAngle[ResultCoorList[[-2]],ResultCoorList[[-2,4]],(InMachineObjPositive["HMaxCut"]-InMachineObjPositive["HMinCut"]+InMachineObjPositive["RollerHg"])/Cos[Abs[ResultCoorList[[-2,4]]]]],ResultCoorList[[-2,4;;5]]];
+(*tmpTheoryPInStWithTolerence=tmpTheoryPInSt1-({0,0,InMachineObjPositive["SideTolerance"]+(i-1)*tmpZIncr,0});
+tmpReturnCoor=FGetMachineCoorByPointAtStWithRotA[InThetaG3,tmpThetaG2List1[[i]],tmpRotA,tmpTheoryPInStWithTolerence,InMachineObjPositive];*)
+Return[Join[ResultCoorList,tmpReturnCoor]];
+]
+In[155]:= 
+In[156]:= (*求thetaG3范围*)
+(*先求thetaG2展成范围*)
+(*根据理论渐开线和面齿轮的啮合点求thetaG2,Clear[FGetTheta1ByTAndR]*)
+FGetTheoryThetaG2RangeByTAndR[InTForDa_(*渐开线t参数*),InFaceGearRH_(*面齿轮RH坐标*),InAngOffset_(*为了对应线在theta1=0的点理论模型所需转动角度*),InPar_]:=Module[{tmpResult,tmpResult1},
+tmpResult={theta1,t}/.FindRoot[{(FaceGearREqu[theta1,t,rb,beta,i21]/.InPar)==InFaceGearRH[[1,2]](*最大半径*),(FaceGearHEqu[theta1,t,rb,beta,i21]/.par2)==InFaceGearRH[[2,2]](*最大高度*)},{theta1,Sign[InTForDa]*0.1},{t,InTForDa}];
+tmpResult[[1]]=tmpResult[[1]]-InAngOffset;
+tmpResult[[2]]=(theta1/.FindRoot[(FaceGearREqu[theta1,InTForDa,rb,beta,i21]/.par2)==InFaceGearRH[[1,1]](*最小半径*),{theta1,Sign[InTForDa]*0.1}])-InAngOffset;
+(*总是将小的放在前面*)
+tmpResult1={Min[tmpResult],Max[tmpResult]};
+Return[tmpResult1];
+]
+In[157]:= (*得到ThetaG2理论范围*)
+MachineRoughModifyObjPositive["ThetaG2MeshRange"]=FGetTheoryThetaG2RangeByTAndR[tInDa1,FaceGearRect,InvSurfRotAngle(*为了对应线在theta1=0的点所需转动角度*),par2]+{-0.02,0.02}(*补充的超出量*);
+MachineRoughModifyObjPositive["ThetaG2ModifyRange"]=Reverse[-MachineRoughModifyObjPositive["ThetaG2MeshRange"]];
+MachineRoughModifyObjNegative["ThetaG2MeshRange"]=Reverse[-MachineRoughModifyObjPositive["ThetaG2MeshRange"]];
+MachineRoughModifyObjNegative["ThetaG2ModifyRange"]=Reverse[-MachineRoughModifyObjNegative["ThetaG2MeshRange"]];
+
+In[161]:= MachineRoughModifyObjPositive["ThetaG2ModifyRange"]
+Out[161]= {-0.442037,0.29841}
+In[162]:= MachineRoughModifyObjNegative["ThetaG2MeshRange"]
+Out[162]= {-0.442037,0.29841}
+In[163]:= MachineRoughModifyObjNegative["ThetaG2ModifyRange"]
+Out[163]= {-0.29841,0.442037}
+In[164]:= FGetThetaG3ByThetaG2AndH[InThetaG2_,InH_,InFaceSign_]:=Module[{},If[InFaceSign>0,
+Return[Re[thetaG3/.FindRoot[NMeshEquForwtForthetaG2ForRoll1[thetaG3+InThetaG2,InThetaG2,InH,NFfybythetaG1AndhForRoll1[thetaG3+InThetaG2,InH]]==0,{thetaG3,-0.2}]]],
+
+Return[Re[thetaG3/.FindRoot[NMeshEquForwtForthetaG2ForRoll2[thetaG3+InThetaG2,InThetaG2,InH,NFfybythetaG1AndhForRoll2[thetaG3+InThetaG2,InH]]==0,{thetaG3,0.2}]]]
+]]
+(*ThetaG3范围*)
+FGetThetaG3RangeTable[InMachineObjPositive_,InMachineObjNegative_]:=Module[{tmpResult1={,},tmpHList,tmpResult},
+tmpHList={InMachineObjPositive["HMinCut"],InMachineObjPositive["HMaxCut"]};
+tmpResult1[[1]]= Table[FGetThetaG3ByThetaG2AndH[InMachineObjPositive["ThetaG2ModifyRange"][[i]],tmpHList[[j]],InMachineObjPositive["SideNotation"]],{i,Length[InMachineObjPositive["ThetaG2ModifyRange"]]},{j,Length[tmpHList]}];
+(*Print[tmpResult1[[1]]];*)
+tmpResult1[[2]]= Table[FGetThetaG3ByThetaG2AndH[InMachineObjNegative["ThetaG2ModifyRange"][[i]],tmpHList[[j]],InMachineObjNegative["SideNotation"]],{i,Length[InMachineObjNegative["ThetaG2ModifyRange"]]},{j,Length[tmpHList]}];
+(*Print[tmpResult1[[2]]];*)
+tmpResult=Table[{Min[tmpResult1[[i]]],Max[tmpResult1[[i]]]},{i,2}];
+Return[tmpResult];
+]
+
+In[166]:= TestMachineCoor=FGenRoughCutMachineCoorWithTheta3[0Degree,MachineRoughModifyObjPositive,MachineRoughModifyObjNegative];
+ExportUGCurve[CADModelPath<>"TestRough.dat",TestMachineCoor[[;;,1;;3]]]
+Out[167]= D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestRough.dat
+In[168]:= TestMachineCoor[[1,4]]/Degree
+Out[168]= 0.
+In[169]:= FGetThetaG3RangeTable[MachineRoughModifyObjPositive,MachineRoughModifyObjNegative]
+Out[169]= {{-0.582766,0.655577},{-0.655577,0.582766}}
+In[170]:= TestThetaG3RangeTable=FGetThetaG3RangeTable[MachineRoughModifyObjPositive,MachineRoughModifyObjNegative]
+{MachineRoughModifyObjPositive["ThetaG3ModifyRange"],MachineRoughModifyObjNegative["ThetaG3ModifyRange"]}=TestThetaG3RangeTable
+Out[170]= {{-0.582766,0.655577},{-0.655577,0.582766}}
+Out[171]= {{-0.582766,0.655577},{-0.655577,0.582766}}
+In[172]:= TestThetaG3RangeTable=FGetThetaG3RangeTable[MachineRoughModifyObjPositive,MachineRoughModifyObjNegative]
+Out[172]= {{-0.582766,0.655577},{-0.655577,0.582766}}
+In[173]:= MachineRoughModifyObjNegative
+Out[173]= <|UYFix->-225.,UZFix->1068.44,WormXOffset->-74.,WormYOffset->138,RaHeightOffset->131.,Ra->51.02,SafeUX->0,SafeUYNegative->-64.,SafeUYPositive->-110.,SafeUZ->862.363,WormXFixOffset->-0.5,WormZFixOffset->-138,WormOAUZ->29.315,MachineUYOffset->-195.685,MachineUZOffset->1068.94,hMin->-4,hMax->5.,ThetaG2AddAngle->-(\[Pi]/46),WormAddAngle->-((3 \[Pi])/2),GearSm->2 \[Pi],GearAxisOffset->74.,HMinCut->-4 Cos[20 °] Sec[25 °],HMaxCut->5.18418,RollerHg->1,RollerTipPT->{{-80,0,-0.65,1},{1/Sqrt[1+Tan[20 °]^2],0,-(Tan[20 °]/Sqrt[1+Tan[20 °]^2]),0}},RollerCutterPT->{{-80,0,-0.65,1},{1/Sqrt[1+Tan[20 °]^2],0,-(Tan[20 °]/Sqrt[1+Tan[20 °]^2]),0}},TheoryTipPT->{{-4,0,4 Tan[25 °],1},{Cos[20 °],0,-Sin[20 °],0}},TheoryRootPT->{{5.,0,-2.33154,1},{Cos[20 °],0,-Sin[20 °],0}},ParRollModify->{beta->-90 °,alphan->-25 °,alphanTooth->-20 °,mmn->4,z1->23,z2->86,B->25,ha1->1.25,hf1->1,WormN->1,TransDistance->2 (23-z12),i21->23/86,i1w->1/23,i2w->1/86,iw1->23,iw2->86,delta1->ArcTan[23/86],delta2->ArcTan[86/23],dm1->92,da1->102.,df1->84,rb->46 Cos[25 °],FaceGearRMin->162,FaceGearRMax->182,FaceGearRMean->172,RmInv->46,RmWorm->120.,AxisOffset->172,hMin->-4,hMax->5.,InvRotY->-(\[Pi]/2),ToothHeightAxisOffset->46,ToothAngleAxisOffset->0,rtm->50,itg1->46,iwg2->-23,WormXOffset->-74.,WormYOffset->0,WormZOffset->0,cc->0,a->0,Rollalphan->-20 °,RRoll->74.8527,CorrectAngle->-5 °},RollerObj-><|alphan->-20 °,Tg->45,Da->160,Ra->80,Ha->4 Cos[20 °] Sec[25 °],Sa->1.3,Sm->4.31902,Dm->160-8 Cos[20 °] Sec[25 °],Rm->75.8527|>,WormEdgeZ->{-21.1,21.1},ZInterpDist->1,ZFeedRate->0.1,DepthFeed->1,ThetaG2Interp->0.00349066,ThetaG3Count->41,SideTolerance->0.02,ThetaG2MeshRange->{-0.442037,0.29841},ThetaG2ModifyRange->{-0.29841,0.442037},ThetaG3ModifyRange->{-0.655577,0.582766},SideNotation->-1|>
+In[174]:= 
+In[175]:= TestMachineCoor[[-5;;-1]]
+Out[175]= {{0.,-107.058,873.443,0.,-13.1007},{0.,-108.054,873.443,0.,-13.5987},{0.,-109.05,873.443,0.,-14.0966},{0.,-108.054,873.443,0.,-13.5987},{0.,-108.054,863.111,0.,-13.5987}}
+In[176]:= (*测试代码 ThetaG3=0*)
+TestMachineCoor=FGenRoughCutMachineCoorWithTheta3[0,MachineRoughModifyObjPositive,MachineRoughModifyObjNegative];
+TestToothRoughNCCodeList=Join[ReturnSafeNegativePointTextList,
+{"G01 A"<>ToString[TestMachineCoor[[1,4]]/Degree]},
+(*以下两个函数会把A B轴的弧度转换为角度*)
+{FGenNCCodeByPoint6Aixes[TestMachineCoor[[1]],{0,1,1,0,1,0}]},
+FGenNCCodeByPointList6Aixes[TestMachineCoor[[2;;]],{0,1,1,0,1,0}]
+];
+Export[NCCodePath<>"G3-0DegreePath.txt",TestToothRoughNCCodeList]
+
+Out[178]= D:\WorkSpace\HengXiang\120\NCCode\G3-0DegreePath.txt
+In[179]:= ReturnSafeNegativePointTextList
+Out[179]= {G00 Z862.363,G00 Y-64.}
+In[180]:= FGetMachineCoorByVectorModify[{125,0,0,1},{-80,0,0,1},25Degree,MachineRoughModifyObjPositive]
+Out[180]= {0,-148.552,836.799,1}
+In[181]:= ReturnSafeNegativePointTextList
+Out[181]= {G00 Z862.363,G00 Y-64.}
+In[182]:= FGenNCCodeByCoorList6Axis[InCoorList_,InMachineObj_]:=Module[{tmpSafePoint1,tmpSafePoint2,tmpSafeY,tmpSafeZ},
+tmpSafePoint1=FGetMachineCoorExternal[InMachineObj["GearAxisOffset"]+InMachineObj["Ra"]+2,InMachineObj["WormEdgeZ"][[1]]-2,-InMachineObj["RollerObj"]["Ra"],InMachineObj["RollerObj"]["Sa"]+1,InCoorList[[1,4]],InMachineObj];
+tmpSafePoint2=FGetMachineCoorExternal[InMachineObj["GearAxisOffset"]+InMachineObj["Ra"]+2,InMachineObj["WormEdgeZ"][[2]]+2,-InMachineObj["RollerObj"]["Ra"],InMachineObj["RollerObj"]["Sa"]-1,InCoorList[[1,4]],InMachineObj];
+(*Print[{tmpSafePoint1[[3]],tmpSafePoint2[[3]]}];*)
+tmpSafeY=Max[{tmpSafePoint1[[2]],tmpSafePoint2[[2]]}];
+tmpSafeZ=Min[{tmpSafePoint1[[3]],tmpSafePoint2[[3]]}];
+Return[Join[ReturnSafeNegativePointTextList,
+{"G00 Y"<>ToString[tmpSafeY]},
+{"G00 Z"<>ToString[tmpSafeZ]},
+{"G01 A"<>ToString[Round[InCoorList[[1,4]]/Degree,0.001]]},
+{"G00 Y"<>ToString[InCoorList[[1,2]]]},
+{FGenNCCodeByPoint6Aixes[InCoorList[[1]],{0,1,1,0,1,0}]},
+FGenNCCodeByPointList6Aixes[InCoorList[[2;;]],{0,1,1,0,1,0}],
+(*返回原始安全点*)
+{"G00 Z"<>ToString[tmpSafeZ]},
+{"G00 Y"<>ToString[tmpSafeY]},
+{"G01 A"<>ToString[0/Degree]},
+ReturnSafeNegativePointTextList
+]];
+]
+In[183]:= (*测试代码 ThetaG3=0*)
+TestMachineCoor=FGenRoughCutMachineCoorWithTheta3[15Degree,MachineRoughModifyObjPositive,MachineRoughModifyObjNegative];
+TestToothRoughNCCodeList=Join[ReturnSafeNegativePointTextList,
+{"G01 A"<>ToString[Round[TestMachineCoor[[1,4]]/Degree,0.0001]]},
+{FGenNCCodeByPoint6Aixes[TestMachineCoor[[1]],{0,1,1,0,1,0}]},
+FGenNCCodeByPointList6Aixes[TestMachineCoor[[2;;]],{0,1,1,0,1,0}]
+];
+Export[NCCodePath<>"G3-15DegreePath.txt",TestToothRoughNCCodeList]
+Out[185]= D:\WorkSpace\HengXiang\120\NCCode\G3-15DegreePath.txt
+In[186]:= 
+In[187]:= 
+In[188]:= (*所有G3对应角度*)
+TestThetaG3Range={Min[TestThetaG3RangeTable],Max[TestThetaG3RangeTable]}
+(*10度一个坎*)
+TestThetaG3Count=2*Round[(TestThetaG3Range[[2]]-TestThetaG3Range[[1]])/(10Degree)/2]+1
+If[TestThetaG3Count<3,TestThetaG3Count=3]
+TestThetaG3List=GenValueList[TestThetaG3Range[[1]],TestThetaG3Range[[2]],TestThetaG3Count]
+(*生成所有粗切点*)
+TestRoughCoorTable=Table[FGenRoughCutMachineCoorWithTheta3[TestThetaG3List[[i]],MachineRoughModifyObjPositive,MachineRoughModifyObjNegative],{i,Length[TestThetaG3List]}]
+Out[188]= {-0.655577,0.655577}
+Out[189]= 9
+Out[191]= {-0.655577,-0.491683,-0.327789,-0.163894,0.,0.163894,0.327789,0.491683,0.655577}
+Out[192]= {{{0.,-20.6284,856.297,-0.655577,-9.18173},{0.,-22.1788,857.242,-0.655577,-9.7962},{0.,-23.7291,858.187,-0.655577,-10.4107},{0.,-25.2794,859.132,-0.655577,-11.0251},{0.,-26.8298,860.077,-0.655577,-11.6396},{0.,-28.3801,861.022,-0.655577,-12.2541}, \[CenterEllipsis]587\[CenterEllipsis] ,{0.,-27.7876,870.661,-0.655577,-14.3508},{0.,-29.3163,871.593,-0.655577,-14.9567},{0.,-30.8451,872.525,-0.655577,-15.5626},{0.,-32.3738,873.457,-0.655577,-16.1685},{0.,-30.8451,872.525,-0.655577,-15.5626},{0.,-22.8997,862.194,-0.655577,-15.5626}}, \[CenterEllipsis]7\[CenterEllipsis] ,{ \[CenterEllipsis]1\[CenterEllipsis] }}
+不能给出完整的表达式 (原来占用内存： 2 MB)
+
+
+In[193]:= (*分别生成NCCode*)
+
+In[194]:= ToString[Round[TestRoughCoorTable[[5,1,4]]/Degree,0.001]]
+Out[194]= 0.
+In[195]:= (*对应一个ThetaG3的NC代码*)
+TestRoughNCTable=Table[FGenNCCodeByCoorList6Axis[TestRoughCoorTable[[i]],MachineRoughModifyObjPositive],{i,Length[TestRoughCoorTable]}]
+Out[195]= {{G00 Z862.363,G00 Y-64.,G00 Y29.4034,G00 Z848.85,G01 A-37.562,G00 Y-20.6284,G01 Y-20.6284 Z856.297 B-526.075,G01 Y-22.1788 Z857.242 B-561.281,G01 Y-23.7291 Z858.187 B-596.488,G01 Y-25.2794 Z859.132 B-631.694,G01 Y-26.8298 Z860.077 B-666.901,G01 Y-28.3801 Z861.022 B-702.108,G01 Y-29.9304 Z861.967 B-737.314,G01 Y-31.4808 Z862.913 B-772.521,G01 Y-33.0311 Z863.858 B-807.728,G01 Y-34.5814 Z864.803 B-842.934,G01 Y-36.1318 Z865.748 B-878.141,G01 Y-37.6821 Z866.693 B-913.347,G01 Y-39.2324 Z867.638 B-948.554, \[CenterEllipsis]573\[CenterEllipsis] ,G01 Y-17.0864 Z864.138 B-579.226,G01 Y-18.6151 Z865.069 B-613.942,G01 Y-20.1439 Z866.001 B-648.658,G01 Y-21.6726 Z866.933 B-683.375,G01 Y-23.2014 Z867.865 B-718.091,G01 Y-24.7301 Z868.797 B-752.807,G01 Y-26.2589 Z869.729 B-787.524,G01 Y-27.7876 Z870.661 B-822.24,G01 Y-29.3163 Z871.593 B-856.956,G01 Y-30.8451 Z872.525 B-891.673,G01 Y-32.3738 Z873.457 B-926.389,G01 Y-30.8451 Z872.525 B-891.673,G01 Y-22.8997 Z862.194 B-891.673,G00 Z848.85,G00 Y29.4034,G01 A0,G00 Z862.363,G00 Y-64.}, \[CenterEllipsis]8\[CenterEllipsis] }
+不能给出完整的表达式 (原来占用内存： 0.8 MB)
+
+
+In[196]:= TestThetaG3List[[1]]/Degree
+Out[196]= -37.5618
+In[197]:= Export[NCCodePath<>"G3-0DegreePath.txt",TestRoughNCTable[[5]]]
+Out[197]= D:\WorkSpace\HengXiang\120\NCCode\G3-0DegreePath.txt
+In[198]:= TestThetaG3List[[5]]
+Out[198]= 0.
