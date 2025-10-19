@@ -1,0 +1,583 @@
+module TAN_TheoryFaceTooth
+    !use iso_c_binding, only: c_ptr, c_f_pointer,c_loc
+    use iso_c_binding, only: c_ptr, c_f_pointer,c_loc
+    use vector_array_module
+    use TAN_BasicCoef
+    use TAN_CubicSurf
+    use TAN_CubicSpline
+    use TAN_TheoryInvGear
+    use TAN_FaceRoller
+    use TAN_FaceWorm
+    use TAN_FaceCutPara
+    use TAN_TheoryModifyInv
+    implicit none
+    
+    type::TheoryFaceGearSurf_Tan
+        type(CubicSurf_Tan)::Surf
+        real,pointer::Theta1Table(:,:),TTable(:,:)
+        integer::CreatMethod=0
+    end type
+    
+    type::FaceGear_Tan
+        real::beta=-90*Degree
+        real::alphan=25*Degree
+        real::mmn=4
+        real::z1=23
+        real::z2=86
+        real::BB=25
+        real::haX=1.25
+        real::hfX=1
+        real::WormN=1
+        real::TransDistance
+        real::i21
+        real::i1w
+        real::i2w
+        real::iw1
+        real::iw2
+        real::iwg2!蜗杆加工时蜗杆与面齿轮传动比
+        real::delta1,delta2!轴交角角度
+        real::ha1,hf1,dm1,da1,df1,rm1,ra1,rf1
+        real::tInDf1,tInDm1,tInDa1
+        !real::rb
+        real::SemiToothThickness
+        real::FaceGearRMin=162, FaceGearRMax=182, FaceGearRMean
+        !real::InvRotAngle=0!保证齿轮齿面在节点位置啮合时的初始转角
+        real::ThoeryFaceRotAng=0!保证齿轮齿面在节点位置啮合时的面齿轮初始转角
+        integer::SideNotation=1!侧标识,1对应右面加工面，-1对应左面加工面        
+        real::WormXOffset=0
+        type(Inv_Tan)::StandardInv
+        type(TheoryFaceGearSurf_Tan)::ThoeryFaceGear
+        type(TheoryModifyInv_Tan)::ThoeryModifyInvGear
+        type(FaceCutPara_Tan)::CutPara
+        type(FaceRoller_Tan)::Roller
+        type(FaceWorm_Tan)::Worm
+        !预计算三角函数
+        real::cos_a
+        real::sin_a
+        real::cos2_a
+        real::sin2_a
+        real::cos_sin_a
+        integer::CreatMethod=0
+    contains 
+        procedure M1SwForMachinePlusCoor
+    end type FaceGear_Tan
+    
+    contains
+    
+    !region === 空间管理 ===    
+    !理论面齿轮曲面空间创建
+    subroutine DeleteTheoryFaceGearSurfSpace_Tan(ObjName)  
+        implicit none
+        type(TheoryFaceGearSurf_Tan)::ObjName
+        call DeleteCubicSurfSpace(ObjName%Surf)   
+        if (ObjName%CreatMethod .EQ. 1) then
+            deallocate (ObjName%Theta1Table)
+            deallocate (ObjName%TTable)
+        end if
+        ObjName%CreatMethod=0
+        return
+    end subroutine DeleteTheoryFaceGearSurfSpace_Tan
+    
+    subroutine CreateTheoryFaceGearSurfSpace_Tan(InRCount,InHCount,ObjName)  
+        implicit none
+        integer::InRCount,InHCount
+        type(TheoryFaceGearSurf_Tan)::ObjName
+        call DeleteTheoryFaceGearSurfSpace_Tan(ObjName)   
+        allocate(ObjName%Theta1Table(InRCount,InHCount))
+        allocate(ObjName%TTable(InRCount,InHCount))
+        call CreatCubicSurfSpace(3,InRCount,InHCount,ObjName%Surf)
+        ObjName%CreatMethod=1
+        return
+    end subroutine CreateTheoryFaceGearSurfSpace_Tan
+    
+    !删除理论曲面空间
+    subroutine DeleteTheorySurfSpace_Tan(FaceSurfName)    
+        implicit none
+        type(FaceGear_Tan)::FaceSurfName
+        call DeleteTheoryFaceGearSurfSpace_Tan(FaceSurfName%ThoeryFaceGear)    
+        call DeleteTheoryModifyInvGearSpace_Tan(FaceSurfName%ThoeryModifyInvGear)   
+        call DeleteWormSpace_Tan(FaceSurfName%Worm) 
+        FaceSurfName%CreatMethod=0
+        return
+    end subroutine
+    !endregion === 空间管理 ===
+    
+    !region === 参数定义 === 
+    subroutine DefineFaceTheoryToothPara_Tan(InSideNotation,Inbeta,Inalphan,InMn,InZ1,InZ2,InBB,InHaX,InHfX,InWormN,OutFaceGear)
+        implicit none
+        integer::InSideNotation
+        real::Inbeta,Inalphan,InMn,InZ1,InZ2,InBB,InHaX,InHfX,InWormN
+        type(FaceGear_Tan)::OutFaceGear
+        OutFaceGear%SideNotation=InSideNotation
+        OutFaceGear%beta=Inbeta
+        OutFaceGear%alphan=Inalphan
+        OutFaceGear%mmn=InMn
+        OutFaceGear%z1=InZ1
+        OutFaceGear%z2=InZ2
+        OutFaceGear%BB=InBB
+        OutFaceGear%haX=InHaX
+        OutFaceGear%hfX=InHfX
+        OutFaceGear%WormN=InWormN    
+        return
+    end subroutine
+    
+    subroutine DefineFaceRollerPara_Tan(InDg,InAlphan,InSg,InHg,InTg,OutFaceGear)
+        implicit none
+        real::InDg,InAlphan,InSg,InHg,InTg
+        type(FaceGear_Tan)::OutFaceGear
+        call OutFaceGear%Roller%define(InDg, InAlphan, InSg, InHg, InTg, OutFaceGear%alphan)
+        return
+    end subroutine
+    
+    subroutine DefineFaceWormPara_Tan(InDaWorm,InSpiralNotation,OutFaceGear)
+        implicit none
+        real::InDaWorm
+        integer::InSpiralNotation
+        type(FaceGear_Tan)::OutFaceGear
+        
+        call OutFaceGear%Worm%define(InDaWorm, InSpiralNotation, OutFaceGear%ha1, OutFaceGear%rm1, OutFaceGear%i1w)
+        return
+    end subroutine DefineFaceWormPara_Tan
+    !endregion === 参数定义 ===
+    
+    !region === 第一步 理论计算 === 
+    subroutine CalTheoryFaceToothParaWithoutPara_Tan(OutFaceGear)
+        use TAN_TheoryInvGear
+        implicit none
+        type(FaceGear_Tan)::OutFaceGear
+        OutFaceGear%i21 = OutFaceGear%z1/ OutFaceGear%z2
+        OutFaceGear%i1w = OutFaceGear%WormN/OutFaceGear%z1
+        OutFaceGear%i2w = OutFaceGear%WormN/OutFaceGear%z2
+        OutFaceGear%delta1=ATAN(OutFaceGear%z1/OutFaceGear%z2)!轴交角角度,目前只考虑90度的情况
+        OutFaceGear%delta2=ATAN(OutFaceGear%z2/OutFaceGear%z1)
+        OutFaceGear%ha1=OutFaceGear%haX*OutFaceGear%mmn
+        OutFaceGear%hf1=OutFaceGear%hfX*OutFaceGear%mmn
+        OutFaceGear%dm1=OutFaceGear%z1 * OutFaceGear%mmn
+        OutFaceGear%da1=OutFaceGear%dm1+2*OutFaceGear%ha1
+        OutFaceGear%df1=OutFaceGear%dm1-2*OutFaceGear%hf1
+        OutFaceGear%rm1=OutFaceGear%dm1/2
+        OutFaceGear%ra1=OutFaceGear%da1/2
+        OutFaceGear%rf1=OutFaceGear%df1/2
+        !OutFaceGear%rb=
+        OutFaceGear%StandardInv%rb=OutFaceGear%dm1/2*COS(OutFaceGear%alphan) 
+        OutFaceGear%FaceGearRMean=OutFaceGear%z2*OutFaceGear%mmn/2
+        OutFaceGear%FaceGearRMin=OutFaceGear%FaceGearRMean-OutFaceGear%BB/2
+        OutFaceGear%FaceGearRMax=OutFaceGear%FaceGearRMean+OutFaceGear%BB/2
+        OutFaceGear%tInDf1=GetInvParaByRadius_Tan(OutFaceGear%rf1, OutFaceGear%SideNotation*0.1, OutFaceGear%StandardInv%rb)
+        OutFaceGear%tInDm1=GetInvParaByRadius_Tan(OutFaceGear%rm1, OutFaceGear%SideNotation*0.1, OutFaceGear%StandardInv%rb)
+        OutFaceGear%tInDa1=GetInvParaByRadius_Tan(OutFaceGear%ra1, OutFaceGear%SideNotation*0.1, OutFaceGear%StandardInv%rb)
+        OutFaceGear%StandardInv%InitialAngle=IniRotFor_Tan(OutFaceGear%rm1,OutFaceGear%StandardInv%rb,OutFaceGear%SideNotation) 
+        OutFaceGear%ThoeryFaceRotAng=OutFaceGear%StandardInv%InitialAngle*OutFaceGear%i21
+        OutFaceGear%CutPara%ToothHeightAxisOffset=OutFaceGear%rm1
+        OutFaceGear%iwg2=1/OutFaceGear%i1w*OutFaceGear%Worm%SpiralNotation
+        OutFaceGear%SemiToothThickness=pi*OutFaceGear%rm1/OutFaceGear%z1
+        OutFaceGear%ThoeryModifyInvGear%NormalPlus=-SIGN(1d0,OutFaceGear%alphan)
+        !初始化是否需要重新计算
+        call OutFaceGear%CutPara%init(OutFaceGear%rm1)
+        OutFaceGear%CutPara%itg=OutFaceGear%rm1
+        OutFaceGear%cos_a =cos( OutFaceGear%alphan)
+        OutFaceGear%sin_a = sin(OutFaceGear%alphan)
+        OutFaceGear%cos2_a = OutFaceGear%cos_a**2
+        OutFaceGear%sin2_a = OutFaceGear%sin_a**2
+        OutFaceGear%cos_sin_a = OutFaceGear%cos_a * OutFaceGear%sin_a  
+        return
+    end subroutine
+    
+    subroutine CalTheoryFaceToothPara_Tan(InSideNotation,Inbeta,Inalphan,InMn,InZ1,InZ2,InBB,InHa,InHf,InWormN,OutFaceGear)    
+        implicit none
+        integer::InSideNotation!
+        real::Inbeta,Inalphan,InMn,InZ1,InZ2,InBB,InHa,InHf,InWormN
+        type(FaceGear_Tan)::OutFaceGear
+        call DefineFaceTheoryToothPara_Tan(InSideNotation,Inbeta,Inalphan,InMn,InZ1,InZ2,InBB,InHa,InHf,InWormN,OutFaceGear)
+        call CalTheoryFaceToothParaWithoutPara_Tan(OutFaceGear)    
+        return
+    end subroutine
+    
+    !面齿轮曲面方程
+    subroutine FaceGearSurf_Tan(theta1, t, h, rb, beta, i21,OutCoor)
+        implicit none
+        real::theta1, t, h, rb, beta, i21
+        real::OutCoor(:)
+        real::costheta1,sintheta1,cost,sint,cosbeta,sinbeta,cosi21theta,sini21theta,costtheta1,sinttheta1   
+        costheta1=COS(theta1)
+        sintheta1=SIN(theta1)
+        cost=COS(t)
+        sint=SIN(t)
+        cosbeta=COS(beta)
+        sinbeta=SIN(beta)
+        cosi21theta=COS(i21*theta1)
+        sini21theta=SIN(i21*theta1)
+        costtheta1=COS(t-theta1)
+        sinttheta1=sin(t-theta1)
+        OutCoor(1)=cosi21theta*h*sinbeta + rb*sini21theta*(sinttheta1 - costtheta1*t) - cosbeta*cosi21theta*rb*(costtheta1 + sinttheta1*t)
+        OutCoor(2)=-(h*sinbeta*sini21theta) + rb*(cosi21theta*costheta1 + cosbeta*sini21theta*sintheta1)*(sint - cost*t) - rb*(-(cosbeta*costheta1*sini21theta) + cosi21theta*sintheta1)*(cost + sint*t)
+        OutCoor(3)=cosbeta*h + rb*sinbeta*(costtheta1 + sinttheta1*t)    
+        return
+    end subroutine
+    
+    subroutine ExplicitFaceGearSurf_Tan(theta1, t, rb, beta, i21,OutCoor)
+        implicit none
+        real::theta1, t,  rb, beta, i21,OutCoor(:)
+        real::h
+        real::costheta1,sintheta1,cost,sint,cosbeta,sinbeta,cosi21theta,sini21theta,costtheta1,sinttheta1   
+        costheta1=COS(theta1)
+        sintheta1=SIN(theta1)
+        cost=COS(t)
+        sint=SIN(t)
+        cosbeta=COS(beta)
+        sinbeta=SIN(beta)
+        cosi21theta=COS(i21*theta1)
+        sini21theta=SIN(i21*theta1)
+        costtheta1=COS(t-theta1)
+        sinttheta1=sin(t-theta1)
+        h=((-1 + cosbeta*i21)*rb/sinbeta/costtheta1)/i21
+        OutCoor(1)=cosi21theta*h*sinbeta + rb*sini21theta*(sinttheta1 - costtheta1*t) - cosbeta*cosi21theta*rb*(costtheta1 + sinttheta1*t)
+        OutCoor(2)=-(h*sinbeta*sini21theta) + rb*(cosi21theta*costheta1 + cosbeta*sini21theta*sintheta1)*(sint - cost*t) - rb*(-(cosbeta*costheta1*sini21theta) + cosi21theta*sintheta1)*(cost + sint*t)
+        OutCoor(3)=cosbeta*h + rb*sinbeta*(costtheta1 + sinttheta1*t)    
+        return
+    end subroutine
+    
+    subroutine CalTAndTheta1Aboutfyd_Tan(fyd, H, rb, beta, i21,OutT,OutTheta1)
+        use TAN_BasicMath
+        implicit none
+        real::fyd, H, rb, beta, i21,OutT,OutTheta1
+        OutT=Cot(fyd) + (Csc(beta)*Csc(fyd)*(-(H*i21) + rb*(-1 + i21*Cos(beta))*Cot(beta)*Sec(fyd)))/(i21*rb)
+        OutTheta1=OutT+fyd
+        return
+    end subroutine
+    
+    real function FaceGearREquByFyd(fyd, HH, rb, beta, i21) result(ans)
+        implicit none
+        real::fyd, HH, rb, beta, i21
+        real::theta1, t
+        real::tmpX,tmpY,h
+        real::costheta1,sintheta1,cost,sint,cosbeta,sinbeta,cosi21theta,sini21theta,costtheta1,sinttheta1  
+        call CalTAndTheta1Aboutfyd_Tan(fyd, HH, rb, beta, i21,t,theta1)
+        costheta1=COS(theta1)
+        sintheta1=SIN(theta1)
+        cost=COS(t)
+        sint=SIN(t)
+        cosbeta=COS(beta)
+        sinbeta=SIN(beta)
+        cosi21theta=COS(i21*theta1)
+        sini21theta=SIN(i21*theta1)
+        costtheta1=COS(t-theta1)
+        sinttheta1=sin(t-theta1)
+        h=((-1 + cosbeta*i21)*rb/sinbeta/costtheta1)/i21
+        tmpX=cosi21theta*h*sinbeta + rb*sini21theta*(sinttheta1 - costtheta1*t) - cosbeta*cosi21theta*rb*(costtheta1 + sinttheta1*t)
+        tmpY=-(h*sinbeta*sini21theta) + rb*(cosi21theta*costheta1 + cosbeta*sini21theta*sintheta1)*(sint - cost*t) - rb*(-(cosbeta*costheta1*sini21theta) + cosi21theta*sintheta1)*(cost + sint*t)
+        ans=SQRT(tmpX**2+tmpY**2)
+        return
+    end function
+    
+    !面齿轮啮合
+    !通过优化算法求解fyd
+    real function AuxiliaryGetFydByFaceR_Tan(InVar,InFuncObjPrtList) result (ans)
+        implicit none
+        real::InVar(:)
+        type(c_ptr),optional::InFuncObjPrtList(:)  
+        REAL,pointer::tmpRadius,tmpHH,tmprb,tmpbeta,tmpi21
+        call c_f_pointer(InFuncObjPrtList(1), tmpRadius)  
+        call c_f_pointer(InFuncObjPrtList(2), tmpHH)
+        call c_f_pointer(InFuncObjPrtList(3), tmprb)
+        call c_f_pointer(InFuncObjPrtList(4), tmpbeta)
+        call c_f_pointer(InFuncObjPrtList(5), tmpi21)
+        ans=FaceGearREquByFyd(InVar(1), tmpHH, tmprb, tmpbeta, tmpi21)- tmpRadius
+        ans=ans*ans
+        return
+    end function AuxiliaryGetFydByFaceR_Tan
+    
+    real function GetFydByRH_Tan(InRR,InHH, rb, beta, i21) result(ans)
+        use TAN_NumericOptimization
+        implicit none
+        real,target::InRR,InHH, rb, beta, i21
+        real,pointer:: pVar(:)
+        type(c_ptr),pointer::pTempFuncObjPrtList(:)
+        allocate(pVar(1))
+        allocate(pTempFuncObjPrtList(5))
+        !设置
+        pTempFuncObjPrtList(1)=c_loc(InRR)
+        pTempFuncObjPrtList(2)=c_loc(InHH)
+        pTempFuncObjPrtList(3)=c_loc(rb)
+        pTempFuncObjPrtList(4)=c_loc(beta)
+        pTempFuncObjPrtList(5)=c_loc(i21)
+        pVar(1)=-1d0
+        !call FindScalarEquRootByIteration_Tan(AuxiliaryGetFydByFaceR_Tan,pVar,pTempFuncObjPrtList)
+        ans=FindMinValueWithoutConstrain_Tan(AuxiliaryGetFydByFaceR_Tan,pVar,pTempFuncObjPrtList)
+        ans=pVar(1)    
+        deallocate(pVar)
+        deallocate(pTempFuncObjPrtList)
+        return
+    end function
+    
+    subroutine GenTheroyFaceSurfByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceObj,OutObj)
+        use TAN_BasicFunction
+        use TAN_NumericAlgebra
+        implicit none
+        real::InRmin,InRMax,InHMin,InHMax
+        integer::InRCount,InHCount
+        type(FaceGear_Tan)::InFaceObj
+        type(TheoryFaceGearSurf_Tan)::OutObj
+        real,pointer::pTmpRList(:),pTmpHList(:),pTmpPoint(:,:,:)!,pTmpFydTable(:,:)
+        real::TmpFyd
+        integer::i,j
+        !call CreateTheorySurfSpace_Tan(InRCount,InHCount,InFaceObj)    
+        !分配内存空间
+        !allocate(pTmpFydTable(InRCount,InHCount))
+        allocate(pTmpPoint(3,InRCount,InHCount))
+        call BuildArithmeticListAndCreatSpace_Tan(InRmin,InRMax,InRCount,pTmpRList)
+        call BuildArithmeticListAndCreatSpace_Tan(InHMin,InHMax,InHCount,pTmpHList)
+        call CreateTheoryFaceGearSurfSpace_Tan(InRCount,InHCount,OutObj)
+        do i=1,InRCount
+            do j=1,InHCount
+                TmpFyd=GetFydByRH_Tan(pTmpRList(i),pTmpHList(j), InFaceObj%StandardInv%rb, InFaceObj%beta, InFaceObj%i21)
+                call CalTAndTheta1Aboutfyd_Tan(TmpFyd, pTmpHList(j), InFaceObj%StandardInv%rb, InFaceObj%beta, InFaceObj%i21, InFaceObj%ThoeryFaceGear%TTable(i,j),InFaceObj%ThoeryFaceGear%Theta1Table(i,j))
+                call ExplicitFaceGearSurf_Tan(InFaceObj%ThoeryFaceGear%Theta1Table(i,j), InFaceObj%ThoeryFaceGear%TTable(i,j), InFaceObj%StandardInv%rb, InFaceObj%beta, InFaceObj%i21, pTmpPoint(:,i,j))
+                call RotVectorByAxisAtXY_Tan(InFaceObj%ThoeryFaceRotAng,pTmpPoint(1:2,i,j),pTmpPoint(1:2,i,j))
+            end do
+        end do    
+        call BuildCubicSurfObject_Tan(pTmpRList,pTmpHList,pTmpPoint,OutObj%Surf)
+        deallocate(pTmpPoint)
+        deallocate(pTmpRList)
+        deallocate(pTmpHList)
+        !deallocate(pTmpFydTable)
+        return
+    end subroutine
+    !endregion === 第一步 理论计算 === 
+    
+    !region === 第二步 加工参数 === 
+    !计算渐开线在SgXY坐标的理论修正齿面方程,未验证是否完全,双面齿
+    subroutine CalInvInSgXYForTheoryModifySimpleByObj_Tan(thetaG, InFaceObj,point) 
+        implicit none
+        real :: thetaG, itg, a, alphan, cc
+        type(FaceGear_Tan) ::InFaceObj
+        real :: point(2)  
+        real :: cos_t, sin_t, cos_a, sin_a, cos2_a, sin2_a, cos_sin_a
+        real :: term  
+        ! 预计算三角函数值
+        cos_t = COS(thetaG)
+        sin_t = Sin(thetaG)
+        cos_a = InFaceObj%cos_a 
+        sin_a = InFaceObj%sin_a 
+        cos2_a =InFaceObj%cos2_a
+        sin2_a = InFaceObj%sin_a**2
+        cos_sin_a = InFaceObj%cos_sin_a  
+        itg=InFaceObj%CutPara%itg
+        a=InFaceObj%CutPara%aa
+        cc=InFaceObj%CutPara%cc
+        alphan=InFaceObj%alphan     
+        ! 计算重复使用的项
+        term = cc + thetaG*(itg + a*thetaG)  
+        ! 直接计算X坐标
+        point(1) = cos_t * (itg + 2*a*thetaG*cos2_a - term*cos_sin_a) + cos_a * (term*cos_a + 2*a*thetaG*sin_a) * sin_t  
+        ! 直接计算Y坐标
+        point(2) = -itg * sin_t + cos2_a * (term*cos_t - 2*a*thetaG*sin_t) + cos_sin_a * (2*a*thetaG*cos_t + term*sin_t)
+        !相当于CRtransform[zx, -Pi, 0, 0, 0]去除
+        point(1)=-point(1)
+    end subroutine CalInvInSgXYForTheoryModifySimpleByObj_Tan
+    
+    !计算渐开线在SgXY坐标的理论修正齿面方程,简化版,只对thetaGList得到
+    subroutine  CalInvInSgXYListForTheoryModifySimple_Tan(thetaG_values, cc, itg, a, alphan, profile)
+        real:: thetaG_values(:)
+        real:: itg, a, alphan, cc
+        real:: profile(2, size(thetaG_values))  
+        real :: cos_a, sin_a, cos2_a, sin2_a, cos_sin_a
+        real :: term
+        integer :: i, n  
+        ! 预计算常数项（不依赖于thetaG）
+        cos_a = cos(alphan)
+        sin_a = sin(alphan)
+        cos2_a = cos_a**2
+        sin2_a = sin_a**2
+        cos_sin_a = cos_a * sin_a  
+        n = size(thetaG_values)  
+        do i = 1, n
+        ! 计算依赖于thetaG的项
+            term = cc + thetaG_values(i)*(itg + a*thetaG_values(i))    
+            ! 计算X坐标
+            profile(1, i) = cos(thetaG_values(i)) * (itg + 2*a*thetaG_values(i)*cos2_a - term*cos_sin_a) + cos_a * ( term*cos_a + 2*a*thetaG_values(i)*sin_a ) * sin(thetaG_values(i))    
+            ! 计算Y坐标
+            profile(2, i) = -itg * sin(thetaG_values(i)) + cos2_a * ( term*cos(thetaG_values(i)) - 2*a*thetaG_values(i)*sin(thetaG_values(i)) ) + cos_sin_a * ( 2*a*thetaG_values(i)*cos(thetaG_values(i)) + term*sin(thetaG_values(i)))
+            !相当于CRtransform[zx, -Pi, 0, 0, 0]去除
+            profile(1, i)=-profile(1, i)
+        end do
+    end subroutine CalInvInSgXYListForTheoryModifySimple_Tan
+    
+    !理论修正方程,通过解析,求解关于h的解析式
+    !对应NFModifyInvRadius[thetaG, NFhbythetaG[thetaG, fy], fy] ==  InvHeightList[[j]]
+    function FTheoryModifyInvRadius_Tan(thetaG, cc, itg, a,alphan, ToothAngleAxisOffset,  ToothHeightAxisOffset) result(res)
+        implicit none
+        real:: thetaG, cc, itg, a, ToothAngleAxisOffset, alphan, ToothHeightAxisOffset
+        real :: res
+        real :: term1, term2, term3, expr1, expr2, tmpX, tmpY
+    
+        ! 计算中间项
+        term1 = cc + thetaG*(itg + a*thetaG) + ToothAngleAxisOffset
+        term2 = (-itg - 2*a*thetaG + ToothHeightAxisOffset)*cos(alphan)
+        term3 = term1*sin(alphan)
+    
+        ! 计算中间表达式
+        expr1 = term1 - sin(alphan)*(term2 + term3)
+        expr2 = ToothHeightAxisOffset - cos(alphan)*(term2 + term3)
+    
+        ! 计算最终结果
+        tmpX = -cos(thetaG)*expr1 + expr2*sin(thetaG)
+        tmpY = cos(thetaG)*expr2 + expr1*sin(thetaG)
+    
+        ! 最终结果
+        res = sqrt(tmpX**2 + tmpY**2)
+    end function FTheoryModifyInvRadius_Tan    
+    
+    real function FTheoryModifyInvRadiusWithObj_Tan(thetaG, InFaceObj) result(res)
+        implicit none
+        real:: thetaG
+        type(FaceGear_Tan)::InFaceObj
+        res=FTheoryModifyInvRadius_Tan(thetaG, InFaceObj%CutPara%cc, InFaceObj%CutPara%itg, InFaceObj%CutPara%aa,InFaceObj%alphan, InFaceObj%CutPara%ToothAngleAxisOffset,  InFaceObj%CutPara%ToothHeightAxisOffset)
+        return
+    end function FTheoryModifyInvRadiusWithObj_Tan
+    
+    !理论修正方程,根据渐开线齿面半径求ThetaG
+    real function AuxiliaryGetModifyThetaGdByInvR_Tan(InVar,InFuncObjPrtList) result (ans)
+        implicit none
+        real::InVar(:)
+        type(c_ptr),optional::InFuncObjPrtList(:)  
+        type(FaceGear_Tan),pointer::tmpFaceGear
+        REAL,pointer::tmpRadius,tmpHH,tmprb,tmpbeta,tmpi21
+        call c_f_pointer(InFuncObjPrtList(1), tmpRadius)  
+        call c_f_pointer(InFuncObjPrtList(2), tmpFaceGear)
+        ans=FTheoryModifyInvRadiusWithObj_Tan(InVar(1), tmpFaceGear)- tmpRadius
+        return
+    end function AuxiliaryGetModifyThetaGdByInvR_Tan
+    
+    real function GetModifyThetaGdByInvR_Tan(InRR,InFaceObj) result(ans)
+        use TAN_NumericSolveEqu
+        implicit none
+        real,target::InRR
+        type(FaceGear_Tan),target::InFaceObj
+        real,pointer:: pVar(:)
+        type(c_ptr),pointer::pTempFuncObjPrtList(:)
+        allocate(pVar(1))
+        allocate(pTempFuncObjPrtList(2))
+        !设置
+        pTempFuncObjPrtList(1)=c_loc(InRR)
+        pTempFuncObjPrtList(2)=c_loc(InFaceObj)
+        pVar(1)=-sign(0.5,InFaceObj%alphan)
+        !call FindScalarEquRootByIteration_Tan(AuxiliaryGetFydByFaceR_Tan,pVar,pTempFuncObjPrtList)
+        call FindScalarEquRootByNewton_Tan(AuxiliaryGetModifyThetaGdByInvR_Tan,pVar,pTempFuncObjPrtList)
+        ans=pVar(1)    
+        deallocate(pVar)
+        deallocate(pTempFuncObjPrtList)
+        return
+    end function GetModifyThetaGdByInvR_Tan
+    
+    !根据高度和齿面半径生成理论修正齿面
+    subroutine GenTheroyModifyInvSurfByRW_Tan(InRmin,InRMax,InRCount,InWMin,InWMax,InWCount,InFaceObj,OutObj)
+        use TAN_BasicFunction
+        use TAN_NumericAlgebra
+        implicit none
+        real::InRmin,InRMax,InWMin,InWMax
+        integer::InRCount,InWCount
+        type(FaceGear_Tan)::InFaceObj
+        type(TheoryModifyInv_Tan)::OutObj
+        real,pointer::pTmpRList(:),pTmpWList(:),pTmpThetaGList(:),pTmpPoint(:,:,:)!,pTmpFydTable(:,:)
+        integer::i,j
+        call CreateTheoryModifyInvGearSpace_Tan(InRCount,InWCount,OutObj)
+        call BuildArithmeticListAndCreatSpace_Tan(InRmin,InRMax,InRCount,pTmpRList)
+        call BuildArithmeticListAndCreatSpace_Tan(InWmin,InWMax,InWCount,pTmpWList)
+        allocate(pTmpThetaGList(InRCount))
+        !allocate(pTmpPoint(3,InRCount,InWCount))
+        
+        do i=1,InRCount        
+             pTmpThetaGList(i)=GetModifyThetaGdByInvR_Tan(pTmpRList(i),InFaceObj)
+             call CalInvInSgXYForTheoryModifySimpleByObj_Tan(pTmpThetaGList(i), InFaceObj,OutObj%Surf(1:2,i,1)) 
+             !CalInvInSgXYCoorForTheoryModifySimple_Tan(pTmpThetaGList(i), h, InFaceObj%CutPara%cc, InFaceObj%CutPara%itg, InFaceObj%CutPara%a, InFaceObj%alphan,OutObj%Surf(:,i,1))
+        end do
+        !call CalInvInSgXYListForTheoryModifySimple_Tan(pTmpThetaGList,InFaceObj%CutPara%cc, InFaceObj%CutPara%itg, InFaceObj%CutPara%a, InFaceObj%alphan, OutObj%Surf(1:2,:,1))
+        OutObj%Surf(3,:,1)=pTmpWList(1)
+        do j=2,InWCount
+            OutObj%Surf(3,:,j)=pTmpWList(j)
+            OutObj%Surf(1:2,:,j)=OutObj%Surf(1:2,:,j-1)
+        end do
+        call BuildCubicSplineObject_Tan(pTmpThetaGList, OutObj%Surf(1:2,:,1), OutObj%Curve)
+        !call PrintMatrixByDeviceNum_Tan(OutObj%Surf(1,:,:),6)
+        deallocate(pTmpRList)
+        deallocate(pTmpWList)
+        deallocate(pTmpThetaGList)
+        !deallocate(pTmpPoint)   
+        return
+    end subroutine GenTheroyModifyInvSurfByRW_Tan
+    !endregion === 第二步 加工参数 === 
+    
+    !region === 第三步 滚子加工参数 ===     
+    !根据thetaG1和h得到fy,未验证
+    function FfybythetaG1AndhForRoll_Tan(RRoll, itg1, rm1, aa, thetaG1, cc, CorrectAngle, h, Rollalphan) result(ratio)
+        use TAN_BasicMath
+        implicit none
+        real :: RRoll, itg1, rm1, aa, thetaG1, cc, CorrectAngle, h, Rollalphan
+        real :: ratio  
+        real :: cos_ca, sin_ca, sec_ra2, tan_ra
+        real :: numerator, denominator  
+        ! 预计算三角函数值
+        cos_ca = cos(CorrectAngle)
+        sin_ca = sin(CorrectAngle)
+        sec_ra2 = 1.0 / (cos(Rollalphan)**2)  ! Sec[Rollalphan]^2
+        tan_ra = tan(Rollalphan)
+    
+        ! 计算分子
+        numerator = -RRoll + itg1*cos_ca - rm1*cos_ca + 2*aa*thetaG1*cos_ca - &
+                    cc*sin_ca - itg1*thetaG1*sin_ca - aa*thetaG1**2*sin_ca
+    
+        ! 计算分母
+        denominator = -RRoll + h*sec_ra2 + &
+                    cc*cos_ca*tan_ra + &
+                    itg1*thetaG1*cos_ca*tan_ra + &
+                    aa*thetaG1**2*cos_ca*tan_ra + &
+                    itg1*sin_ca*tan_ra - &
+                    rm1*sin_ca*tan_ra + &
+                    2*aa*thetaG1*sin_ca*tan_ra
+    
+        ! 检查分母是否为零
+        if (abs(denominator) < tiny(1.0)) then
+        ! 如果分母为零，返回极大值
+        ratio = huge(1.0)  ! 返回极大值
+        else
+        ratio = acos(numerator / denominator)
+        end if
+    end function FfybythetaG1AndhForRoll_Tan
+    
+    real function AuxiliaryMeshEquForwtForthetaG1ForRollWithLessPara_Tan(InVar,InFuncObjPrtList) result(val)
+        implicit none
+        real::InVar(:)!ThetaG1
+        type(c_ptr),optional::InFuncObjPrtList(:)  
+        type(FaceGear_Tan),pointer::tmpFaceGear
+        real,pointer::thetaG2,h
+        real :: RRoll, itg1, rm1, aa, thetaG1, cc, CorrectAngle
+        real :: Rollalphan, iwg2, WormXOffset
+        ! 预计算三角函数
+        real :: cos_ca, sin_ca, cos_ra, sec_ra2, tan_ra
+        real :: cos_t1t2, sin_t1t2, cos_ca_t1t2, sin_ca_t1t2  
+        ! 需要计算的表达式
+        real :: A, B, ratio, sqrt_term
+        real :: term1, term2, term3, term4, term5, term6, term7, term8, term9, term10
+        real :: part1, part2, part3, part4, part5, part6, part7, part8, part9  
+        !设置
+        call c_f_pointer(InFuncObjPrtList(1), thetaG2)  
+        call c_f_pointer(InFuncObjPrtList(2), h)  
+        call c_f_pointer(InFuncObjPrtList(3), tmpFaceGear)  
+        RRoll=tmpFaceGear%Roller%rcm
+        itg1=tmpFaceGear%CutPara%itg
+        aa=tmpFaceGear%CutPara%aa
+        cc=tmpFaceGear%CutPara%cc
+        rm1=tmpFaceGear%rm1
+        CorrectAngle=tmpFaceGear%Roller%CorrectAngle
+        Rollalphan=tmpFaceGear%Roller%alphan
+        WormXOffset=tmpFaceGear%Worm%XOffset
+        iwg2=tmpFaceGear%iwg2
+        thetaG1=InVar(1)    
+        ! 1. 计算三角函数
+        cos_ca = cos(CorrectAngle)
+        sin_ca = sin(CorrectAngle)
+        cos_ra = cos(Rollalphan)
+        sec_ra2 = 1.0 / (cos_ra**2)  ! Sec[Rollalphan]^2
+        tan_ra = tan(Rollalphan)  
+        cos_t1t2 = cos(thetaG1 - the

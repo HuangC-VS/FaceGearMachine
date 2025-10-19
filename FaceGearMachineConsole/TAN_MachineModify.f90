@@ -1,5 +1,6 @@
 module TAN_MachineModify
     use vector_array_module
+    use TAN_BasicCoef  ! 添加使用TAN_BasicCoef模块
     implicit none    
     ! 机床基本参数结构体 (原MachineBase_TAN)
     type :: MachineBase_TAN
@@ -25,6 +26,8 @@ module TAN_MachineModify
         real :: safeUYNegative = 0d0
         real :: safeUYPositive = 0d0
         real :: safeUZ = 0d0        
+        !退刀坐标
+        real,allocatable :: RetractCoor(:)  ! 刀具放平的退刀坐标
         ! 固定偏置量
         real :: wormXFixOffset = 0d0      ! 对应Mathematica中的MachineObj["deltaab"]
         real :: wormZFixOffset = 0d0      ! 对应-WormObj["TMeanToW"]
@@ -36,8 +39,17 @@ module TAN_MachineModify
         
     contains
         procedure :: init => machineModifyInitialize
+        procedure :: destroy => machineModify_Destroy_TAN
         procedure :: FGetOAUXUZExternal => FGetOAUXUZExternal_TAN
         procedure :: FGetMachineCoorExternal => FGetMachineCoorExternal_TAN
+        procedure :: mmwSmr => MachineModify_mmwSmr_TAN
+        procedure :: mmwSmrByMachineCoor => MachineModify_mmwSmrByMachineCoor_TAN
+        !! NC代码输出过程
+        !procedure :: ExportNCCode3AxisToFile => ExportNCCode3AxisToFile_TAN
+        !procedure :: ExportNCCode3AxisToDevice => ExportNCCode3AxisToDevice_TAN
+        !procedure :: ExportNCCode6AxisToFile => ExportNCCode6AxisToFile_TAN
+        !procedure :: ExportNCCode6AxisToDevice => ExportNCCode6AxisToDevice_TAN
+        final:: machineModify_AutoDestroy_TAN
     end type MachineModify_TAN
 
 contains
@@ -70,7 +82,11 @@ contains
         type(MachineWorm_TAN), intent(in) :: wormObj
         type(FaceRoller_Tan), intent(in) :: rollerObjForExternal  ! 更新：使用合并后的FaceRoller_Tan类型
         real, intent(in), optional :: inRa                  ! ra参数现在是可选的
-        
+        if (allocated(this%RetractCoor) ) then
+            deallocate(this%RetractCoor)
+        end if
+        allocate(this%RetractCoor(5))
+
         ! 如果提供了ra参数，则设置它；否则使用默认值
         if (present(inRa)) then
             this%ra = inRa
@@ -92,7 +108,22 @@ contains
         ! MachineModifyExternalObj["MachineUZOffset"]=MachineObj["zbd"]-MachineObj["deltaab"]
         this%machineUZOffset = machineObj%zbd - machineObj%deltaab
         !write(6,*) [ this%WormXFixOffset, this%WormZFixOffset, this%WormOAUZ]
+        !计算退刀坐标
+        call FGetMachineCoorExternal_TAN(this,wormObj%Dwa0/2d0+2.0 , 0.0, -rollerObjForExternal%Dg/2d0, 0.0,0.0, this%RetractCoor)
+        this%RetractCoor(4:5)=0d0
     end subroutine machineModifyInitialize
+    subroutine machineModify_Destroy_TAN(this)
+        implicit none
+        class(MachineModify_TAN), intent(inout) :: this
+        if (allocated(this%RetractCoor)) then
+            deallocate(this%RetractCoor)
+        end if
+    end subroutine machineModify_Destroy_TAN
+    subroutine machineModify_AutoDestroy_TAN(this)
+        implicit none
+        type(MachineModify_TAN), intent(inout) :: this
+        call this%destroy()
+    end subroutine machineModify_AutoDestroy_TAN
 
     ! FGetOAUXUZExternal函数 - 对应Mathematica中的同名函数
     ! 根据滚轮坐标系点与蜗杆坐标系点重合求WormOAUX，WormUZ值
@@ -140,44 +171,88 @@ contains
         machineCoordinates(4) = 1d0  ! 齐次坐标        
     end subroutine FGetMachineCoorExternal_TAN
 
-    ! 将单向点变成首尾相连 - FConvertOneWayPointToDoubleWayList函数 (模块内函数)
-    subroutine FConvertOneWayPointToDoubleWayList_TAN(inPointTable, outPointList)
+    ! 将单向点变成首尾相连 - FConvertOneWayPointToOneWayList函数 (模块内函数)
+    ! 对应Mathematica中的FConvertOneWayPointToOneWayList函数
+    subroutine FConvertOneWayPointToOneWayList_TAN(inPointTable, outPointList)
         implicit none
         type(vector_array_real), intent(in) :: inPointTable(:)  ! InPointTable_ 输入点表数组
         type(vector_array_real), intent(inout) :: outPointList  ! 输出点列表
         
-        integer :: numRows, numCols, i, j
+        integer :: tmpTotalPointCount, tmpIndexStart, tmpIndexEnd, i, j,numRows
         real, allocatable :: tmpPoint(:)
-        
+        ! 获取总行数
+        numRows = size(inPointTable)
+        !初始化        
+        ! 计算总点数
+        tmpTotalPointCount = 0
+        do i = 1, numRows
+            tmpTotalPointCount = tmpTotalPointCount + inPointTable(i)%size
+        end do  
+        call outPointList%init(inPointTable(1)%elem_len,tmpTotalPointCount)  
+        ! 复制所有点到输出列表
+        tmpIndexStart = 0
+        tmpIndexEnd = 0
+        do i = 1, numRows
+            tmpIndexStart = tmpIndexEnd + 1
+            tmpIndexEnd = tmpIndexStart + inPointTable(i)%size - 1            
+            ! 将当前行的所有点添加到输出列表
+            do j = 1, inPointTable(i)%size
+                call outPointList%push_back(inPointTable(i)%data(:,j))
+            end do
+        end do
+        call outPointList%shrink_to_fit()
+    end subroutine FConvertOneWayPointToOneWayList_TAN
+
+    ! 将单向点变成首尾相连 - FConvertOneWayPointToDoubleWayList函数 (模块内函数)
+    subroutine FConvertOneWayPointToDoubleWayList_TAN(inPointTable, outPointList,InOptDoubleStarRowIndex)
+        implicit none
+        type(vector_array_real), intent(in) :: inPointTable(:)  ! InPointTable_ 输入点表数组
+        type(vector_array_real), intent(inout) :: outPointList  ! 输出点列表
+        integer, intent(in), optional :: InOptDoubleStarRowIndex  ! 可选参数，起始行索引（默认1）
+        integer :: tmpTotalPointCount
+        integer :: numRows, numCols, i, j,TmpNumRowsStartIndex
+        real, allocatable :: tmpPoint(:)        
         ! 获取行数
         numRows = size(inPointTable)
-        
-        ! 清空输出列表
-        call outPointList%clear()
-        
+        !初始化
+        ! 计算总点数
+        tmpTotalPointCount = 0        
         do i = 1, numRows
+            tmpTotalPointCount = tmpTotalPointCount + inPointTable(i)%size
+        end do  
+        call outPointList%init(inPointTable(1)%elem_len,tmpTotalPointCount)
+        if (present(InOptDoubleStarRowIndex)) then
+            ! 如果提供了起始行索引，则从该行开始进行往返处理
+            TmpNumRowsStartIndex = InOptDoubleStarRowIndex
+        else
+            TmpNumRowsStartIndex = 1
+        end if
+        do i = 1, TmpNumRowsStartIndex-1
+            ! 先添加前面的行，保持不变
+            do j = 1, inPointTable(i)%size
+                call outPointList%push_back(inPointTable(i)%data(:,j))
+            end do
+        end do
+        do i = TmpNumRowsStartIndex, numRows
             ! 获取当前行的列数
-            numCols = inPointTable(i)%size
-            
-            if (mod(i, 2) == 1) then
+            numCols = inPointTable(i)%size            
+            if (mod(i - TmpNumRowsStartIndex + 1, 2) == 1) then
                 ! 奇数行：正序
                 do j = 1, numCols
-                    tmpPoint = inPointTable(i)%get(j)
-                    call outPointList%push_back(tmpPoint)
+                    call outPointList%push_back(inPointTable(i)%data(:,j))
                 end do
             else
                 ! 偶数行：倒序
                 do j = numCols, 1, -1
-                    tmpPoint = inPointTable(i)%get(j)
-                    call outPointList%push_back(tmpPoint)
+                    call outPointList%push_back(inPointTable(i)%data(:,j))
                 end do
             end if
         end do
-        
+        !call outPointList%shrink_to_fit()
     end subroutine FConvertOneWayPointToDoubleWayList_TAN
 
     ! FGenNCCodeByPointList函数 - 对应Mathematica中的同名函数 (模块内函数)
-    subroutine FGenNCCodeByPointList_TAN(inPointList, inMoveAxisList, outNCCodeList)
+    subroutine FGenNCCodeByPointList3Axies_TAN(inPointList, inMoveAxisList, outNCCodeList)
         implicit none
         type(vector_array_real), intent(in) :: inPointList      ! InPointList_ 输入点列表
         integer, intent(in) :: inMoveAxisList(3)                ! InMoveAxisList_ 运动轴
@@ -218,27 +293,342 @@ contains
             end if
         end do
         
-    end subroutine FGenNCCodeByPointList_TAN
+    end subroutine FGenNCCodeByPointList3Axies_TAN
 
-    ! 辅助函数：根据所需向量求解A轴转角 (对应Mathematica中的FGetRotA函数)
-    function FGetRotA(wtx, wtz, rtx, rtz) result(rotA)
+    ! FGenNCCodeByPoint6Aixes函数 - 对应Mathematica中的同名函数 (模块内函数)
+    ! 输出单个点对应的6轴数控代码
+    subroutine FGenNCCodeByPoint6Aixes_TAN(inPoint, inMoveAxisList,tmpString) 
         implicit none
-        real, intent(in) :: wtx, wtz  ! 蜗杆向量分量
-        real, intent(in) :: rtx, rtz  ! 滚轮向量分量
-        real :: rotA                  ! 返回A轴转角(弧度)        
-        real :: numerator, denominator
+        real, intent(in) :: inPoint(:)                      ! InPoint_ 输入点坐标(至少6个元素)
+        integer, intent(in) :: inMoveAxisList(6)            ! InMoveAxisList_ 运动轴标志
+        character(len=100) :: tmpString                      ! 返回的NC代码字符串
         
-        ! 对应Mathematica复杂公式的简化实现
-        ! 这里需要根据具体的几何关系来实现
-        ! 暂时使用简化的atan2实现
-        numerator = rtx * wtx + rtz * wtz
-        denominator = sqrt(rtx*rtx + rtz*rtz) * sqrt(wtx*wtx + wtz*wtz)        
-        if (abs(denominator) > 1e-12) then
-            rotA = acos(numerator / denominator)
-        else
-            rotA = 0d0
+        character(len=20) :: xStr, yStr, zStr, aStr, bStr, cStr
+        
+        tmpString = "G01"
+        
+        ! X轴
+        if (inMoveAxisList(1) == 1) then
+            write(xStr, '(F10.3)') inPoint(1)
+            tmpString = trim(tmpString) // " X" // trim(adjustl(xStr))
         end if
         
+        ! Y轴  
+        if (inMoveAxisList(2) == 1) then
+            write(yStr, '(F10.3)') inPoint(2)
+            tmpString = trim(tmpString) // " Y" // trim(adjustl(yStr))
+        end if
+        
+        ! Z轴
+        if (inMoveAxisList(3) == 1) then
+            write(zStr, '(F10.3)') inPoint(3)
+            tmpString = trim(tmpString) // " Z" // trim(adjustl(zStr))
+        end if
+        
+        ! A轴 (弧度转度数，精度0.0001)
+        if (inMoveAxisList(4) == 1) then
+            write(aStr, '(F10.4)') inPoint(4) * Rad2Deg
+            tmpString = trim(tmpString) // " A" // trim(adjustl(aStr))
+        end if
+        
+        ! B轴 (弧度转度数，精度0.0001)
+        if (inMoveAxisList(5) == 1) then
+            write(bStr, '(F10.4)') inPoint(5) * Rad2Deg
+            tmpString = trim(tmpString) // " B" // trim(adjustl(bStr))
+        end if
+        
+        ! C轴 (弧度转度数，精度0.0001)
+        if (inMoveAxisList(6) == 1) then
+            write(cStr, '(F10.4)') inPoint(6) * Rad2Deg
+            tmpString = trim(tmpString) // " C" // trim(adjustl(cStr))
+        end if
+        
+    end subroutine FGenNCCodeByPoint6Aixes_TAN
+
+    ! FGenNCCodeByPointList6Aixes函数 - 对应Mathematica中的同名函数 (模块内函数)
+    ! 输出点列表对应的6轴数控代码文件
+    subroutine FGenNCCodeByPointList6Aixes_TAN(inPointList, inMoveAxisList, outNCCodeList)
+        implicit none
+        type(vector_array_real), intent(in) :: inPointList      ! InPointList_ 输入点列表
+        integer, intent(in) :: inMoveAxisList(6)                ! InMoveAxisList_ 运动轴标志(6轴)
+        character(len=100), allocatable, intent(out) :: outNCCodeList(:)
+        
+        integer :: numPoints, i,j
+        character(len=20) :: xStr, yStr, zStr, aStr, bStr, cStr
+        real, allocatable :: tmpPoint(:)
+        integer, allocatable :: tmpMoveAxis(:,:)        
+        ! 获取点数
+        numPoints = inPointList%size
+        allocate(tmpMoveAxis(6,2))
+        tmpMoveAxis=0
+        ! 分配输出数组
+        if (allocated(outNCCodeList)) then
+            deallocate(outNCCodeList)
+        end if
+        allocate(outNCCodeList(numPoints))
+        call FGenNCCodeByPoint6Aixes_TAN(inPointList%data(:,1), inMoveAxisList,outNCCodeList(1)) 
+        do i= 2, numPoints
+            !判断哪些轴需要输出            
+            do j=1,inPointList%elem_len
+                if (abs(inPointList%data(j,i)-inPointList%data(j,i-1)) > 1.0e-6) then
+                    tmpMoveAxis(j,1) = 1!输出坐标有差异，需要输出
+                else
+                    tmpMoveAxis(j,1) = 0
+                end if
+                tmpMoveAxis(j,2) = inMoveAxisList(j)* tmpMoveAxis(j,1)
+            end do
+            
+            
+            call FGenNCCodeByPoint6Aixes_TAN(inPointList%data(:,i), tmpMoveAxis(:,2),outNCCodeList(i)) 
+        end do
+        deallocate(tmpMoveAxis)
+        !
+        !
+        !do i = 1, numPoints
+        !    outNCCodeList(i) = "G01"
+        !    
+        !    ! 获取当前点
+        !    tmpPoint = inPointList%get(i)
+        !    
+        !    ! X轴
+        !    if (inMoveAxisList(1) == 1) then
+        !        write(xStr, '(F10.3)') tmpPoint(1)
+        !        outNCCodeList(i) = trim(outNCCodeList(i)) // " X" // trim(adjustl(xStr))
+        !    end if
+        !    
+        !    ! Y轴
+        !    if (inMoveAxisList(2) == 1) then
+        !        write(yStr, '(F10.3)') tmpPoint(2)
+        !        outNCCodeList(i) = trim(outNCCodeList(i)) // " Y" // trim(adjustl(yStr))
+        !    end if
+        !    
+        !    ! Z轴
+        !    if (inMoveAxisList(3) == 1) then
+        !        write(zStr, '(F10.3)') tmpPoint(3)
+        !        outNCCodeList(i) = trim(outNCCodeList(i)) // " Z" // trim(adjustl(zStr))
+        !    end if
+        !    
+        !    ! A轴 (弧度转度数，精度0.0001)
+        !    if (inMoveAxisList(4) == 1) then
+        !        write(aStr, '(F10.4)') tmpPoint(4) * Rad2Deg
+        !        outNCCodeList(i) = trim(outNCCodeList(i)) // " A" // trim(adjustl(aStr))
+        !    end if
+        !    
+        !    ! B轴 (弧度转度数，精度0.0001)
+        !    if (inMoveAxisList(5) == 1) then
+        !        write(bStr, '(F10.4)') tmpPoint(5) * Rad2Deg
+        !        outNCCodeList(i) = trim(outNCCodeList(i)) // " B" // trim(adjustl(bStr))
+        !    end if
+        !    
+        !    ! C轴 (弧度转度数，精度0.0001)
+        !    if (inMoveAxisList(6) == 1) then
+        !        write(cStr, '(F10.4)') tmpPoint(6) * Rad2Deg
+        !        outNCCodeList(i) = trim(outNCCodeList(i)) // " C" // trim(adjustl(cStr))
+        !    end if
+        !end do
+        return        
+    end subroutine FGenNCCodeByPointList6Aixes_TAN
+
+    ! mmwSmr函数 - 对应Mathematica中的mmwSmr函数
+    ! 生成坐标变换矩阵，从蜗杆坐标系到滚轮坐标系
+    subroutine MachineModify_mmwSmr_TAN(this, rotA, wormOAUX, wormOAUY, wormUZ, transformMatrix)
+        implicit none
+        class(MachineModify_TAN), intent(in) :: this
+        real, intent(in) :: rotA              ! A轴转角(弧度)
+        real, intent(in) :: wormOAUX          ! 加工坐标系Z向
+        real, intent(in) :: wormOAUY          ! 加工坐标系X向
+        real, intent(in) :: wormUZ            ! 加工坐标系Y向
+        real, intent(out) :: transformMatrix(4,4) ! 输出4x4变换矩阵
+        
+        real :: cosRotA, sinRotA
+        
+        ! 计算三角函数值
+        cosRotA = cos(rotA)
+        sinRotA = sin(rotA)
+        
+        ! 对应Mathematica公式 mmwSmr:
+        ! {{Cos[RotA],0,Sin[RotA],WormXFixOffset-WormOAUX Cos[RotA]-WormOAUZ Sin[RotA]},
+        !  {0,1,0,-WormOAUY},
+        !  {-Sin[RotA],0,Cos[RotA],-WormUZ-WormZFixOffset-WormOAUZ Cos[RotA]+WormOAUX Sin[RotA]},
+        !  {0,0,0,1}}
+        
+        ! 第一行
+        transformMatrix(1,1) = cosRotA
+        transformMatrix(1,2) = 0d0
+        transformMatrix(1,3) = sinRotA
+        transformMatrix(1,4) = this%wormXFixOffset - wormOAUX * cosRotA - this%wormOAUZ * sinRotA        
+        ! 第二行
+        transformMatrix(2,1) = 0d0
+        transformMatrix(2,2) = 1d0
+        transformMatrix(2,3) = 0d0
+        transformMatrix(2,4) = -wormOAUY        
+        ! 第三行
+        transformMatrix(3,1) = -sinRotA
+        transformMatrix(3,2) = 0d0
+        transformMatrix(3,3) = cosRotA
+        transformMatrix(3,4) = -wormUZ - this%wormZFixOffset - this%wormOAUZ * cosRotA + wormOAUX * sinRotA        
+        ! 第四行 (齐次坐标)
+        transformMatrix(4,1) = 0d0
+        transformMatrix(4,2) = 0d0
+        transformMatrix(4,3) = 0d0
+        transformMatrix(4,4) = 1d0
+        
+    end subroutine MachineModify_mmwSmr_TAN
+    !基于加工坐标系点坐标获取变换矩阵的函数
+    subroutine MachineModify_mmwSmrByMachineCoor_TAN(this,RotA,MUX,MUY,MUZ, transformMatrix)
+        implicit none
+        class(MachineModify_TAN), intent(in) :: this
+        real, intent(in) :: RotA              ! A轴转角(弧度)
+        real, intent(in) :: MUX          ! 加工坐标系X向
+        real, intent(in) :: MUY          ! 加工坐标系Y向
+        real, intent(in) :: MUZ          ! 加工坐标系Z向     
+        real, intent(out) :: transformMatrix(4,4) ! 输出4x4变换矩阵
+        ! 调用mmwSmr生成变换矩阵
+        call this%mmwSmr(rotA, MUZ-this%machineUZOffset, MUX, MUY-this%machineUYOffset, transformMatrix)
+        
+    end subroutine MachineModify_mmwSmrByMachineCoor_TAN
+
+    ! 辅助函数：根据所需向量求解A轴转角 (对应Mathematica中的FGetRotA函数)，已验证
+    function FGetRotA(wtx, wtz, rtx, rtz) result(rotA)
+    implicit none
+    REAL(8), INTENT(IN) :: Rtx, Rtz, Wtx, Wtz
+    REAL(8) :: rotA
+    REAL(8) :: dot, cross
+    
+    dot = Rtx * Wtx + Rtz * Wtz
+    cross = Rtz * Wtx - Rtx * Wtz
+    
+    ! 处理零向量情况
+    IF (ABS(dot) < 1.0d-12 .AND. ABS(cross) < 1.0d-12) THEN
+        rotA = 0.0d0
+    ELSE
+        rotA = ATAN2(cross, dot)
+    END IF
     end function FGetRotA
+
+    ! =================== NC代码输出函数 ===================
+    
+    !-----------------------------------------------------------------------
+    ! 子程序: ExportNCCode3AxisToFile_TAN
+    ! 作用: 将3轴NC代码输出到文件
+    ! 参数:
+    !   inPointList - 输入点列表
+    !   inMoveAxisList - 运动轴标志(3轴)
+    !   filePath - 输出文件路径
+    !-----------------------------------------------------------------------
+    subroutine ExportNCCode3AxisToFile_TAN(inPointList, inMoveAxisList, filePath)
+        implicit none
+        type(vector_array_real), intent(in) :: inPointList
+        integer, intent(in) :: inMoveAxisList(3)
+        character(len=*), intent(in) :: filePath
+        
+        character(len=100), allocatable :: ncCodeList(:)
+        integer :: i
+        
+        ! 生成NC代码列表
+        call FGenNCCodeByPointList3Axies_TAN(inPointList, inMoveAxisList, ncCodeList)
+        
+        ! 打开文件并写入
+        open(unit=501, file=filePath)
+        do i = 1, size(ncCodeList)
+            write(501, '(A)') trim(ncCodeList(i))
+        end do
+        close(501)
+        
+        ! 释放内存
+        deallocate(ncCodeList)
+        
+    end subroutine ExportNCCode3AxisToFile_TAN
+    
+    !-----------------------------------------------------------------------
+    ! 子程序: ExportNCCode3AxisToDevice_TAN
+    ! 作用: 将3轴NC代码输出到指定设备
+    ! 参数:
+    !   inPointList - 输入点列表
+    !   inMoveAxisList - 运动轴标志(3轴)
+    !   deviceNum - 输出设备编号
+    !-----------------------------------------------------------------------
+    subroutine ExportNCCode3AxisToDevice_TAN(inPointList, inMoveAxisList, deviceNum)
+        implicit none
+        type(vector_array_real), intent(in) :: inPointList
+        integer, intent(in) :: inMoveAxisList(3)
+        integer, intent(in) :: deviceNum
+        
+        character(len=100), allocatable :: ncCodeList(:)
+        integer :: i
+        
+        ! 生成NC代码列表
+        call FGenNCCodeByPointList3Axies_TAN(inPointList, inMoveAxisList, ncCodeList)
+        
+        ! 写入到设备
+        do i = 1, size(ncCodeList)
+            write(deviceNum, '(A)') trim(ncCodeList(i))
+        end do
+        
+        ! 释放内存
+        deallocate(ncCodeList)
+        
+    end subroutine ExportNCCode3AxisToDevice_TAN
+    
+    !-----------------------------------------------------------------------
+    ! 子程序: ExportNCCode6AxisToFile_TAN
+    ! 作用: 将6轴NC代码输出到文件
+    ! 参数:
+    !   inPointList - 输入点列表
+    !   inMoveAxisList - 运动轴标志(6轴)
+    !   filePath - 输出文件路径
+    !-----------------------------------------------------------------------
+    subroutine ExportNCCode6AxisToFile_TAN( inPointList, inMoveAxisList, filePath)
+        implicit none
+        type(vector_array_real), intent(in) :: inPointList
+        integer, intent(in) :: inMoveAxisList(6)
+        character(len=*), intent(in) :: filePath
+        character(len=100), allocatable :: ncCodeList(:)
+        integer :: i
+        
+        ! 生成NC代码列表
+        call FGenNCCodeByPointList6Aixes_TAN(inPointList, inMoveAxisList, ncCodeList)
+        
+        ! 打开文件并写入
+        open(unit=502, file=filePath)
+        do i = 1, size(ncCodeList)
+            write(502, '(A)') trim(ncCodeList(i))
+        end do
+        close(502)
+        
+        ! 释放内存
+        deallocate(ncCodeList)
+        
+    end subroutine ExportNCCode6AxisToFile_TAN
+    
+    !-----------------------------------------------------------------------
+    ! 子程序: ExportNCCode6AxisToDevice_TAN
+    ! 作用: 将6轴NC代码输出到指定设备
+    ! 参数:
+    !   inPointList - 输入点列表
+    !   inMoveAxisList - 运动轴标志(6轴)
+    !   deviceNum - 输出设备编号
+    !-----------------------------------------------------------------------
+    subroutine ExportNCCode6AxisToDevice_TAN(inPointList, inMoveAxisList, deviceNum)
+        implicit none
+        type(vector_array_real), intent(in) :: inPointList
+        integer, intent(in) :: inMoveAxisList(6)
+        integer, intent(in) :: deviceNum
+        
+        character(len=100), allocatable :: ncCodeList(:)
+        integer :: i
+        
+        ! 生成NC代码列表
+        call FGenNCCodeByPointList6Aixes_TAN(inPointList, inMoveAxisList, ncCodeList)
+        
+        ! 写入到设备
+        do i = 1, size(ncCodeList)
+            write(deviceNum, '(A)') trim(ncCodeList(i))
+        end do
+        
+        ! 释放内存
+        deallocate(ncCodeList)
+        
+    end subroutine ExportNCCode6AxisToDevice_TAN
 
 end module TAN_MachineModify

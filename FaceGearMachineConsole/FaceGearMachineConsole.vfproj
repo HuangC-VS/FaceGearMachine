@@ -61,17 +61,21 @@
 			<File RelativePath=".\转码\ExportUG.m"/>
 			<File RelativePath=".\转码\FRframe.m"/>
 			<File RelativePath=".\转码\Revel.m"/>
-			<File RelativePath=".\转码\数控代码-0-根据机床运动坐标重调加工运动-3-二次传动误差-第一侧-滚轮-压力角修正-输出样条点.txt">
-			</File>
+			<File RelativePath=".\转码\数控代码-0-根据机床运动坐标重调加工运动-3-二次传动误差-第一侧-滚轮-压力角修正-输出样条点.txt"/>
 			<File RelativePath=".\转码\数控代码-1-外圆轮廓-1.txt"/>
 			<File RelativePath=".\转码\数控代码-2-两端面-2-X.txt"/>
 			<File RelativePath=".\转码\数控代码-3-开槽-17-添加了压力角不等时的程序-X-1.txt"/>
 			<File RelativePath=".\转码\数控代码-3-开槽-17-添加了压力角不等时的程序-X-2-ThetaG2范围.txt"/>
-			<File RelativePath=".\转码\数控代码-3-开槽-17-添加了压力角不等时的程序-X-3-其余代码.txt"/>
+			<File RelativePath=".\转码\数控代码-3-开槽-17-添加了压力角不等时的程序-X-3-其余代码.txt">
+			</File>
+			<File RelativePath=".\转码\数控代码-3-开槽-其它-考虑传动误差曲线的离散法.txt">
+			</File>
 		</Filter>
 		<Filter Name="Resource Files" Filter="rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe">
-			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicCoef.f90"/>
-			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicFunction.f90"/>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicCoef.f90">
+			</File>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicFunction.f90">
+			</File>
 			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicMath.f90"/>
 			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_CDATA.f90"/>
 			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_CubicSpline.f90"/>
@@ -90,14 +94,14 @@
 		<Filter Name="Source Files" Filter="f90;for;f;fpp;ftn;def;odl;idl">
 			<File RelativePath=".\Source2.f90"/>
 			<File RelativePath=".\TAN_FaceCutPara.f90"/>
-			<File RelativePath=".\TAN_FaceGear.f90">
-			</File>
+			<File RelativePath=".\TAN_FaceGear.f90"/>
 			<File RelativePath=".\TAN_FaceGearPair.f90"/>
 			<File RelativePath=".\TAN_FaceGearPairMachine.f90"/>
 			<File RelativePath=".\TAN_FaceRoller.f90"/>
 			<File RelativePath=".\TAN_FaceWorm.f90"/>
 			<File RelativePath=".\TAN_InvGear.f90"/>
-			<File RelativePath=".\TAN_MachineModify.f90"/>
+			<File RelativePath=".\TAN_MachineModify.f90">
+			</File>
 			<File RelativePath=".\TAN_MachineModifyExCircle.f90"/>
 			<File RelativePath=".\TAN_MachineWorm.f90"/>
 			<File RelativePath=".\TAN_MachineWormModify.f90">

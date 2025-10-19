@@ -69,8 +69,7 @@ contains
         this%Dg = inDg
         this%alphan = inAlphan  ! 输入已为弧度制
         this%Hg = inHg         ! 设置合并后的Hg
-        this%Tg = inTg
-        
+        this%Tg = inTg        
         ! 设置可选参数，如果未提供则使用默认值
         if (present(inHa)) then
             this%ha = inHa
@@ -83,33 +82,31 @@ contains
         else
             this%ypw = 0d0
         end if
-        
-        ! 计算基本几何参数
-        this%da = this%Dg - 2d0 * inHg
-        this%ra = this%da / 2d0
-        this%sa = this%Sg + 2d0 * inHg * tan(this%alphan)
-        
-        ! 计算依赖于ha的参数（只有在ha>0时才有意义）
-        if (this%ha > 0d0) then
-            this%sm = this%sa + 2d0 * this%ha * tan(this%alphan)
-            this%dm = this%da - 2d0 * this%ha
-            this%Rm = this%dm / 2d0
-        else
-            ! 如果ha=0，设置基础值
-            this%sm = this%sa
-            this%dm = this%da
-            this%Rm = this%ra
-        end if
-        
-        ! 计算rca（对应原FaceRoller_Tan的计算方式）
-        this%Rca = this%Dg / 2d0 - this%Hg
-        
-        ! 分配并计算 CutterPT
-        if (.not. allocated(this%CutterPT)) then
-            allocate(this%CutterPT(4,2))
-        end if
-        call this%calcCutterPT()
-        
+        call this%CalcPara() 
+        !! 计算基本几何参数
+        !this%da = this%Dg - 2d0 * inHg
+        !this%ra = this%da / 2d0
+        !this%sa = this%Sg + 2d0 * inHg * tan(this%alphan)        
+        !! 计算依赖于ha的参数（只有在ha>0时才有意义）
+        !if (this%ha > 0d0) then
+        !    this%sm = this%sa + 2d0 * this%ha * tan(this%alphan)
+        !    this%dm = this%da - 2d0 * this%ha
+        !    this%Rm = this%dm / 2d0
+        !else
+        !    ! 如果ha=0，设置基础值
+        !    this%sm = this%sa
+        !    this%dm = this%da
+        !    this%Rm = this%ra
+        !end if        
+        !! 计算rca（对应原FaceRoller_Tan的计算方式）
+        !this%Rca = this%Dg / 2d0 - this%Hg
+        !
+        !! 分配并计算 CutterPT
+        !if (.not. allocated(this%CutterPT)) then
+        !    allocate(this%CutterPT(4,2))
+        !end if
+        !call this%calcCutterPT()
+        return
     end subroutine faceRollerInitComplete
     
     ! 基于现有 FaceRoller_Tan 对象初始化，ypw为可选参数，默认值为0
@@ -120,68 +117,57 @@ contains
         class(FaceRoller_Tan), intent(inout) :: this
         type(FaceRoller_Tan), intent(in) :: baseFaceRoller
         real, intent(in), optional :: inHg
-        real, intent(in), optional :: inYpw  ! 可选参数，默认值为0
-        
+        real, intent(in), optional :: inYpw  ! 可选参数，默认值为0        
         ! 复制基础参数
         this%Sg = baseFaceRoller%Sg
         this%Dg = baseFaceRoller%Dg
         this%alphan = baseFaceRoller%alphan
         this%Tg = baseFaceRoller%Tg
-        this%CorrectAngle = baseFaceRoller%CorrectAngle  ! 复制修正角
-        this%Rm = baseFaceRoller%Rm
-        ! 设置ypw参数，如果未提供则使用baseFaceRoller值
+        this%CorrectAngle = baseFaceRoller%CorrectAngle  ! 复制修正角       
         if (present(inHg)) then
             this%Hg = inHg
         else
             this%Hg = baseFaceRoller%Hg
-        end if
-        
+        end if        
         ! 设置ypw参数，如果未提供则使用baseFaceRoller值
         if (present(inYpw)) then
             this%ypw = inYpw
         else
             this%ypw = baseFaceRoller%ypw
         end if
-        
         ! 直接从baseFaceRoller获取ha
         this%ha = baseFaceRoller%ha
-        
-        ! 计算 FGetRollerObj 的结果
-        this%da = this%Dg - 2d0 * this%Hg
-        this%ra = this%da / 2d0
-        this%sa = this%Sg + 2d0 * this%Hg * tan(this%alphan)
-        this%sm = this%sa + 2d0 * this%ha * tan(this%alphan)
-        this%dm = this%da - 2d0 * this%ha
-        this%Rm = this%dm / 2d0  ! 使用Rm而不是rmObj
-        
-        ! 计算rca
-        this%Rca = this%Dg / 2d0 - this%Hg
-        
-        ! 复制rcm（如果基础滚轮已计算）
-        this%Rcm = baseFaceRoller%Rcm
-        
-        ! 分配并计算 CutterPT
-        if (.not. allocated(this%CutterPT)) then
-            allocate(this%CutterPT(4,2))
-        end if
-        call this%calcCutterPT()
-        
+        call this%CalcPara()  ! 计算其他参数        
     end subroutine faceRollerInitFromFaceRoller
 
+    
     ! 计算修磨鼓轮参数
     subroutine FaceRoller_CalcPara_Tan(this, InvGear)
         use TAN_InvGear
         implicit none
         class(FaceRoller_Tan) :: this
-        type(InvGear_Tan) :: InvGear
-        
-        this%CorrectAngle = InvGear%SideNotation * (abs(InvGear%alphan) - abs(this%alphan))
-        this%Rca = this%Dg / 2 - this%Hg
-        
-        ! 使用新的封装函数计算ha和rcm
-        this%ha = this%FGetHaAfterAngleCorrect(InvGear%hf1)
-        this%Rcm = this%Rca - this%ha
-        
+        type(InvGear_Tan),optional :: InvGear
+        if(present(InvGear)) then
+            this%CorrectAngle = InvGear%SideNotation * (abs(InvGear%alphan) - abs(this%alphan))
+            this%Rca = this%Dg / 2 - this%Hg
+            this%ha = this%FGetHaAfterAngleCorrect(InvGear%hf1)
+        end if        
+        ! 使用新的封装函数计算ha和rcm        
+        this%da = this%Dg - 2d0 * this%Hg
+        this%ra = this%da / 2d0
+        this%sa = this%Sg + 2d0 * this%Hg * tan(this%alphan)
+        this%sm = this%sa + 2d0 * this%ha * tan(this%alphan)
+        this%dm = this%da - 2d0 * this%ha
+        this%Rm = this%dm / 2d0  ! 使用Rm而不是rmObj        
+        ! 计算rca
+        this%Rca = this%Dg / 2d0 - this%Hg        
+        ! 复制rcm（如果基础滚轮已计算）
+        this%Rcm = this%Rca - this%ha        
+        ! 分配并计算 CutterPT
+        if (.not. allocated(this%CutterPT)) then
+            allocate(this%CutterPT(4,2))
+        end if
+        call this%calcCutterPT()
     end subroutine FaceRoller_CalcPara_Tan
 
     ! 计算得实际修磨轮半径
