@@ -66,16 +66,14 @@
 			<File RelativePath=".\转码\数控代码-2-两端面-2-X.txt"/>
 			<File RelativePath=".\转码\数控代码-3-开槽-17-添加了压力角不等时的程序-X-1.txt"/>
 			<File RelativePath=".\转码\数控代码-3-开槽-17-添加了压力角不等时的程序-X-2-ThetaG2范围.txt"/>
-			<File RelativePath=".\转码\数控代码-3-开槽-17-添加了压力角不等时的程序-X-3-其余代码.txt">
-			</File>
-			<File RelativePath=".\转码\数控代码-3-开槽-其它-考虑传动误差曲线的离散法.txt">
+			<File RelativePath=".\转码\数控代码-3-开槽-17-添加了压力角不等时的程序-X-3-其余代码.txt"/>
+			<File RelativePath=".\转码\数控代码-3-开槽-其它-考虑传动误差曲线的离散法.txt"/>
+			<File RelativePath=".\转码\数控代码-4-单侧精修坐标计算.txt">
 			</File>
 		</Filter>
 		<Filter Name="Resource Files" Filter="rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe">
-			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicCoef.f90">
-			</File>
-			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicFunction.f90">
-			</File>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicCoef.f90"/>
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicFunction.f90"/>
 			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicMath.f90"/>
 			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_CDATA.f90"/>
 			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_CubicSpline.f90"/>
@@ -100,8 +98,7 @@
 			<File RelativePath=".\TAN_FaceRoller.f90"/>
 			<File RelativePath=".\TAN_FaceWorm.f90"/>
 			<File RelativePath=".\TAN_InvGear.f90"/>
-			<File RelativePath=".\TAN_MachineModify.f90">
-			</File>
+			<File RelativePath=".\TAN_MachineModify.f90"/>
 			<File RelativePath=".\TAN_MachineModifyExCircle.f90"/>
 			<File RelativePath=".\TAN_MachineWorm.f90"/>
 			<File RelativePath=".\TAN_MachineWormModify.f90">

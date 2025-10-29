@@ -22,6 +22,7 @@ program main
     type(FaceCutPara_Tan)::testCutParaP,testCutParaN
     type(FaceGearPairInput_Tan)::gear
     type(FaceCutPara_Tan)::testCutPara
+    integer::FineThetaG3Count=41
     integer::i,j
     REAL::testCoor(10)
     real,pointer::ptestHList(:),ptestTList(:),pTestInvPoint(:,:,:),pTestPoint(:,:,:)
@@ -40,7 +41,12 @@ program main
     type(vector_array_real)::TestNCInPointTable(4),TestNCOutPointList
     real::testThetaG2RangeTable(2,2)
     real::testThetaG3Range(2),testThetaG3List(5)!为奇数，保证有0的点
-    
+    real,allocatable::TestFineModifyEndStorage(:,:)!精加工进刀和退刀存储
+    real,allocatable::TestFineThetaG3Range(:)!ThetaG3范围
+    real,allocatable::TestFineThetaG3List(:)!精加工ThetaG3存储
+    type(vector_array_real),allocatable::TestFineModifyNCCoor(:)!精修线点，前后加1行，对应起刀和退刀
+    real,allocatable::TestFineModifyStorageCoorList(:,:)!精修点起刀和退刀坐标临时存储
+    real::tmpRotA
     integer, allocatable :: hull(:)
         real :: points(2, 5)
     allocate(ptestHList(testHCount))
@@ -49,6 +55,7 @@ program main
     allocate(pTestPoint(4,41,29))
     allocate(testFunPtr(5))
     allocate(TestvectorMachine(90))
+    
     
     allocate(TestMatrix(90,4))
     TestMachineDev%CUX=0.5
@@ -176,7 +183,8 @@ program main
     call TestMachineWormModifyP%init(TestMachine%GearSideP,TestMachineModify,TestMachineFineRoller,TestMachineWorm)
     call TestMachineFineRoller%Init(TestMachine%GearSideN%Worm%Roller,1.0)
     call TestMachineWormModifyN%init(TestMachine%GearSideN,TestMachineModify,TestMachineFineRoller,TestMachineWorm)
-
+    call TestMachineWormModifyP%mw0StAFix(0.3, -0.586095434444360, TestMatrix(1:4,1:4))
+    call printMatrixByDeviceNum_TAN(TestMatrix(1:4,1:4),6)
     !! 更新：使用新的函数名（从类方法调用改为直接调用成员函数）
     !write(6,*) TestMachineWormModify%FGetRotAByVectorModify([0., 1., 1., 0.],[0.2, 3.1, 4.2, 0.])
     !call TestMachineWormModify%mw0StAFix(0.1,0.2,TestMatrix(1:4,1:4))
@@ -264,6 +272,57 @@ program main
 
 
     write(6,*) FGetHightByWidthForRough_Tan(2.04642,0.3,[-0.586095, 0.1211],TestMachineWormModifyP,TestMachineWormModifyN)
+
+    !精修代码测试
+    !!正面精修
+    !allocate(TestFineModifyEndStorage(5,5))
+    !FineThetaG3Count=41
+    !allocate(TestFineThetaG3Range(2))!ThetaG3范围
+    !allocate(TestFineThetaG3List(FineThetaG3Count))!41为TestThetaG3螺旋线数目
+    !allocate(TestFineModifyNCCoor(FineThetaG3Count+2))!精修线点，前后加1行，对应起刀和退刀
+    !!real,allocatable::TestThetaG3List(:)!精加工ThetaG3存储
+    !call FGetThetaG3RangeForOneSide_TAN(TestMachineWormModifyP,TestFineThetaG3Range(:))
+    !call BuildArithmeticList_Tan(TestFineThetaG3Range(1),TestFineThetaG3Range(2),TestFineThetaG3List(:))
+    !!生成走刀代码
+    !do i=1,FineThetaG3Count-1
+    !    call FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(TestMachineWormModifyP,TestFineThetaG3List(i),TestFineModifyNCCoor(i+1))
+    !end do
+    !i=FineThetaG3Count
+    !call FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(TestMachineWormModifyP,TestFineThetaG3List(i),TestFineModifyNCCoor(i+1),OutOptRotA=tmpRotA)
+    !!补充提刀代码
+    !allocate(TestFineModifyStorageCoorList(5,5))
+    !call GenMachineCoorListFromRetractToCut_TAN(TestMachineWormModifyP%MachineModifyObj, TestFineModifyNCCoor(2)%data(1:5,1), TestFineModifyStorageCoorList(1:5,1:4))
+    !call TestFineModifyNCCoor(1)%init(5,4)
+    !!压入起刀部分
+    !do i=1,4
+    !    call TestFineModifyNCCoor(1)%push_back(TestFineModifyStorageCoorList(:,i))
+    !end do
+    !!补充退刀代码
+    !call GenMachineCoorListFromRetractToCut_TAN(TestMachineWormModifyP%MachineModifyObj, TestFineModifyNCCoor(FineThetaG3Count+1)%data(1:5,1), TestFineModifyStorageCoorList(1:5,1:4))
+    !call GenReturnPointAfterCut_TAN(TestMachineWormModifyP%MachineModifyObj, TestFineModifyNCCoor(FineThetaG3Count+1)%get(-1), tmpRotA, TestMachineWormModifyP%CutRealDepth, TestMachineWormModifyP%CutStartHeight, TestFineModifyStorageCoorList(1:5,5))
+    !call TestFineModifyNCCoor(FineThetaG3Count+2)%init(5,5)
+    !!压入退刀部分
+    !do i=1,5
+    !    call TestFineModifyNCCoor(FineThetaG3Count+2)%push_back(TestFineModifyStorageCoorList(:,5-i+1))
+    !end do
+    !!生成完整代码
+    !call FConvertOneWayPointToOneWayList_TAN(TestFineModifyNCCoor,TestNCOutPointList)
+    !call TestNCOutPointList%shrink_to_fit()
+    call GenFineModifyNCCoorForOneSide_TAN(TestMachineWormModifyP, 41, TestNCOutPointList)
+    call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\TestFineFaceFortranNCPSide.dat')
+    !call ExportUGCurvePoint_Tan(TestFineModifyNCCoor(2)%data(1:3,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestFineFacePFortran1.dat')
+    !call ExportUGCurvePoint_Tan(TestFineModifyNCCoor(3)%data(1:3,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestFineFacePFortran2.dat')
+    !call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\TestFineFacePFortranNC.dat')
+    
+    call GenFineModifyNCCoorForOneSide_TAN(TestMachineWormModifyN, 41, TestNCOutPointList)
+    call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\TestFineFaceFortranNCNSide.dat')
+    call ExportUGCurvePoint_Tan(TestNCOutPointList%data(1:3,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestFineFacePFortran.dat')
+    
+    
+    !call FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(TestMachineWormModifyP,0.3,TestNCOutPointList)
+    !    call TestMachineWormModifyP%mw0StAFix(0.3, -0.586095434444360, TestMatrix(1:4,1:4))
+    !call printMatrixByDeviceNum_TAN(TestMatrix(1:4,1:4),6)
+
 
     !call printMatrixByDeviceNum_TAN(TestMatrix(1:4,5),6,1)
 end program main

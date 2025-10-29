@@ -1,0 +1,95 @@
+In[263]:= (*来求加工时候对应理论蜗杆原点坐标对应的面齿轮坐标点*)
+In[264]:= (*滚轮坐标系到机床坐标系的坐标变换，两个都为固定坐标系，目前滚轮坐标系Y轴基点为对称中心*)
+mmSrForExternal[UXFix_,UYFix_,UZFix_]=CRtransformV[IdentityMatrix[4],{{0,0,1,0},{1,0,0,0},{0,1,0,0},{UXFix,UYFix,UZFix,1}}]
+mrSmForExternal[UXFix_,UYFix_,UZFix_]=FullSimplify[Inverse[mmSrForExternal[UXFix,UYFix,UZFix]]]
+mmSf0[UFXFix_,UFYFix_,UFZFix_]=CRtransform[xy,0,UFXFix,UFYFix,UFZFix]
+mf0Sm[UFXFix_,UFYFix_,UFZFix_]=FullSimplify[Inverse[mmSf0[UFXFix,UFYFix,UFZFix]]]
+mwSf0[RotA_,WormOAUX_(*加工坐标系Z向*),InUx_(*加工坐标系X向*),WormUZ_(*加工坐标系Y向*),(*后续为固定参数*)WormXFixOffset_,WormZFixOffset_,WormOAUZ_(*对应delataac*),UYFix_,UZFix_,UFXFix_,UFYFix_,UFZFix_]=FullSimplify[mmwSmr[RotA,WormOAUX,InUx(*加工坐标系X向*),WormUZ,(*后面为固定参数*)WormXFixOffset,WormZFixOffset,WormOAUZ(*对应delataac*)].mrSmForExternal[0,UYFix,UZFix].mmSf0[UFXFix,UFYFix,UFZFix]]
+mf0Sw[RotA_,WormOAUX_(*加工坐标系Z向*),InUx_(*加工坐标系X向*),WormUZ_(*加工坐标系Y向*),(*后续为固定参数*)WormXFixOffset_,WormZFixOffset_,WormOAUZ_(*对应delataac*),UYFix_,UZFix_,UFXFix_,UFYFix_,UFZFix_]=FullSimplify[Inverse[mwSf0[RotA,WormOAUX(*加工坐标系Z向*),InUx(*加工坐标系X向*),WormUZ(*加工坐标系Y向*),(*后续为固定参数*)WormXFixOffset,WormZFixOffset,WormOAUZ(*对应delataac*),UYFix,UZFix,UFXFix,UFYFix,UFZFix]]]
+Out[264]= {{0,1,0,UXFix},{0,0,1,UYFix},{1,0,0,UZFix},{0,0,0,1}}
+Out[265]= {{0,0,1,-UZFix},{1,0,0,-UXFix},{0,1,0,-UYFix},{0,0,0,1}}
+Out[266]= {{1,0,0,UFXFix},{0,1,0,UFYFix},{0,0,1,UFZFix},{0,0,0,1}}
+Out[267]= {{1,0,0,-UFXFix},{0,1,0,-UFYFix},{0,0,1,-UFZFix},{0,0,0,1}}
+Out[268]= {{0,Sin[RotA],Cos[RotA],WormXFixOffset+(UFZFix-UZFix-WormOAUX) Cos[RotA]+(UFYFix-UYFix-WormOAUZ) Sin[RotA]},{1,0,0,-InUx+UFXFix},{0,Cos[RotA],-Sin[RotA],-WormUZ-WormZFixOffset+(UFYFix-UYFix-WormOAUZ) Cos[RotA]+(-UFZFix+UZFix+WormOAUX) Sin[RotA]},{0,0,0,1}}
+Out[269]= {{0,1,0,InUx-UFXFix},{Sin[RotA],0,Cos[RotA],-UFYFix+UYFix+WormOAUZ+(WormUZ+WormZFixOffset) Cos[RotA]-WormXFixOffset Sin[RotA]},{Cos[RotA],0,-Sin[RotA],-UFZFix+UZFix+WormOAUX-WormXFixOffset Cos[RotA]-(WormUZ+WormZFixOffset) Sin[RotA]},{0,0,0,1}}
+In[270]:= (*定义坐标系*)
+(*小齿轮与面齿轮的坐标变换矩阵，0-标准渐开线齿轮对应静坐标系，1-标准渐开线齿轮对应动坐标系，p-标准面齿轮对应静坐标系，以及机床坐标系，2-标准面齿轮对应动坐标系，均以Z轴为转轴，轴交角为beta角*)
+Clear[mpfSpFine,mpSpfFine,mpfSw0Fine,mw0SpfFine]
+(*下面是代入加工坐标偏差的理论渐开线齿轮和面齿轮啮合坐标*)
+mC0SC1Correct2[ThetaCX_]=FullSimplify[CRtransform[yz,ThetaCX,0,0,0]]
+mC1SC0Correct2[ThetaCX_]=FullSimplify[Inverse[mC0SC1Correct2[ThetaCX]]]
+mC2SC1Correct2[CUX_,CUY_,CUZ_]=FullSimplify[CRtransform[xy,0,CUX,CUY,CUZ]]
+mC1SC2Correct2[CUX_,CUY_,CUZ_]=FullSimplify[Inverse[mC2SC1Correct2[CUX,CUY,CUZ]]]
+m0SC2[FaceGearRadius_]=CRtransform[zx,0,0,0,-FaceGearRadius](*加工到面齿轮哪个半径*)
+mp0Correct2[beta_,betaCorrect_]=CRtransform[zx,-beta-betaCorrect,0,0,0]
+m0pCorrect2[beta_,betaCorrect_]=FullSimplify[Inverse[mp0Correct2[beta,betaCorrect]]]
+(*下面引入蜗杆和渐开线的坐标转换*)
+mw0SC1Fine[WormXOffset_]=FullSimplify[CRtransform[xy,0,WormXOffset,0,0]](*根据之前计算的结果，WormXOffset=-74,注意，这里只用了坐标偏置，因此坐标轴指向还是和渐开线齿轮一致*)
+mC1Sw0Fine[WormXOffset_]=FullSimplify[Inverse[mw0SC1Fine[WormXOffset]]]
+(*下面根据蜗杆导程角引入的面齿轮旋转坐标变换*)
+mpSpfFine[InOffsetAngle_,InFaceGearH_]=CRtransform[xy,InOffsetAngle,0,0,InFaceGearH](*pf是最终面齿轮坐标系，InOffsetAngle就是面齿轮要偏置的导程角*)
+mpfSpFine[InOffsetAngle_,InFaceGearH_]=FullSimplify[Inverse[mpSpfFine[InOffsetAngle,InFaceGearH]]]
+(*从蜗杆平移坐标到机床的面齿轮观察坐标系变换*)
+mpfSw0Fine[FaceGearRadius_,InFaceGearH_(*对应的面尺寸齿顶和齿根的坐标高度，磨削时，对刀完成后，用FaceGearHMax对应刚好碰到齿顶，FaceGearHMin对应完全加工完成*)(*其它为固定参量*)]=FullSimplify[mpfSpFine[InOffsetAngle,InFaceGearH(*对应的渐开线齿轮半径*)].mp0Correct2[beta,betaCorrect].m0SC2[FaceGearRadius].mC2SC1Correct2[CUX,CUY,CUZ].mC1SC0Correct2[ThetaCX].mC1Sw0Fine[WormXOffset]]
+mw0SpfFine[FaceGearRadius_,InFaceGearH_(*对应的渐开线齿轮半径*)(*其它为固定参量*)]=FullSimplify[Inverse[mpfSw0Fine[FaceGearRadius, InFaceGearH]]](*最后对应的是节圆*)
+(*
+m21Correct2[theta1_,theta2_]=FullSimplify[m2pCorrect2[theta2].mp0Correct2[beta,betaCorrect].m0SC2[FaceGearRMean].mC2SC1Correct2[CUX,CUY,CUZ].mC1SC0Correct2[ThetaCX].mC0S1Correct2[theta1]]
+m12Correct2[theta1_,theta2_]=FullSimplify[Inverse[m21Correct2[theta1,theta2]]]*)
+Out[271]= {{1,0,0,0},{0,Cos[ThetaCX],Sin[ThetaCX],0},{0,-Sin[ThetaCX],Cos[ThetaCX],0},{0,0,0,1}}
+Out[272]= {{1,0,0,0},{0,Cos[ThetaCX],-Sin[ThetaCX],0},{0,Sin[ThetaCX],Cos[ThetaCX],0},{0,0,0,1}}
+Out[273]= {{1,0,0,CUX},{0,1,0,CUY},{0,0,1,CUZ},{0,0,0,1}}
+Out[274]= {{1,0,0,-CUX},{0,1,0,-CUY},{0,0,1,-CUZ},{0,0,0,1}}
+Out[275]= {{1,0,0,0},{0,1,0,0},{0,0,1,-FaceGearRadius},{0,0,0,1}}
+Out[276]= {{Cos[beta+betaCorrect],0,Sin[beta+betaCorrect],0},{0,1,0,0},{-Sin[beta+betaCorrect],0,Cos[beta+betaCorrect],0},{0,0,0,1}}
+Out[277]= {{Cos[beta+betaCorrect],0,-Sin[beta+betaCorrect],0},{0,1,0,0},{Sin[beta+betaCorrect],0,Cos[beta+betaCorrect],0},{0,0,0,1}}
+Out[278]= {{1,0,0,WormXOffset},{0,1,0,0},{0,0,1,0},{0,0,0,1}}
+Out[279]= {{1,0,0,-WormXOffset},{0,1,0,0},{0,0,1,0},{0,0,0,1}}
+Out[280]= {{Cos[InOffsetAngle],Sin[InOffsetAngle],0,0},{-Sin[InOffsetAngle],Cos[InOffsetAngle],0,0},{0,0,1,InFaceGearH},{0,0,0,1}}
+Out[281]= {{Cos[InOffsetAngle],-Sin[InOffsetAngle],0,0},{Sin[InOffsetAngle],Cos[InOffsetAngle],0,0},{0,0,1,-InFaceGearH},{0,0,0,1}}
+Out[282]= {{Cos[beta+betaCorrect] Cos[InOffsetAngle],-Cos[ThetaCX] Sin[InOffsetAngle]+Cos[InOffsetAngle] Sin[beta+betaCorrect] Sin[ThetaCX],Cos[InOffsetAngle] Cos[ThetaCX] Sin[beta+betaCorrect]+Sin[InOffsetAngle] Sin[ThetaCX],(CUX-WormXOffset) Cos[beta+betaCorrect] Cos[InOffsetAngle]+(CUZ-FaceGearRadius) Cos[InOffsetAngle] Sin[beta+betaCorrect]-CUY Sin[InOffsetAngle]},{Cos[beta+betaCorrect] Sin[InOffsetAngle],Cos[InOffsetAngle] Cos[ThetaCX]+Sin[beta+betaCorrect] Sin[InOffsetAngle] Sin[ThetaCX],Cos[ThetaCX] Sin[beta+betaCorrect] Sin[InOffsetAngle]-Cos[InOffsetAngle] Sin[ThetaCX],CUY Cos[InOffsetAngle]+((CUX-WormXOffset) Cos[beta+betaCorrect]+(CUZ-FaceGearRadius) Sin[beta+betaCorrect]) Sin[InOffsetAngle]},{-Sin[beta+betaCorrect],Cos[beta+betaCorrect] Sin[ThetaCX],Cos[beta+betaCorrect] Cos[ThetaCX],-InFaceGearH+(CUZ-FaceGearRadius) Cos[beta+betaCorrect]+(-CUX+WormXOffset) Sin[beta+betaCorrect]},{0,0,0,1}}
+Out[283]= {{Cos[beta+betaCorrect] Cos[InOffsetAngle],Cos[beta+betaCorrect] Sin[InOffsetAngle],-Sin[beta+betaCorrect],-CUX+WormXOffset-InFaceGearH Sin[beta+betaCorrect]},{-Cos[ThetaCX] Sin[InOffsetAngle]+Cos[InOffsetAngle] Sin[beta+betaCorrect] Sin[ThetaCX],Cos[InOffsetAngle] Cos[ThetaCX]+Sin[beta+betaCorrect] Sin[InOffsetAngle] Sin[ThetaCX],Cos[beta+betaCorrect] Sin[ThetaCX],-CUY Cos[ThetaCX]+(-CUZ+FaceGearRadius+InFaceGearH Cos[beta+betaCorrect]) Sin[ThetaCX]},{Cos[InOffsetAngle] Cos[ThetaCX] Sin[beta+betaCorrect]+Sin[InOffsetAngle] Sin[ThetaCX],Cos[ThetaCX] Sin[beta+betaCorrect] Sin[InOffsetAngle]-Cos[InOffsetAngle] Sin[ThetaCX],Cos[beta+betaCorrect] Cos[ThetaCX],(-CUZ+FaceGearRadius+InFaceGearH Cos[beta+betaCorrect]) Cos[ThetaCX]+CUY Sin[ThetaCX]},{0,0,0,1}}
+In[284]:= (*MachineFaceToothObj=MachineFineModifyObjPositive*)
+Clear[MachineFaceToothObj]
+MachineFaceToothObj["WormXFixOffset"]=MachineFineModifyObjPositive["WormXFixOffset"];
+MachineFaceToothObj["WormZFixOffset"]=MachineFineModifyObjPositive["WormZFixOffset"];
+MachineFaceToothObj["WormOAUZ"]=MachineFineModifyObjPositive["WormOAUZ"];
+MachineFaceToothObj["UYFix"]=MachineFineModifyObjPositive["UYFix"];
+MachineFaceToothObj["UZFix"]=MachineFineModifyObjPositive["UZFix"];
+MachineFaceToothObj["UFYFix"]=MachineObj["Ycw"];
+MachineFaceToothObj["UFZFix"]=500;(*加工对刀时候的Z坐标，对应面齿轮齿顶，由用户加工时给出*)
+MachineFaceToothObj["UFXFix"]=MachineObj["Xbc"];
+MachineFaceToothObj["WormCutCoor"]={-WormObj["Dwa"]/2,0,0,1};
+MachineFaceToothObj["TheryAngle"]=-Sign[i2w/.parwt]*ArcSin[dm1/2/(RMeanWorm)*Abs[i1w]/.parwt];(*理论导程角*)
+MachineFaceToothObj["FaceRRange"]={FaceGearRMin-2,FaceGearRMax+2}/.par2;(*面齿轮加工半径范围，内径和外径各往外扩了2mm*)
+MachineFaceToothObj["MachineUYOffset"]=MachineModifyExternalObj["MachineUYOffset"];
+MachineFaceToothObj["MachineUZOffset"]=MachineModifyExternalObj["MachineUZOffset"];
+MachineFaceToothObj["RIncre"]=1;
+MachineFaceToothObj["MachineDevReverse"]={ThetaCX->0,CUX->0,CUY->0,CUZ->0,betaCorrect->0}
+(*面齿轮加工时径向插补步长*)
+Out[299]= {ThetaCX->0,CUX->0,CUY->0,CUZ->0,betaCorrect->0}
+In[300]:= (mf0Sw[RotA,WormOAUX(*加工坐标系Z向*),InUx(*加工坐标系X向*),WormUZ(*加工坐标系Y向*),(*后续为固定参数*)WormXFixOffset,WormZFixOffset,WormOAUZ(*对应delataac*),UYFix,UZFix,UFXFix,UFYFix,UFZFix].{wx,wy,wz,1})[[1;;3]]
+Out[300]= {InUx-UFXFix+wy,-UFYFix+UYFix+WormOAUZ+(WormUZ+WormZFixOffset) Cos[RotA]+wz Cos[RotA]-WormXFixOffset Sin[RotA]+wx Sin[RotA],-UFZFix+UZFix+WormOAUX-WormXFixOffset Cos[RotA]+wx Cos[RotA]-(WormUZ+WormZFixOffset) Sin[RotA]-wz Sin[RotA]}
+In[301]:= (*根据面齿轮坐标系点与蜗杆坐标系点重合求WormOAUX，InUx，WormUZ值*)
+Clear[FGetOAUXUXUZFaceMachine]
+FGetOAUXUXUZFaceMachine[wx_,wy_,wz_,fx_,fy_,fz_,(*后面为固定参数*)RotA_,WormXFixOffset_,WormZFixOffset_,WormOAUZ_(*对应delataac*),UYFix_,UZFix_,UFXFix_,UFYFix_,UFZFix_]={WormOAUX,InUx,WormUZ}/.FullSimplify[Solve[(mf0Sw[RotA,WormOAUX(*加工坐标系Z向*),InUx(*加工坐标系X向*),WormUZ(*加工坐标系Y向*),(*后续为固定参数*)WormXFixOffset,WormZFixOffset,WormOAUZ(*对应delataac*),UYFix,UZFix,UFXFix,UFYFix,UFZFix].{wx,wy,wz,1})[[1;;3]]=={fx,fy,fz},{WormOAUX,InUx,WormUZ}]][[1]]
+FGetFGetOAUXUXUZFaceMachineObj[Vw_,Vf_,InObj_]:=FGetOAUXUXUZFaceMachine[Vw[[1]],Vw[[2]],Vw[[3]],Vf[[1]],Vf[[2]],Vf[[3]],(*后面为固定参数*)0,InObj["WormXFixOffset"],InObj["WormZFixOffset"],InObj["WormOAUZ"](*对应delataac*),InObj["UYFix"],InObj["UZFix"],InObj["UFXFix"],InObj["UFYFix"],InObj["UFZFix"]]
+Out[302]= {fz+UFZFix-UZFix+(WormXFixOffset-wx) Sec[RotA]+(fy+UFYFix-UYFix-WormOAUZ) Tan[RotA],fx+UFXFix-wy,-Sec[RotA] (-fy-UFYFix+UYFix+WormOAUZ+(WormZFixOffset+wz) Cos[RotA]+(-WormXFixOffset+wx) Sin[RotA])}
+In[304]:= FGetMachineCoorTooth[InVw_(*蜗杆坐标系中坐标点*),InVf_(*对应面齿轮坐标系中点*),InObj_]:=Module[{tmpSolve,tmpCoorInSr,tmpMachineCoor},
+tmpSolve=FGetFGetOAUXUXUZFaceMachineObj[InVw,InVf,InObj];
+(*Print[tmpSolve];*)
+tmpMachineCoor={tmpSolve[[2]],tmpSolve[[3]]+InObj["MachineUYOffset"],tmpSolve[[1]]+InObj["MachineUZOffset"],1};
+(*tmpCoorInSr=mmrSmw[0,tmpSolve[[1]],tmpSolve[[2]],tmpSolve[[3]],InObj["WormXFixOffset"],0,InObj["WormOAUZ"]].{0,0,0,1};
+tmpMachineCoor=mmSrForExternal[0,InObj["UYFix"],InObj["UZFix"]].tmpCoorInSr;*)
+Return[tmpMachineCoor];
+]
+In[305]:= (*生成对应一加工深度的加工路径*)
+FGetFaceToothMachineCoorList[InDepth_,InObj_,InMachineModifyObj_]:=Module[{tmpRList,ResultCoorList,tmpPathCoor},tmpRList=FGenDataByIncre[InObj["FaceRRange"][[2]],InObj["FaceRRange"][[1]],InObj["RIncre"]];
+ResultCoorList=Table[,{Length[tmpRList]}];
+Do[tmpPathCoor=mpfSw0Fine[-tmpRList[[i]](*其它为固定参量*),FaceGearRect[[2,1]]+InDepth].{0,0,0,1}/.InObj["MachineDevReverse"]/.InMachineModifyObj["ParRollModify"]/.{InOffsetAngle->MachineFaceToothObj["TheryAngle"]};
+ResultCoorList[[i]]=FGetMachineCoorTooth[{0,0,0,1},tmpPathCoor,InObj]
+
+,{i,Length[tmpRList]}];
+Return[ResultCoorList];
+]
+In[306]:= FGetFaceToothMachineCoorList[9,MachineFaceToothObj,MachineRoughModifyObjPositive]
+Out[306]= {{-183.906,-55.0983,616.,1},{-182.907,-55.115,616.,1},{-181.907,-55.1317,616.,1},{-180.907,-55.1483,616.,1},{-179.907,-55.165,616.,1},{-178.907,-55.1817,616.,1},{-177.907,-55.1983,616.,1},{-176.907,-55.215,616.,1},{-175.908,-55.2317,616.,1},{-174.908,-55.2483,616.,1},{-173.908,-55.265,616.,1},{-172.908,-55.2817,616.,1},{-171.908,-55.2983,616.,1},{-170.908,-55.315,616.,1},{-169.908,-55.3317,616.,1},{-168.909,-55.3483,616.,1},{-167.909,-55.365,616.,1},{-166.909,-55.3817,616.,1},{-165.909,-55.3983,616.,1},{-164.909,-55.415,616.,1},{-163.909,-55.4317,616.,1},{-162.909,-55.4483,616.,1},{-161.909,-55.465,616.,1},{-160.91,-55.4817,616.,1},{-159.91,-55.4983,616.,1}}

@@ -286,6 +286,7 @@ contains
 
     ! mw0StAFix - 计算变换矩阵（对应 Mathematica mw0StAFix）,已验证
     subroutine MachineWormModify_mw0StAFix_TAN(this, thetaG3, thetaG2, transformMatrix)
+    use TAN_BasicFunction
         implicit none
         class(MachineWormModify_TAN), intent(in) :: this
         real, intent(in) :: thetaG3, thetaG2
@@ -315,6 +316,7 @@ contains
         transformMatrix(3,3) = cosTheta
         transformMatrix(3,4) = cosTheta * fiToothUz - toothHeightAxisOffset * sinTheta
         transformMatrix(4,4) = 1d0
+        !call printMatrixByDeviceNum_TAN(transformMatrix,6)
     end subroutine MachineWormModify_mw0StAFix_TAN
 
     ! mtSw0AFix - 计算逆变换矩阵（对应 Mathematica mtSw0AFix）,已验证
@@ -641,14 +643,18 @@ contains
         deallocate(pTempFuncObjPrtList)
         return
     end function GetRollerThetaG2ByThetaG3H_Tan
-    !由thetaG3和H范围确定thetaG2范围,不考虑齿厚对应转角 FGetthetaG2Range,已验证
+    !由thetaG3和H范围确定thetaG2范围,不考虑齿厚对应转角 FGetthetaG2Range,已验证,添加最小值在前的判断
     subroutine FGetthetaG2RangeOneSide_TAN(InThetaG3,InMachineWormObj,OutThetaG2Range)
         implicit none
         real::InThetaG3,InHMin,InHMax
         type(MachineWormModify_TAN)::InMachineWormObj
+        real::TmpVar
         real::OutThetaG2Range(2)
         OutThetaG2Range(1)=GetRollerThetaG2ByThetaG3H_Tan(InThetaG3,InMachineWormObj%HMinCut,InMachineWormObj%GearPair%Worm)
         OutThetaG2Range(2)=GetRollerThetaG2ByThetaG3H_Tan(InThetaG3,InMachineWormObj%HMaxCut,InMachineWormObj%GearPair%Worm)  
+        TmpVar=minval(OutThetaG2Range)        
+        OutThetaG2Range(2)=maxval(OutThetaG2Range)
+        OutThetaG2Range(1)=TmpVar
         return
         end subroutine FGetthetaG2RangeOneSide_TAN
     !基于附加齿厚角计算thetaG2范围,FGetTwoSideThetaG2RangeTable,已验证
@@ -1185,7 +1191,7 @@ contains
     end subroutine FGetThetaG2RangeTable_TAN
     
     
-    !! FGetMachineCoorByThetaG2RangeAndH - 对应 Mathematica FGetMachineCoorByThetaG2RangeAndH
+    !! FGetMachineCoorByThetaG2RangeAndH - 对应 Mathematica FGetMachineCoorByThetaG2RangeAndH,已验证
     !! 对应一个H和thetaG3的所有加工点机器坐标
     !! 静态模块函数，不需要this参数
     !!添加起刀点
@@ -1322,7 +1328,7 @@ contains
     end subroutine FGetMachineCoorByThetaG2RangeAndH_TAN
                                            
  
-    !! WidthInSw0ByThetaGAndHForRough - 对应 Mathematica WidthInSw0ByThetaGAndHForRough
+    !! WidthInSw0ByThetaGAndHForRough - 对应 Mathematica WidthInSw0ByThetaGAndHForRough,已验证
     !! 对应一个高度的最小厚度函数
     !! 静态函数，不需要this参数
     real function WidthInSw0ByThetaGAndHForRough_TAN(InTheoryH, InThetaG3, InThetaG2Range, InMachineObjPositive, InMachineObjNegative) result(tmpZWidth)
@@ -1419,7 +1425,7 @@ contains
         deallocate(tmpFuncObjPrtList)
         return
     end function FGetHightByWidthForRough_Tan
-    !! FGenMachineCoorByThetaG3ForRough - 对应 Mathematica FGenMachineCoorByThetaG3ForRough
+    !! FGenMachineCoorByThetaG3ForRough - 对应 Mathematica FGenMachineCoorByThetaG3ForRough,已验证
     !! 生成对应1个theta3所有高度的机器轨迹列表
     !! 静态模块函数，不需要this参数
     subroutine FGenMachineCoorByThetaG3ForRough_TAN(InThetaG3, InMachineObjPositive, InMachineObjNegative,ResultMachineCoorList)
@@ -1492,31 +1498,10 @@ contains
         end do
         !添加起刀点和退刀路径
         allocate(tmpStorageMatrix(5,6))
-        !起刀路径，一会应该反向回退
-        !起刀点坐标,默认在退刀安全点位置，先沿轴线方向移动
-        tmpStorageMatrix(1:5,1)=InMachineObjPositive%MachineModifyObj%RetractCoor(1:5)
-        tmpStorageMatrix(1:5,2)=InMachineObjPositive%MachineModifyObj%RetractCoor(1:5)
-        tmpStorageMatrix(3,2)=tmpMachineCoorTable(1)%data(3,1)
-        tmpStorageMatrix(1:5,3)=tmpStorageMatrix(1:5,2)
-        !根据起点坐标和回退坐标情况确定是先转还是先移动X轴
-        if(InMachineObjPositive%MachineModifyObj%RetractCoor(3)<tmpMachineCoorTable(1)%data(3,1))then
-            !说明起点Z轴位置在加工点下方，走到起刀点再转动
-            tmpStorageMatrix(1,3)=tmpMachineCoorTable(1)%data(1,1)
-            tmpStorageMatrix(5,3)=tmpMachineCoorTable(1)%data(5,1)
-            !转动A轴
-            tmpStorageMatrix(1:5,4)=tmpStorageMatrix(1:5,3)            
-            tmpStorageMatrix(4,4)=tmpMachineCoorTable(1)%data(4,1) 
-        else
-            !说明起点Z轴位置在加工点上方，先转动再走到起刀点
-            !转动A轴
-            tmpStorageMatrix(4,3)=tmpMachineCoorTable(1)%data(4,1)
-            !移动到起刀点
-            tmpStorageMatrix(1:5,4)=tmpStorageMatrix(1:5,3)
-            tmpStorageMatrix(1,4)=tmpMachineCoorTable(1)%data(1,1)
-            tmpStorageMatrix(5,4)=tmpMachineCoorTable(1)%data(5,1)
-        end if
-
-        
+        !!起刀路径，一会应该反向回退
+        !!起刀点坐标,默认在退刀安全点位置，先沿轴线方向移动  
+        !生成起刀路径
+        call GenMachineCoorListFromRetractToCut_TAN(InMachineObjPositive%MachineModifyObj, tmpMachineCoorTable(1)%data(1:5,1), tmpStorageMatrix(1:5,1:4))
         !加上起刀点和退刀点，压平 
         call ResultMachineCoorList%init(5, tmpMachineCoorTable(size(tmpMachineCoorTable))%size*size(tmpMachineCoorTable) + 9)
         !压入起刀部分
@@ -1530,48 +1515,330 @@ contains
             end do
         end do
         !退刀部分
-        !退刀路径
-        !对应最后一个点的坐标变换矩阵
-        call InMachineObjPositive%MachineModifyObj%mmwSmrByMachineCoor(tmpRotA,0.0d0, ResultMachineCoorList%data(2,ResultMachineCoorList%size),ResultMachineCoorList%data(3,ResultMachineCoorList%size), tmpTransformMatrix)
-        !write(6,*) [ResultMachineCoorList%data(1,ResultMachineCoorList%size),0.0d0,ResultMachineCoorList%data(3,ResultMachineCoorList%size)]
-        !write(6,*) [tmpMachineCoorTable(tmpHCount)%data(1,tmpMachineCoorTable(tmpHCount)%size),0.0d0,ResultMachineCoorList%data(3,ResultMachineCoorList%size)]
-        !滚轮坐标系原点对应的蜗杆坐标系矢量
-        tmpStorageMatrix(1:4,5) = matmul(tmpTransformMatrix, [0d0,0d0,0d0,1d0])!蜗杆回退径向在绝对坐标系中矢量
-        !滚轮坐标系X轴负向InMachineObjPositive%CutRealDepth + InMachineObjPositive%CutStartHeight的坐标点重新与蜗杆矢量匹配，即可回退
-        call InMachineObjPositive%MachineModifyObj%FGetMachineCoorExternal( tmpStorageMatrix(1,5), tmpStorageMatrix(3,5), &      ! wx, wz
-                -(InMachineObjPositive%CutRealDepth + InMachineObjPositive%CutStartHeight), 0.0, &                                        ! rx, rz (滚轮坐标从CutterPT获取)
-                tmpRotA, tmpStorageMatrix(1:4,6)) 
-        !退到确保转轴角度不变
-        tmpStorageMatrix(4:5,6)=ResultMachineCoorList%data(4:5,ResultMachineCoorList%size)    
+        !!退刀路径
+        !!对应最后一个点的坐标变换矩阵
+        !call InMachineObjPositive%MachineModifyObj%mmwSmrByMachineCoor(tmpRotA,0.0d0, ResultMachineCoorList%data(2,ResultMachineCoorList%size),ResultMachineCoorList%data(3,ResultMachineCoorList%size), tmpTransformMatrix)
+        !!write(6,*) [ResultMachineCoorList%data(1,ResultMachineCoorList%size),0.0d0,ResultMachineCoorList%data(3,ResultMachineCoorList%size)]
+        !!write(6,*) [tmpMachineCoorTable(tmpHCount)%data(1,tmpMachineCoorTable(tmpHCount)%size),0.0d0,ResultMachineCoorList%data(3,ResultMachineCoorList%size)]
+        !!滚轮坐标系原点对应的蜗杆坐标系矢量
+        !tmpStorageMatrix(1:4,5) = matmul(tmpTransformMatrix, [0d0,0d0,0d0,1d0])!蜗杆回退径向在绝对坐标系中矢量
+        !!滚轮坐标系X轴负向InMachineObjPositive%CutRealDepth + InMachineObjPositive%CutStartHeight的坐标点重新与蜗杆矢量匹配，即可回退
+        !call InMachineObjPositive%MachineModifyObj%FGetMachineCoorExternal( tmpStorageMatrix(1,5), tmpStorageMatrix(3,5), &      ! wx, wz
+        !        -(InMachineObjPositive%CutRealDepth + InMachineObjPositive%CutStartHeight), 0.0, &                                        ! rx, rz (滚轮坐标从CutterPT获取)
+        !        tmpRotA, tmpStorageMatrix(1:4,6)) 
+        !!退到确保转轴角度不变
+        !tmpStorageMatrix(4:5,6)=ResultMachineCoorList%data(4:5,ResultMachineCoorList%size)  
+        !!确保退刀到位后蜗杆才开始转动
+        !tmpStorageMatrix(5,4)=tmpStorageMatrix(5,6)
+        !!write(6,*) tmpStorageMatrix(:,6)
+        !退刀点
+        
+        call GenReturnPointAfterCut_TAN(InMachineObjPositive%MachineModifyObj, ResultMachineCoorList%get(-1), TmpRotA, InMachineObjPositive%CutRealDepth, InMachineObjPositive%CutStartHeight, tmpStorageMatrix(1:5,5))
+        
+        
         !压入退刀部分
-        call ResultMachineCoorList%push_back(tmpStorageMatrix(1:3,6))
+        call ResultMachineCoorList%push_back(tmpStorageMatrix(1:5,5))        
         do i = 1,4
             call ResultMachineCoorList%push_back(tmpStorageMatrix(:,4-i+1))
+            !write(6,*) tmpStorageMatrix(:,4-i+1)
         end do
         call ResultMachineCoorList%Shrink_to_fit()
-
-        !
-        !        !退刀路径
-        !call InMachineObjPositive%mtSw0AFix(InThetaG3, 0.0d0, tmpTransformMatrix)        
-        !tmpStorageMatrix(1:4,1) = matmul(tmpTransformMatrix, [-1d0,0d0,0d0,0d0])!蜗杆回退径向在绝对坐标系中矢量
-        
-        !先走到X位置
-        !tmpStorageMatrix(1:2,2)
-        !
-        !tmpStorageMatrix(1:3,6) = tmpMachineCoorTable(tmpHCount)%data(1:3,tmpMachineCoorTable(tmpHCount)%size) + (tmpTheoryHMax-tmpTheoryHMin+1)*tmpStorageMatrix(1:3,1) !最后一个加工点坐标
-        !
-        !
-        !   subroutine MachineWormModify_mtSw0AFix_TAN(this, thetaG3, thetaG2, inverseTransformMatrix)
-        !
-        !call FConvertOneWayPointToOneWayList_TAN(tmpMachineCoorTable, ResultMachineCoorList)        !
         ! 释放临时数组
         deallocate(tmpThetaG2TheoryRange)
         deallocate(tmpTheoryTangentInSw)
         deallocate(tmpTransformMatrix)
         deallocate(tmpHList)
         deallocate(tmpMachineCoorTable)
-        deallocate(tmpStorageMatrix)
-    
+        deallocate(tmpStorageMatrix)    
     end subroutine FGenMachineCoorByThetaG3ForRough_TAN
+    ! 从某点按某A轴角度回退一定距离
+    ! 对应 Mathematica FReturnDistanceAsAAngle
+    ! InStartPoint: 起始点坐标 (至少3个分量)
+    ! InAAngle: A轴角度
+    ! InDist: 回退距离
+    ! OutEndPoint: 返回的终点坐标 (3个分量)
+    subroutine FReturnDistanceAsAAngle_TAN(InStartPoint, InAAngle, InDist, OutEndPoint)
+        implicit none
+        real, intent(in) :: InStartPoint(:)  ! 起始点坐标
+        real, intent(in) :: InAAngle         ! A轴角度
+        real, intent(in) :: InDist           ! 回退距离
+        real, intent(out) :: OutEndPoint(3)  ! 输出终点坐标    
+        
+        ! 对应 Mathematica: InStartPoint[[1;;3]]+{0,-Sin[InAAngle],-Cos[InAAngle]}*InDist
+        OutEndPoint(1) = InStartPoint(1) + 0.0d0 * InDist
+        OutEndPoint(2) = InStartPoint(2) - sin(InAAngle) * InDist
+        OutEndPoint(3) = InStartPoint(3) - cos(InAAngle) * InDist    
+    end subroutine FReturnDistanceAsAAngle_TAN
+    ! 生成从回退点到切削点的机床坐标列表
+    ! FGenMachineCoorListFromRetractToCut - 生成从回退位置到切削起始点的轨迹
+    ! InMachineModifyObj: 机床修整对象，包含回退坐标信息
+    ! InFirstCutPoint: 第一个切削点的机床坐标 [X, Y, Z, A, B]
+    ! OutMachineCoorList: 输出的机床坐标列表 (5, 4) - 四个过渡点
+    subroutine GenMachineCoorListFromRetractToCut_TAN(InMachineModifyObj, InFirstCutPoint, OutMachineCoorList)
+        implicit none
+        type(MachineModify_TAN), intent(in) :: InMachineModifyObj
+        real, intent(in) :: InFirstCutPoint(5)  ! [X, Y, Z, A, B]
+        real, intent(out) :: OutMachineCoorList(5, 4)  ! 4个过渡点        
+        ! 第1点：回退点坐标（保持所有轴在回退位置）
+        OutMachineCoorList(1:5, 1) = InMachineModifyObj%RetractCoor(1:5)        
+        ! 第2点：移动Y轴到切削Y坐标，B轴转到切削角度
+        OutMachineCoorList(1:5, 2) = InMachineModifyObj%RetractCoor(1:5)
+        OutMachineCoorList(2, 2) = InFirstCutPoint(2)  ! Y轴移动到位
+        OutMachineCoorList(5, 2) = InFirstCutPoint(5)  ! B轴转动到位        
+        ! 第3点：保持第2点坐标作为基准
+        OutMachineCoorList(1:5, 3) = OutMachineCoorList(1:5, 2)        
+        ! 判断Z轴关系，决定是先移动Z轴还是先转A轴
+        if (InMachineModifyObj%RetractCoor(3) > InFirstCutPoint(3)) then
+            ! 回退点Z轴在切削点上方，先移动Z轴再转A轴            
+            ! 第3点：Z轴移动到切削起始位置
+            OutMachineCoorList(3, 3) = InFirstCutPoint(3)            
+            ! 第4点：A轴转动到切削角度
+            OutMachineCoorList(1:5, 4) = OutMachineCoorList(1:5, 3)
+            OutMachineCoorList(4, 4) = InFirstCutPoint(4)
+        else
+            ! 回退点Z轴在切削点下方，先转A轴再移动Z轴（避免干涉）            
+            ! 第3点：A轴转动到切削角度
+            OutMachineCoorList(4, 3) = InFirstCutPoint(4)            
+            ! 第4点：Z轴移动到切削起始位置
+            OutMachineCoorList(1:5, 4) = OutMachineCoorList(1:5, 3)
+            OutMachineCoorList(3, 4) = InFirstCutPoint(3)
+        end if        
+    end subroutine GenMachineCoorListFromRetractToCut_TAN
+    ! 生成加工后的回退点坐标
+    ! GenReturnPointAfterCut - 根据最后加工点生成回退路径点
+    ! InMachineModifyObj: 机床修整对象
+    ! InLastMachineCoor: 最后一个加工点的机床坐标 [X, Y, Z, A, B]
+    ! InRotA: A轴旋转角度
+    ! InCutRealDepth: 实际切削深度
+    ! InCutStartHeight: 起刀高度
+    ! OutReturnPoint: 输出的回退点坐标 (5)
+    subroutine GenReturnPointAfterCut_TAN(InMachineModifyObj, InLastMachineCoor, InRotA, InCutRealDepth, InCutStartHeightOffset, OutReturnPoint)
+        implicit none
+        type(MachineModify_TAN), intent(in) :: InMachineModifyObj
+        real, intent(in) :: InLastMachineCoor(5)  ! [X, Y, Z, A, B]
+        real, intent(in) :: InRotA
+        real, intent(in) :: InCutRealDepth
+        real, intent(in) :: InCutStartHeightOffset
+        real, intent(out) :: OutReturnPoint(5)
+    
+        real,allocatable:: tmpTransformMatrix(:,:)
+        real,allocatable:: tmpWormVector(:)
+        real,allocatable :: tmpReturnCoor(:)
+        allocate(tmpTransformMatrix(4,4))
+        allocate(tmpWormVector(4))
+        allocate(tmpReturnCoor(4))
+    
+        ! 对应最后一个点的坐标变换矩阵
+        call InMachineModifyObj%mmwSmrByMachineCoor(InRotA, 0.0d0, InLastMachineCoor(2), InLastMachineCoor(3), tmpTransformMatrix)
+    
+        ! 滚轮坐标系原点对应的蜗杆坐标系矢量
+        tmpWormVector(1:4) = matmul(tmpTransformMatrix, [0d0, 0d0, 0d0, 1d0])
+    
+        ! 滚轮坐标系X轴负向InCutRealDepth + InCutStartHeight的坐标点重新与蜗杆矢量匹配，即可回退
+        call InMachineModifyObj%FGetMachineCoorExternal( &
+            tmpWormVector(1), tmpWormVector(3), &  ! wx, wz
+            -(InCutRealDepth + InCutStartHeightOffset), 0.0d0, &  ! rx, rz (滚轮坐标)
+            InRotA, tmpReturnCoor(1:4))
+    
+        ! 设置回退点坐标，保持转轴角度不变
+        OutReturnPoint(1:3) = tmpReturnCoor(1:3)
+        OutReturnPoint(4:5) = InLastMachineCoor(4:5)  ! A轴和B轴保持不变
+        deallocate(tmpTransformMatrix)
+        deallocate(tmpWormVector)
+        deallocate(tmpReturnCoor)
+    
+    end subroutine GenReturnPointAfterCut_TAN
+    
+    ! 获取单个thetaG3的精修坐标(单刀修过去),已验证
+    ! 对应 Mathematica FGetFineModifyCoorForSingleThetaG3ForOneSide,未验证
+    subroutine FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(this, InThetaG3, ResultCoorList,OutOptRotA)
+        use TAN_BasicFunction, only: FGenDataByIncre_Tan
+        implicit none
+        type(MachineWormModify_TAN), intent(inout),target :: this
+        real, intent(in) :: InThetaG3
+        type(vector_array_real), intent(out) :: ResultCoorList    
+        real, intent(out), optional :: OutOptRotA
+        ! 局部变量 - 所有数组改为allocatable
+        real, allocatable :: tmpPointInSt(:)
+        real, allocatable :: tmpHList(:)
+        real, allocatable :: tmpThetaG2List(:)
+        real, allocatable :: tmpThetaG2Range(:)
+        real, allocatable :: tmpWormEdgeZ1(:)
+        real, allocatable :: tmpEdgePTInSw01(:,:)
+        real, allocatable :: tmpTheoryPInSt1(:)
+        type(vector_array_real), allocatable :: tmpMachineCoorTable(:)
+        real, allocatable :: tmpTheoryTangentInSw(:)
+        real, allocatable :: tmpTransformMatrix(:,:)
+        real, allocatable :: tmpReturnCoor(:)
+        real :: tmpRotA
+        real :: returnDistance,tmpThetaG2Val
+        integer :: i, j, tmpHCount, tmpThetaG2Count
+        ! 分配基本数组
+        allocate(tmpPointInSt(4))
+        allocate(tmpThetaG2Range(2))
+        allocate(tmpWormEdgeZ1(2))
+        allocate(tmpEdgePTInSw01(4,4))
+        allocate(tmpTheoryPInSt1(4))
+        allocate(tmpTheoryTangentInSw(4))
+        allocate(tmpTransformMatrix(4,4))
+        allocate(tmpReturnCoor(5))    
+        !把激活滚轮改为精修滚轮
+        this%RollerActive=>this%RollerFine
+        ! 计算ThetaG2范围 - 对应 tmpThetaG2Range=FGetthetaG2RangeForOneSide[InThetaG3,InMachineObj["hMin"],InMachineObj["hMax"],InMachineObj["SideNotation"]]
+        call FGetthetaG2RangeOneSide_TAN(InThetaG3, this, tmpThetaG2Range)    
+        ! 生成H列表 - 对应 tmpHList=FGenDataByIncre[InMachineObj["hMax"],InMachineObj["hMin"],InMachineObj["DepthFeed"]]
+        call FGenDataByIncre_Tan(this%hMax, this%hMin, this%DepthFeed, tmpHList)
+        tmpHCount = size(tmpHList)    
+        ! 获取边缘点和理论点 - 对应 {tmpEdgePTInSw01,tmpPointInSt}=FGetZMeshEndInSw0ForSingleSideRough[InThetaG3,tmpThetaG2Range,InMachineObj["hMin"],InMachineObj]
+        call this%FGetZMeshEndInSw0ForSingleSideRough(InThetaG3, tmpThetaG2Range, this%hMin, tmpEdgePTInSw01, tmpTheoryPInSt1)
+    
+        ! 计算蜗杆切削边缘 - 对应 tmpWormEdgeZ1=FGetWormCutEdge[tmpEdgePTInSw01,InMachineObj]
+        call this%FGetWormCutEdge(tmpEdgePTInSw01, tmpWormEdgeZ1)
+    
+        ! 计算边缘对应的ThetaG2点 - 对应 tmpThetaG2Range=Table[FGetTheta2ByZw0TPVector[InThetaG3,tmpPointInSt,tmpWormEdgeZ1[[i]],InMachineObj["ParRollModify"]],{i,Length[tmpWormEdgeZ1]}]
+        do i = 1, 2
+            tmpThetaG2Range(i) = FGetThetaG2ByZw0ThoeryPointWithA_Tan(InThetaG3, tmpTheoryPInSt1, tmpWormEdgeZ1(i), this%GearPair%Worm)
+        end do    
+        ! 添加余量 - 对应 tmpThetaG2Range={Min[tmpThetaG2Range]-0.05,Max[tmpThetaG2Range]+0.05}
+        tmpThetaG2Val = minval(tmpThetaG2Range) - 0.05d0        
+        tmpThetaG2Range(2) = maxval(tmpThetaG2Range) + 0.05d0
+        tmpThetaG2Range(1) = tmpThetaG2Val    
+        ! 生成ThetaG2列表 - 对应 tmpThetaG2List=FGenDataByIncre[tmpThetaG2Range[[1]],tmpThetaG2Range[[2]],InMachineObj["ThetaG2Interp"]]
+        call FGenDataByIncre_Tan(tmpThetaG2Range(1), tmpThetaG2Range(2), this%ThetaG2Interp, tmpThetaG2List)
+        tmpThetaG2Count = size(tmpThetaG2List)    
+
+        ! 求RotA - 对应 tmpTheoryTangentInSw=mw0StAFix[InThetaG3,0].STheoryRollLineInStDh
+        call this%mw0StAFix(InThetaG3, 0.0d0, tmpTransformMatrix)
+        call this%STheoryRollLineInStDh(tmpTheoryTangentInSw)
+        tmpTheoryTangentInSw = matmul(tmpTransformMatrix, tmpTheoryTangentInSw)    
+        ! 计算RotA - 对应 tmpRotA=FGetRotAByVectorModify[tmpTheoryTangentInSw,InMachineObj["RollerCutterPT"][[2]]]
+        tmpRotA = this%FGetRotAByVectorModify(tmpTheoryTangentInSw, this%RollerActive%CutterPT(:,2))    
+        if (present(OutOptRotA)) then
+            OutOptRotA = tmpRotA
+        end if
+        ! 对应每一个H求机床坐标 - 对应 Do[tmpPointInSt=FGetPointByThoeryLineHightInSt[tmpHList[[i]]]; ResultMachineCoorTable[[i]]=Table[FGetMachineCoorByPointAtStWithRotA[InThetaG3,tmpThetaG2List[[j]],tmpRotA,tmpPointInSt,InMachineObj],{j,Length[tmpThetaG2List]}]]
+ 
+        allocate(tmpMachineCoorTable(tmpHCount+1))!多的这行为起刀行
+        
+        do i = 1, tmpHCount
+            ! 获取理论点 - 对应 tmpPointInSt=FGetPointByThoeryLineHightInSt[tmpHList[[i]]]
+            call FGetPointByThoeryLineHightInSt_TAN(tmpHList(i), this, tmpPointInSt)        
+            ! 初始化当前H的坐标列表
+            call tmpMachineCoorTable(i+1)%init(5, tmpThetaG2Count)        
+            ! 对每个ThetaG2计算机床坐标 - 对应 ResultMachineCoorTable[[i]]=Table[FGetMachineCoorByPointAtStWithRotA[InThetaG3,tmpThetaG2List[[j]],tmpRotA,tmpPointInSt,InMachineObj],{j,Length[tmpThetaG2List]}]
+            do j = 1, tmpThetaG2Count
+                ! 调用带RotA的机床坐标计算函数
+                call this%FGetMachineCoorWithRotA(InThetaG3, tmpThetaG2List(j), tmpRotA, tmpPointInSt, tmpReturnCoor(:))
+                call tmpMachineCoorTable(i+1)%push_back(tmpReturnCoor(:))
+            end do
+        end do
+        !添加起刀部分
+        call tmpMachineCoorTable(1)%init(5, 1) 
+        tmpReturnCoor(:) = tmpMachineCoorTable(2)%data(:, 1)    
+        call FReturnDistanceAsAAngle_TAN(tmpReturnCoor(:), tmpReturnCoor(4),  this%RollerActive%Hg+2d0, tmpReturnCoor(1:3))
+        call tmpMachineCoorTable(1)%push_back(tmpReturnCoor)
+        !tmpReturnCoor(:) = ResultCoorList%data(:, ResultCoorList%size - 1)    
+        !call FReturnDistanceAsAAngle_TAN(tmpReturnCoor(:), tmpReturnCoor(4),  (this%HMaxCut - this%HMinCut + this%RollerActive%Hg + 1.0d0) / cos(abs(tmpReturnCoor(4))), tmpReturnCoor(1:3))
+        
+        ! 将轨迹线转换为往复运动 - 对应 ResultCoorList=FConvertOneWayPointToDoubleWayList[ResultMachineCoorTable]
+        call FConvertOneWayPointToDoubleWayList_TAN(tmpMachineCoorTable, ResultCoorList, 2)    
+        ! 添加回退部分 - 对应 tmpReturnCoor={,}; tmpReturnCoor[[1]]=ResultCoorList[[-2]]; tmpReturnCoor[[2]]=Join[FReturnDistanceAsAAngle[...]]
+        ! tmpReturnCoor[[1]]是直接提刀，沿A轴角度方向回退一定距离
+        tmpReturnCoor(:) = ResultCoorList%data(:, ResultCoorList%size)    
+        
+        call FReturnDistanceAsAAngle_TAN(tmpReturnCoor(:), tmpReturnCoor(4),  (this%hMax - this%hMin + this%RollerActive%Hg + 1.0d0) , tmpReturnCoor(1:3))
+        !call FReturnDistanceAsAAngle_TAN(tmpReturnCoor(:), tmpReturnCoor(4),  (this%HMaxCut - this%HMinCut + this%RollerActive%Hg + 1.0d0) / cos(abs(tmpReturnCoor(4))), tmpReturnCoor(1:3))
+        !tmpReturnCoor(4,2) = tmpReturnCoor(4,1)  ! A轴角度不变
+        !tmpReturnCoor(5,2) = tmpReturnCoor(5,1)  ! B轴角度不变    
+        ! 将回退点添加到结果列表
+        call ResultCoorList%push_back(tmpReturnCoor)
+        !call ResultCoorList%push_back(tmpReturnCoor(:,2))
+        call ResultCoorList%shrink_to_fit()
+        !write(6,*) tmpReturnCoor(:,1)  
+        !write(6,*) ResultCoorList%get(-1)
+        !write(6,*) ResultCoorList%data(:,1)
+        !write(6,*) ResultCoorList%data(:,ResultCoorList%size) 
+        !write(6,*) tmpReturnCoor(:,1)  
+        !write(6,*) ResultCoorList%data(:,ResultCoorList%size)    
+        ! 释放所有临时数组
+        deallocate(tmpPointInSt)
+        deallocate(tmpHList)
+        deallocate(tmpThetaG2List)
+        deallocate(tmpThetaG2Range)
+        deallocate(tmpWormEdgeZ1)
+        deallocate(tmpEdgePTInSw01)
+        deallocate(tmpTheoryPInSt1)
+        deallocate(tmpMachineCoorTable)
+        deallocate(tmpTheoryTangentInSw)
+        deallocate(tmpTransformMatrix)
+        deallocate(tmpReturnCoor)    
+    end subroutine FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN
+    
+    ! 功能：生成单侧精修加工的完整NC坐标列表
+    ! 输入：
+    !   InMachineObj - 机床蜗杆修整对象
+    !   InThetaG3Count - ThetaG3离散点数量
+    ! 输出：
+    !   OutNCPointList - 完整的NC点列表（包含起刀、加工、退刀）    
+    subroutine GenFineModifyNCCoorForOneSide_TAN(InMachineObj, InThetaG3Count, OutNCPointList)    
+    use TAN_BasicFunction, only: BuildArithmeticList_Tan!, FConvertOneWayPointToOneWayList_TAN
+    implicit none
+    type(MachineWormModify_TAN):: InMachineObj
+    integer, intent(in) :: InThetaG3Count
+    type(vector_array_real), intent(out) :: OutNCPointList    
+    ! 局部变量
+    real, allocatable :: ThetaG3Range(:)
+    real, allocatable :: ThetaG3List(:)
+    type(vector_array_real), allocatable :: FineModifyNCCoor(:)
+    real, allocatable :: FineModifyStorageCoorList(:,:)
+    real :: tmpRotA
+    integer :: i
+    
+    ! 分配内存
+    allocate(ThetaG3Range(2))
+    allocate(ThetaG3List(InThetaG3Count))
+    allocate(FineModifyNCCoor(InThetaG3Count + 2))
+    allocate(FineModifyStorageCoorList(5, 5))
+    
+    ! 获取ThetaG3范围并生成等差数列
+    call FGetThetaG3RangeForOneSide_TAN(InMachineObj, ThetaG3Range)
+    call BuildArithmeticList_Tan(ThetaG3Range(1), ThetaG3Range(2), ThetaG3List)
+    
+    ! 生成走刀代码（不包括最后一个点）
+    do i = 1, InThetaG3Count - 1
+        call FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(InMachineObj, ThetaG3List(i), FineModifyNCCoor(i + 1))
+    end do
+    
+    ! 生成最后一个走刀点并获取旋转角
+    i = InThetaG3Count
+    call FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(InMachineObj, ThetaG3List(i), FineModifyNCCoor(i + 1), OutOptRotA=tmpRotA)
+    
+    ! 补充起刀代码
+    call GenMachineCoorListFromRetractToCut_TAN(InMachineObj%MachineModifyObj, FineModifyNCCoor(2)%data(1:5, 1), FineModifyStorageCoorList(1:5, 1:4))
+    call FineModifyNCCoor(1)%init(5, 4)
+    do i = 1, 4
+        call FineModifyNCCoor(1)%push_back(FineModifyStorageCoorList(:, i))
+    end do
+    
+    ! 补充退刀代码
+    call GenMachineCoorListFromRetractToCut_TAN(InMachineObj%MachineModifyObj, FineModifyNCCoor(InThetaG3Count + 1)%data(1:5, 1), FineModifyStorageCoorList(1:5, 1:4))
+    call GenReturnPointAfterCut_TAN(InMachineObj%MachineModifyObj, FineModifyNCCoor(InThetaG3Count + 1)%get(-1), tmpRotA, InMachineObj%CutRealDepth, InMachineObj%CutStartHeight, FineModifyStorageCoorList(1:5, 5))
+    call FineModifyNCCoor(InThetaG3Count + 2)%init(5, 5)
+    do i = 1, 5
+        call FineModifyNCCoor(InThetaG3Count + 2)%push_back(FineModifyStorageCoorList(:, 5 - i + 1))
+    end do
+    
+    ! 生成完整代码列表
+    call FConvertOneWayPointToOneWayList_TAN(FineModifyNCCoor, OutNCPointList)
+    call OutNCPointList%shrink_to_fit()
+    
+    ! 释放内存
+    deallocate(ThetaG3Range)
+    deallocate(ThetaG3List)
+    deallocate(FineModifyNCCoor)
+    deallocate(FineModifyStorageCoorList)
+    
+end subroutine GenFineModifyNCCoorForOneSide_TAN
+    
     
 end module TAN_MachineWormModify
