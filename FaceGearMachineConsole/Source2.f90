@@ -5,6 +5,8 @@ program main
     use TAN_FaceGear
     use TAN_InvGear
     use TAN_CubicSurf
+    use TAN_MachineFaceGrind
+    !use TAN_MachineFaceGrind
     !use TAN_CutPara
     use ConvexHull2D
     use convex_hull_graham
@@ -46,7 +48,9 @@ program main
     real,allocatable::TestFineThetaG3List(:)!精加工ThetaG3存储
     type(vector_array_real),allocatable::TestFineModifyNCCoor(:)!精修线点，前后加1行，对应起刀和退刀
     real,allocatable::TestFineModifyStorageCoorList(:,:)!精修点起刀和退刀坐标临时存储
+    !type(MachineFaceGrind_TAN)::TestFaceGrindMachine
     real::tmpRotA
+    TYPE(MachineFaceGrind_TAN)::TestFaceGrindMachine
     integer, allocatable :: hull(:)
         real :: points(2, 5)
     allocate(ptestHList(testHCount))
@@ -317,8 +321,13 @@ program main
     call GenFineModifyNCCoorForOneSide_TAN(TestMachineWormModifyN, 41, TestNCOutPointList)
     call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\TestFineFaceFortranNCNSide.dat')
     call ExportUGCurvePoint_Tan(TestNCOutPointList%data(1:3,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestFineFacePFortran.dat')
-    
-    
+    call MachineFaceGrind_Init_TAN(TestFaceGrindMachine, TestMachineWormModifyP, 500.0, 1.0)
+    call MachineFaceGrind_FGetMachineCoorTooth_TAN(TestFaceGrindMachine,[0.1,0.2,0.3,1.],[0.4,0.5,0.6,1.],TestMatrixMachine(1:4,1))
+    call GenGearGrindNCCoor_TAN(TestFaceGrindMachine, 9.0, TestNCOutPointList)
+    call ExportUGCurvePoint_Tan(TestNCOutPointList%data(1:3,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestGrindFacePFortran.dat')
+    call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,0,0,0],'D:\WorkSpace\HengXiang\120\NCCode\TestGrindFaceFortranNCNSide.dat')
+    !call MachineFaceGrind_CalculateGrindPath_TAN(,TestFaceGrindMachine, TestNCOutPointList)
+    !call TestFaceGrindMachine%init(TestMachineWormModifyP)
     !call FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(TestMachineWormModifyP,0.3,TestNCOutPointList)
     !    call TestMachineWormModifyP%mw0StAFix(0.3, -0.586095434444360, TestMatrix(1:4,1:4))
     !call printMatrixByDeviceNum_TAN(TestMatrix(1:4,1:4),6)

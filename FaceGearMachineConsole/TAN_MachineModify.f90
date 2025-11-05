@@ -12,7 +12,7 @@ module TAN_MachineModify
         real :: t = 60d0                 ! 厚度参数T
         real :: tf = 57d0                ! 厚度参数Tf
         real :: deltaac = 0.48d0         ! AC方向偏差
-        real :: deltaab = -0.5d0         ! AB方向偏差
+        real :: deltaab = -0.5d0         ! AB方向偏差        
     contains
         procedure :: init => machineBaseInitialize
     end type MachineBase_TAN
@@ -36,7 +36,9 @@ module TAN_MachineModify
         ! 两端面加工相关参数 (对应Mathematica中的新增参数)
         real :: machineUYOffset = 0d0     ! 对应MachineObj["Ycw"]+MachineObj["deltaac"]
         real :: machineUZOffset = 0d0     ! 对应MachineObj["zbd"]-MachineObj["deltaab"]
-        
+        real::  UYFix=0d0          ! 滚轮坐标系到机床坐标系Y轴固定偏置
+        real::  UZFix=0d0          ! 滚轮坐标系到机床坐标系Z轴固定偏置
+        type(MachineBase_TAN),pointer::BasePtr
     contains
         procedure :: init => machineModifyInitialize
         procedure :: destroy => machineModify_Destroy_TAN
@@ -60,7 +62,6 @@ contains
         class(MachineBase_TAN), intent(inout) :: this
         real, intent(in) :: inYpw, inYcw, inZbd, inTranssp, inXbc
         real, intent(in) :: inT, inTf, inDeltaac, inDeltaab
-        
         this%ypw = inYpw
         this%ycw = inYcw
         this%zbd = inZbd
@@ -78,7 +79,7 @@ contains
         use TAN_FaceRoller  ! 更新：使用合并后的TAN_FaceRoller模块
         implicit none
         class(MachineModify_TAN), intent(inout) :: this
-        type(MachineBase_TAN), intent(in) :: machineObj
+        type(MachineBase_TAN), intent(in),target :: machineObj
         type(MachineWorm_TAN), intent(in) :: wormObj
         type(FaceRoller_Tan), intent(in) :: rollerObjForExternal  ! 更新：使用合并后的FaceRoller_Tan类型
         real, intent(in), optional :: inRa                  ! ra参数现在是可选的
@@ -107,10 +108,13 @@ contains
         
         ! MachineModifyExternalObj["MachineUZOffset"]=MachineObj["zbd"]-MachineObj["deltaab"]
         this%machineUZOffset = machineObj%zbd - machineObj%deltaab
+        this%UYFix= machineObj%ypw + rollerObjForExternal%tg/2
+        this%UZFix= machineObj%zbd
         !write(6,*) [ this%WormXFixOffset, this%WormZFixOffset, this%WormOAUZ]
         !计算退刀坐标
         call FGetMachineCoorExternal_TAN(this,wormObj%Dwa0/2d0+2.0 , 0.0, -rollerObjForExternal%Dg/2d0, 0.0,0.0, this%RetractCoor)
         this%RetractCoor(4:5)=0d0
+        this%BasePtr=>machineObj
     end subroutine machineModifyInitialize
     subroutine machineModify_Destroy_TAN(this)
         implicit none

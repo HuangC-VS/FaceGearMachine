@@ -1,0 +1,112 @@
+In[199]:= (*外圆蜗杆点方程坐标*)
+WormEXModifyCircleInSw0[Theta_,Ra_,WormXOffset_]={Ra*Cos[Theta]+WormXOffset,0,Ra*Sin[Theta],1}
+Out[199]= {WormXOffset+Ra Cos[Theta],0,Ra Sin[Theta],1}
+In[200]:= (*根据渐开线高度坐标求theta*)
+Clear[GetWormEXCirclethetaByZRaInSw0,GetWormEXCirclethetaByHeightXRaInSw0,GetWormEXCircleCoorByWidthRaInSw0,GetWormEXCircleCoorByHeightRaInSw0]
+GetWormEXCirclethetaByHeightRaInSw0[InInvHeight_,Ra_]=FullSimplify[(theta/.Solve[WormEXModifyCircleInSw0[theta,Ra,WormXOffset][[1]]==(InInvHeight+WormXOffset),{theta}]/.Subscript[\[ConstantC], 1]->0)[[2]]](*根据高度坐标求theta*)
+GetWormEXCirclethetaByWidthRaInSw0[InInvWidth_,Ra_]=FullSimplify[(theta/.Solve[WormEXModifyCircleInSw0[theta,Ra,WormXOffset][[3]]==InInvWidth,{theta}]/.Subscript[\[ConstantC], 1]->0)[[2]]]
+GetWormEXCircleCoorByHeightRaInSw0[InInvHeight_,Ra_,WormXOffset_]=FullSimplify[WormEXModifyCircleInSw0[GetWormEXCirclethetaByHeightRaInSw0[InInvHeight,Ra],Ra,WormXOffset]]
+GetWormEXCircleCoorByWidthRaInSw0[InInvWidth_,Ra_,WormXOffset_]=FullSimplify[WormEXModifyCircleInSw0[GetWormEXCirclethetaByWidthRaInSw0[InInvWidth,Ra],Ra,WormXOffset]]
+Out[201]= ArcCos[InInvHeight/Ra]
+Out[202]= ArcSin[InInvWidth/Ra]
+Out[203]= {InInvHeight+WormXOffset,0,Sqrt[1-InInvHeight^2/Ra^2] Ra,1}
+Out[204]= {Sqrt[1-InInvWidth^2/Ra^2] Ra+WormXOffset,0,InInvWidth,1}
+In[205]:= 
+In[206]:= Clear[FGenExCircleModifyCoor]
+In[207]:= (*根据齿高坐标通过theta离散值均分求单层的双刀面点位*)
+FGenInvXYListByWidthLimAndDelta[InWidthLim_(*砂轮半厚度*),InHeightMax_(*修整时虚拟齿轮齿顶圆最大有效坐标，确定修整范围*),InRa_(*修整时设定的虚拟齿轮修整半径*),InWormXOffset_,InDeltaTheta_]:=Module[{tmpXMax(*渐开线最大高度*),tmpXMin(*渐开线最小高度*),tmpthetaMax,tmpthetaMin,tmpPointCount,tmpThetaList,tmpPointTable},
+If[InHeightMax>InRa,tmpXMax=InRa,tmpXMax=InHeightMax];
+tmpXMin=GetWormEXCircleCoorByWidthRaInSw0[InWidthLim,InRa,InWormXOffset][[1]]-InWormXOffset;
+tmpthetaMax=GetWormEXCirclethetaByHeightRaInSw0[tmpXMin,InRa];
+tmpthetaMin=GetWormEXCirclethetaByHeightRaInSw0[tmpXMax,InRa];
+tmpPointCount=Ceiling[Abs[(tmpthetaMax-tmpthetaMin)]/InDeltaTheta]+1;
+If[tmpPointCount<2,tmpPointCount=2];(*保证最少两个点*)
+(*分别生成左右两侧的刀路点*)
+tmpPointTable={,};
+tmpThetaList=GenValueList[-tmpthetaMax,-tmpthetaMin,tmpPointCount];
+tmpPointTable[[1]]=Table[WormEXModifyCircleInSw0[tmpThetaList[[i]],InRa,InWormXOffset],{i,Length[tmpThetaList]}];
+tmpThetaList=GenValueList[tmpthetaMax,tmpthetaMin,tmpPointCount];
+tmpPointTable[[2]]=Table[WormEXModifyCircleInSw0[tmpThetaList[[i]],InRa,InWormXOffset],{i,Length[tmpThetaList]}];
+Return[tmpPointTable]
+]
+Clear[FGenExCircleModifyCoor]
+
+
+In[209]:= (*外圆柱面坐标点生成*)
+FGenExCircleModifyCoorInSw0[InRa0_,InRa_,InDepthIncre_,InTwP_,InTwN_]:=Module[{TmpDepthList,TmpPointCount,TmpIncr,TmpPointCoorTable,TmpPointCoorList},
+TmpPointCount=Ceiling[(InRa0-InRa)/(InDepthIncre)];
+TmpIncr=(InRa0-InRa)/(TmpPointCount+1);
+TmpDepthList=GenValueList[InRa0-TmpIncr,InRa,TmpPointCount];
+TmpPointCoorTable=Table[{{TmpDepthList[[i]],0,InTwP,1},{TmpDepthList[[i]],0,InTwN,1}},{i,Length[TmpDepthList]}];
+TmpPointCoorList=FConvertOneWayPointToDoubleWayList[TmpPointCoorTable];
+TmpPointCoorList=Join[TmpPointCoorList,{TmpPointCoorList[[1]]}];(*回到起刀位置*)
+Return[TmpPointCoorList];
+]
+In[210]:= 
+(*基于Sw0点序列和步进长度生成加工对应点*)
+Clear[FGenMachineCoorPointBySw0PointList]
+FGenMachineCoorPointBySw0PointList[InSw0PointList_,InRollerObj_,InMachineModifyObj_,InBZRatio_(*B轴转速和Z轴走刀量比值*),InSideNotation_]:=Module[{TmpVector,ResultCoorList,TmpRollerZ},
+If[InSideNotation==1,TmpRollerZ=InRollerObj["Sa"]/2,TmpRollerZ=-InRollerObj["Sa"]/2];
+TmpVector=Table[,{i,5}];
+ResultCoorList=Table[,{Length[InSw0PointList]}];
+Do[TmpVector[[1;;4]]=FGetMachineCoorExternal[InSw0PointList[[i,1]],InSw0PointList[[i,3]],-InRollerObj["Da"]/2,TmpRollerZ,0,InMachineModifyObj];
+TmpVector[[4]]=0;
+TmpVector[[5]]=InBZRatio*InSw0PointList[[i,3]];
+ResultCoorList[[i]]=TmpVector;
+,{i,Length[ResultCoorList]}];
+Return[ResultCoorList]
+]
+In[212]:= (*加工坐标生成生成*)
+FGenExCircleModifyCoor[InDeltaTheta_,InRollerObj_,InWormObj_,InMachineModifyObj_]:=Module[{TmpRaMax,TmpRaMin,TmpRaModifyLineCount,TmpRaModifyIncre,TmpRaList,TmpInvXYLineListInSw0,TmpInvXYLineListInSw02,TmpInvXYLineListInSw0P,TmpInvXYLineListInSw0N,TmpInvXYLineListInSw0POneWay,TmpInvXYLineListInSw0NOneWay,TmpExCircleMachineCoorTable,TmpExCircleListInSw0, TmpExCircleMachineCoorList,TmpVector,TmpRotBZRatio,ResultCoorList},
+(*先看分多少层*)
+TmpRaMax=Sqrt[(InMachineModifyObj["Ra"])^2+(InWormObj["Tw"]/2)^2];
+TmpRaMin=InMachineModifyObj["Ra"];
+TmpRaModifyLineCount=Ceiling[(TmpRaMax-TmpRaMin)/(InWormObj["DeltaDepthForCylinda"])];
+TmpRaModifyIncre=(TmpRaMax-TmpRaMin)/(TmpRaModifyLineCount+1);
+TmpRaList=GenValueList[TmpRaMax-TmpRaModifyIncre,TmpRaMin,TmpRaModifyLineCount];
+(*正面点*)
+TmpInvXYLineListInSw0P=Table[,{i,Length[TmpRaList]}];
+(*反面点*)
+TmpInvXYLineListInSw0N=Table[,{i,Length[TmpRaList]}];
+
+(*生成虚拟坐标点列表*)
+Do[{TmpInvXYLineListInSw0P[[i]],TmpInvXYLineListInSw0N[[i]]}=FGenInvXYListByWidthLimAndDelta[InWormObj[["Tw"]]/2+InWormObj["OverCutLengthForCylinda"],
+InMachineModifyObj[["Ra"]]+InWormObj["OverCutLengthForCylinda"]/8,
+TmpRaList[[i]],
+InWormObj["XOffset"],
+InDeltaTheta],{i,Length[TmpRaList]}];
+TmpInvXYLineListInSw0POneWay=FConvertOneWayPointToDoubleWayList[TmpInvXYLineListInSw0P];
+TmpInvXYLineListInSw0NOneWay=FConvertOneWayPointToDoubleWayList[TmpInvXYLineListInSw0N];
+
+
+(*外圆柱坐标修整坐标*)
+TmpExCircleListInSw0=FGenExCircleModifyCoorInSw0[InWormObj["Dwa0"]/2,InWormObj["Dwa"]/2,InWormObj["DeltaDepthForCylinda"],-InWormObj["Tw"]/2-InWormObj["OverCutLengthForCylinda"],
+InWormObj["Tw"]/2+InWormObj["OverCutLengthForCylinda"]+InRollerObj["Sa"]];
+(*生成修整坐标，补充A轴和B轴*)
+TmpExCircleMachineCoorTable=Table[,{i,7}];
+TmpRotBZRatio=(2*Pi)/(2/3*InRollerObj["Sa"])(*B轴转动角度比单位长度,每转走2/3的齿顶宽度*);
+TmpVector=Table[,{5}];
+(*外圆柱面点*)
+TmpExCircleMachineCoorTable[[2]]=FGenMachineCoorPointBySw0PointList[TmpExCircleListInSw0,InRollerObj,InMachineModifyObj,TmpRotBZRatio,1];
+(*正侧面点点*)
+TmpExCircleMachineCoorTable[[3]]=FGenMachineCoorPointBySw0PointList[TmpInvXYLineListInSw0POneWay,InRollerObj,InMachineModifyObj,TmpRotBZRatio,1];
+(*负侧面点点*)
+TmpExCircleMachineCoorTable[[5]]=FGenMachineCoorPointBySw0PointList[TmpInvXYLineListInSw0NOneWay,InRollerObj,InMachineModifyObj,TmpRotBZRatio,-1];
+(*起刀刀路*)
+TmpExCircleMachineCoorTable[[1]]=Table[,{1}];
+TmpExCircleMachineCoorTable[[1,1]]=InMachineModifyObj["RetractCoor"];
+(*正侧面到负侧面的安全刀路*)
+TmpExCircleMachineCoorTable[[4]]=Table[,{2}];
+TmpExCircleMachineCoorTable[[4,1]]=TmpExCircleMachineCoorTable[[3,-1]];
+TmpExCircleMachineCoorTable[[4,1,3]]=TmpExCircleMachineCoorTable[[2,1,3]];
+TmpExCircleMachineCoorTable[[4,2]]=TmpExCircleMachineCoorTable[[4,1]];
+TmpExCircleMachineCoorTable[[4,2,2]]=TmpExCircleMachineCoorTable[[5,1,2]];
+TmpExCircleMachineCoorTable[[4,2,5]]=TmpExCircleMachineCoorTable[[5,1,5]];
+(*负侧面加工完成的安全刀路*)
+TmpExCircleMachineCoorTable[[6]]=Table[,{2}];
+TmpExCircleMachineCoorTable[[6,1]]=TmpExCircleMachineCoorTable[[5,-1]];
+TmpExCircleMachineCoorTable[[6,1,3]]=TmpExCircleMachineCoorTable[[2,1,3]];
+TmpExCircleMachineCoorTable[[6,2]]=InMachineModifyObj["RetractCoor"];
+ResultCoorList=FConvertOneWayPointToOneWayList[TmpExCircleMachineCoorTable];
+Return[ResultCoorList]
+]
