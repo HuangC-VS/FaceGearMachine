@@ -24,20 +24,23 @@ module TAN_MachineWormModify
         real :: HMaxCut = 0d0            ! 加工时对应齿廓范围的最大高度        
         ! 加工控制参数
         real, allocatable :: EdgeZ(:)    ! 蜗杆边缘Z坐标数组（修改为可分配数组）
-        real :: ZInterpDist = 1d0        ! Z向插补距离
+        real :: ZInterpDist = 1d0        ! Z向插补距离，在粗修时同一高度上相邻两点的Z向距离，考虑可以设置为滚轮宽度
         real :: ZFeedRate = 0.1d0        ! Z进给速度（无用）
-        real :: DepthFeed = 1d0          ! 每轮循环深度进给量
+        !real :: DepthFeed = 1d0          ! 每轮循环深度进给量
         real :: DepthFeedRough = 1d0   ! 粗加工每轮循环深度进给量
         real :: DepthFeedFine = 1d0     ! 精加工每轮循环深度进给量
         real :: ThetaG2Interp = 0d0      ! 刀具转角增量
         real :: CutStartHeight = 2d0      ! 起刀
-        real :: CutRealDepth = 0d0      ! 实际切削深度
+        real :: CutRealDepth = 0d0      ! 实际切削深度        
         integer :: ThetaG3Count = 41     ! 单面螺旋线数
+        real:: WormRoughModifySpeed=0d0 ! 蜗杆粗修转速
+        real:: WormFindModifySpeed=0d0 ! 蜗杆精修转速
+        real::  WormRoughFeedRate=0d0 ! 蜗杆粗修进给速度
+        real::  WormFineFeedRate=0d0 ! 蜗杆精修进给速度
         real :: SideTolerance = 0.02d0   ! 侧边余量
         real, allocatable :: ThetaG2MeshRange(:)     ! ThetaG2展成加工范围（修改为可分配数组）
         real, allocatable :: ThetaG2ModifyRange(:)   ! ThetaG2展成加工范围（修改为可分配数组）
-        real, allocatable :: ThetaG3ModifyRange(:)   ! ThetaG3修整加工范围（修改为可分配数组）
-        
+        real, allocatable :: ThetaG3ModifyRange(:)   ! ThetaG3修整加工范围（修改为可分配数组）        
         integer :: SideNotation = 0      ! 边标识，对应 FaceWorm_Tan%InvGearPtr%SideNotation
         
         ! 新增的可分配数组成员
@@ -86,13 +89,19 @@ module TAN_MachineWormModify
 contains
 
     ! 初始化 MachineWormModify_TAN
-    subroutine MachineWormModify_Init_TAN(this, gearPair, machineModifyObj, FineRollerObj,MachineWormObj)
+    subroutine MachineWormModify_Init_TAN(this, gearPair, machineModifyObj, FineRollerObj,MachineWormObj,InDeepFeedRought,InDeepFeedFine,InSideTolerence,InThetaG2Interp,InZInterpDist,InWormSpeed)
         implicit none
         class(MachineWormModify_TAN),target, intent(inout) :: this
         type(FaceGearPair_Tan), target, intent(in) :: gearPair
         type(MachineModify_TAN), target, intent(in) :: machineModifyObj
         type(FaceRoller_Tan), intent(in) :: FineRollerObj  ! 更新：使用合并后的FaceRoller_Tan类型
         type(MachineWorm_TAN), target, intent(in) :: MachineWormObj
+        real, intent(in), optional :: InDeepFeedRought  ! 粗加工深度进给量
+        real, intent(in), optional :: InDeepFeedFine    ! 精加工深度进给量
+        real, intent(in), optional :: InSideTolerence     ! 侧边余量
+        real,intent(in), optional :: InThetaG2Interp       ! 刀具转角增量
+        real, intent(in), optional :: InZInterpDist         ! Z向插补距离
+        real, intent(in), optional :: InWormSpeed         ! 蜗杆修整转速
         ! 设置对象引用
         this%GearPair => gearPair
         this%MachineModifyObj => machineModifyObj
@@ -115,8 +124,7 @@ contains
             this%ThetaG2AddAngle = 0d0
             this%WormAddAngle = 0d0
         end if        
-        ! 设置 ThetaG2Interp 从度转换为弧度（0.2度 = 0.00349066弧度）
-        this%ThetaG2Interp = 0.2d0 * Degree
+
         ! 分配可分配数组内存
         if (.not. allocated(this%EdgeZ)) then
             allocate(this%EdgeZ(2))
@@ -147,6 +155,40 @@ contains
             allocate(this%ThetaG3ModifyRange(2))
             this%ThetaG3ModifyRange = 0d0
         end if        
+        if (present(InDeepFeedRought)) then
+            this%DepthFeedRough = InDeepFeedRought
+        else
+            this%DepthFeedRough = 0.02d0
+        end if
+        if (present(InDeepFeedFine)) then
+            this%DepthFeedFine = InDeepFeedFine
+        else
+            this%DepthFeedFine = 0.02d0
+        end if
+        if (present(InSideTolerence)) then
+            this%SideTolerance = InSideTolerence
+        else
+            this%SideTolerance = 0.08d0
+        end if
+        if (present(InThetaG2Interp)) then
+            this%ThetaG2Interp = InThetaG2Interp
+        else
+            this%ThetaG2Interp = 0.2d0 * Degree ! 设置 ThetaG2Interp 从度转换为弧度（0.2度 = 0.00349066弧度）
+        end if
+        if (present(InZInterpDist)) then
+            this%ZInterpDist = InZInterpDist
+        else
+            this%ZInterpDist  = this%RollerRough%sa
+        end if
+        if (present(InWormSpeed)) then
+            this%WormRoughModifySpeed = InWormSpeed
+            this%WormFindModifySpeed = InWormSpeed
+            this%WormRoughFeedRate =real(ceiling(GetWormModifyFeedSpeed_TAN(this%WormRoughModifySpeed,this%GearPair%Worm%iwg2,this%GearPair%InvGear%rm1)))
+            this%WormFineFeedRate = this%WormRoughFeedRate
+        else
+            this%WormRoughModifySpeed = 0d0
+            this%WormFindModifySpeed = 0d0
+        end if
 
         call this%SetBasicParameters()  ! 初始化基本加工参数
     end subroutine MachineWormModify_Init_TAN
@@ -1483,7 +1525,7 @@ contains
         ! tmpHCount=Ceiling[(tmpTheoryHMax-tmpTheoryHMin)/InMachineObjPositive["DepthFeed"]]
         ! tmpHCount=Floor[(tmpHCount+1)/2]*2
         ! tmpHList=GenValueList[tmpTheoryHMax,tmpTheoryHMin,tmpHCount]
-        tmpHCount = ceiling((tmpTheoryHMax - tmpTheoryHMin) / InMachineObjPositive%DepthFeed)
+        tmpHCount = ceiling((tmpTheoryHMax - tmpTheoryHMin) / InMachineObjPositive%DepthFeedRough)
         !tmpHCount = ((tmpHCount + 1) / 2) * 2  ! 确保偶数
         allocate(tmpHList(tmpHCount))        
         ! 使用BuildArithmeticList_Tan生成等差数列（注意：从大到小）
@@ -1551,6 +1593,58 @@ contains
         deallocate(tmpMachineCoorTable)
         deallocate(tmpStorageMatrix)    
     end subroutine FGenMachineCoorByThetaG3ForRough_TAN
+    !生成粗切点
+    subroutine GenRoughModifyNCCoor_TAN(InRoughCutCount,InMachineWormModifyP,InMachineWormModifyN,OutNCOutPointList)
+    use TAN_BasicFunction, only: BuildArithmeticList_Tan
+    implicit none
+    integer, intent(in) :: InRoughCutCount
+    type(MachineWormModify_TAN), intent(in) :: InMachineWormModifyP,InMachineWormModifyN
+    type(vector_array_real), intent(out) :: OutNCOutPointList
+    real, allocatable :: tmpThetaG3Range(:)
+    real, allocatable :: tmpThetaG3List(:)    
+    type(vector_array_real), allocatable :: TmpNCPointStorageTable(:)
+    integer:: i,tmpMidIndex,tmpEndIndex
+    allocate(tmpThetaG3Range(2))
+    call FGetThetaG3RangeForTwoSide_TAN(InMachineWormModifyP,InMachineWormModifyN,tmpThetaG3Range)
+    !依次输出NC点
+    allocate (tmpThetaG3List(InRoughCutCount))
+    !建thetaG3等差列表
+    call BuildArithmeticList_Tan(tmpThetaG3Range(1),tmpThetaG3Range(2),tmpThetaG3List)
+    tmpMidIndex=(InRoughCutCount+1)/2
+    tmpEndIndex=size(tmpThetaG3List,1)
+    tmpThetaG3List(tmpMidIndex)=0d0  !确保中间点为0度    
+    allocate(TmpNCPointStorageTable(tmpEndIndex))
+    call FGenMachineCoorByThetaG3ForRough_TAN(tmpThetaG3List(tmpMidIndex), InMachineWormModifyP, InMachineWormModifyN,TmpNCPointStorageTable(1))   
+    do i=1,tmpMidIndex-1
+        call FGenMachineCoorByThetaG3ForRough_TAN(tmpThetaG3List(i), InMachineWormModifyP, InMachineWormModifyN,TmpNCPointStorageTable(i+1))
+    end do
+    do i=tmpMidIndex+1,tmpEndIndex
+        call FGenMachineCoorByThetaG3ForRough_TAN(tmpThetaG3List(i), InMachineWormModifyP, InMachineWormModifyN,TmpNCPointStorageTable(i))
+    end do
+    call FConvertOneWayPointToOneWayList_TAN(TmpNCPointStorageTable, OutNCOutPointList)
+    
+    deallocate(tmpThetaG3Range)
+    deallocate(tmpThetaG3List)
+    deallocate(TmpNCPointStorageTable)
+    end subroutine GenRoughModifyNCCoor_TAN
+    
+    !生成粗切NC代码到文件
+    subroutine GenWormRoughNCCodeToFile_TAN(InRoughCutCount,InMachineWormModifyP,InMachineWormModifyN,OutFilePath)    
+    use TAN_BasicFunction, only: num_to_str
+    implicit none
+    integer, intent(in) :: InRoughCutCount
+    type(MachineWormModify_TAN), intent(in) :: InMachineWormModifyP,InMachineWormModifyN
+    character(len=*), intent(in) :: OutFilePath
+    type(vector_array_real) :: tmpNCOutPointList
+    call GenRoughModifyNCCoor_TAN(3,InMachineWormModifyP,InMachineWormModifyN,tmpNCOutPointList)
+    !进给速度
+    open(unit=600, file=OutFilePath)
+    write(600,*) "G94 F"//num_to_str(InMachineWormModifyP%WormRoughFeedRate) !进给速度
+    close(600)
+    call ExportNCCode6AxisToFile_TAN(tmpNCOutPointList,[1,1,1,1,1,0],OutFilePath,1)
+    return
+    end subroutine GenWormRoughNCCodeToFile_TAN
+    
     ! 从某点按某A轴角度回退一定距离
     ! 对应 Mathematica FReturnDistanceAsAAngle
     ! InStartPoint: 起始点坐标 (至少3个分量)
@@ -1687,7 +1781,7 @@ contains
         ! 计算ThetaG2范围 - 对应 tmpThetaG2Range=FGetthetaG2RangeForOneSide[InThetaG3,InMachineObj["hMin"],InMachineObj["hMax"],InMachineObj["SideNotation"]]
         call FGetthetaG2RangeOneSide_TAN(InThetaG3, this, tmpThetaG2Range)    
         ! 生成H列表 - 对应 tmpHList=FGenDataByIncre[InMachineObj["hMax"],InMachineObj["hMin"],InMachineObj["DepthFeed"]]
-        call FGenDataByIncre_Tan(this%hMax, this%hMin, this%DepthFeed, tmpHList)
+        call FGenDataByIncre_Tan(this%hMax, this%hMin, this%DepthFeedFine, tmpHList)
         tmpHCount = size(tmpHList)    
         ! 获取边缘点和理论点 - 对应 {tmpEdgePTInSw01,tmpPointInSt}=FGetZMeshEndInSw0ForSingleSideRough[InThetaG3,tmpThetaG2Range,InMachineObj["hMin"],InMachineObj]
         call this%FGetZMeshEndInSw0ForSingleSideRough(InThetaG3, tmpThetaG2Range, this%hMin, tmpEdgePTInSw01, tmpTheoryPInSt1)
@@ -1781,64 +1875,90 @@ contains
     ! 输出：
     !   OutNCPointList - 完整的NC点列表（包含起刀、加工、退刀）    
     subroutine GenFineModifyNCCoorForOneSide_TAN(InMachineObj, InThetaG3Count, OutNCPointList)    
-    use TAN_BasicFunction, only: BuildArithmeticList_Tan!, FConvertOneWayPointToOneWayList_TAN
+        use TAN_BasicFunction, only: BuildArithmeticList_Tan!, FConvertOneWayPointToOneWayList_TAN
+        implicit none
+        type(MachineWormModify_TAN):: InMachineObj
+        integer, intent(in) :: InThetaG3Count
+        type(vector_array_real), intent(out) :: OutNCPointList    
+        ! 局部变量
+        real, allocatable :: ThetaG3Range(:)
+        real, allocatable :: ThetaG3List(:)
+        type(vector_array_real), allocatable :: FineModifyNCCoor(:)
+        real, allocatable :: FineModifyStorageCoorList(:,:)
+        real :: tmpRotA
+        integer :: i
+    
+        ! 分配内存
+        allocate(ThetaG3Range(2))
+        allocate(ThetaG3List(InThetaG3Count))
+        allocate(FineModifyNCCoor(InThetaG3Count + 2))
+        allocate(FineModifyStorageCoorList(5, 5))
+    
+        ! 获取ThetaG3范围并生成等差数列
+        call FGetThetaG3RangeForOneSide_TAN(InMachineObj, ThetaG3Range)
+        call BuildArithmeticList_Tan(ThetaG3Range(1), ThetaG3Range(2), ThetaG3List)
+    
+        ! 生成走刀代码（不包括最后一个点）
+        do i = 1, InThetaG3Count - 1
+            call FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(InMachineObj, ThetaG3List(i), FineModifyNCCoor(i + 1))
+        end do
+    
+        ! 生成最后一个走刀点并获取旋转角
+        i = InThetaG3Count
+        call FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(InMachineObj, ThetaG3List(i), FineModifyNCCoor(i + 1), OutOptRotA=tmpRotA)
+    
+        ! 补充起刀代码
+        call GenMachineCoorListFromRetractToCut_TAN(InMachineObj%MachineModifyObj, FineModifyNCCoor(2)%data(1:5, 1), FineModifyStorageCoorList(1:5, 1:4))
+        call FineModifyNCCoor(1)%init(5, 4)
+        do i = 1, 4
+            call FineModifyNCCoor(1)%push_back(FineModifyStorageCoorList(:, i))
+        end do
+    
+        ! 补充退刀代码
+        call GenMachineCoorListFromRetractToCut_TAN(InMachineObj%MachineModifyObj, FineModifyNCCoor(InThetaG3Count + 1)%data(1:5, 1), FineModifyStorageCoorList(1:5, 1:4))
+        call GenReturnPointAfterCut_TAN(InMachineObj%MachineModifyObj, FineModifyNCCoor(InThetaG3Count + 1)%get(-1), tmpRotA, InMachineObj%CutRealDepth, InMachineObj%CutStartHeight, FineModifyStorageCoorList(1:5, 5))
+        call FineModifyNCCoor(InThetaG3Count + 2)%init(5, 5)
+        do i = 1, 5
+            call FineModifyNCCoor(InThetaG3Count + 2)%push_back(FineModifyStorageCoorList(:, 5 - i + 1))
+        end do
+    
+        ! 生成完整代码列表
+        call FConvertOneWayPointToOneWayList_TAN(FineModifyNCCoor, OutNCPointList)
+        call OutNCPointList%shrink_to_fit()
+    
+        ! 释放内存
+        deallocate(ThetaG3Range)
+        deallocate(ThetaG3List)
+        deallocate(FineModifyNCCoor)
+        deallocate(FineModifyStorageCoorList)
+    
+    end subroutine GenFineModifyNCCoorForOneSide_TAN
+    
+    !生成精切NC代码到文件
+    subroutine GenWormFineNCCodeToFile_TAN(InMachineWormModify, InNiap,OutFilePath)    
+    use TAN_BasicFunction, only: num_to_str
     implicit none
-    type(MachineWormModify_TAN):: InMachineObj
-    integer, intent(in) :: InThetaG3Count
-    type(vector_array_real), intent(out) :: OutNCPointList    
-    ! 局部变量
-    real, allocatable :: ThetaG3Range(:)
-    real, allocatable :: ThetaG3List(:)
-    type(vector_array_real), allocatable :: FineModifyNCCoor(:)
-    real, allocatable :: FineModifyStorageCoorList(:,:)
-    real :: tmpRotA
-    integer :: i
-    
-    ! 分配内存
-    allocate(ThetaG3Range(2))
-    allocate(ThetaG3List(InThetaG3Count))
-    allocate(FineModifyNCCoor(InThetaG3Count + 2))
-    allocate(FineModifyStorageCoorList(5, 5))
-    
-    ! 获取ThetaG3范围并生成等差数列
-    call FGetThetaG3RangeForOneSide_TAN(InMachineObj, ThetaG3Range)
-    call BuildArithmeticList_Tan(ThetaG3Range(1), ThetaG3Range(2), ThetaG3List)
-    
-    ! 生成走刀代码（不包括最后一个点）
-    do i = 1, InThetaG3Count - 1
-        call FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(InMachineObj, ThetaG3List(i), FineModifyNCCoor(i + 1))
-    end do
-    
-    ! 生成最后一个走刀点并获取旋转角
-    i = InThetaG3Count
-    call FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(InMachineObj, ThetaG3List(i), FineModifyNCCoor(i + 1), OutOptRotA=tmpRotA)
-    
-    ! 补充起刀代码
-    call GenMachineCoorListFromRetractToCut_TAN(InMachineObj%MachineModifyObj, FineModifyNCCoor(2)%data(1:5, 1), FineModifyStorageCoorList(1:5, 1:4))
-    call FineModifyNCCoor(1)%init(5, 4)
-    do i = 1, 4
-        call FineModifyNCCoor(1)%push_back(FineModifyStorageCoorList(:, i))
-    end do
-    
-    ! 补充退刀代码
-    call GenMachineCoorListFromRetractToCut_TAN(InMachineObj%MachineModifyObj, FineModifyNCCoor(InThetaG3Count + 1)%data(1:5, 1), FineModifyStorageCoorList(1:5, 1:4))
-    call GenReturnPointAfterCut_TAN(InMachineObj%MachineModifyObj, FineModifyNCCoor(InThetaG3Count + 1)%get(-1), tmpRotA, InMachineObj%CutRealDepth, InMachineObj%CutStartHeight, FineModifyStorageCoorList(1:5, 5))
-    call FineModifyNCCoor(InThetaG3Count + 2)%init(5, 5)
-    do i = 1, 5
-        call FineModifyNCCoor(InThetaG3Count + 2)%push_back(FineModifyStorageCoorList(:, 5 - i + 1))
-    end do
-    
-    ! 生成完整代码列表
-    call FConvertOneWayPointToOneWayList_TAN(FineModifyNCCoor, OutNCPointList)
-    call OutNCPointList%shrink_to_fit()
-    
-    ! 释放内存
-    deallocate(ThetaG3Range)
-    deallocate(ThetaG3List)
-    deallocate(FineModifyNCCoor)
-    deallocate(FineModifyStorageCoorList)
-    
-end subroutine GenFineModifyNCCoorForOneSide_TAN
-    
+    integer, intent(in) :: InNiap
+    type(MachineWormModify_TAN), intent(in) :: InMachineWormModify
+    character(len=*), intent(in) :: OutFilePath
+    type(vector_array_real) :: tmpNCOutPointList
+    call GenFineModifyNCCoorForOneSide_TAN(InMachineWormModify, InNiap, tmpNCOutPointList)
+    !进给速度
+    open(unit=600, file=OutFilePath)
+    write(600,*) "G94 F"//num_to_str(InMachineWormModify%WormFineFeedRate) !进给速度
+    close(600)
+    call ExportNCCode6AxisToFile_TAN(tmpNCOutPointList,[1,1,1,1,1,0],OutFilePath,1)
+    return
+    end subroutine GenWormFineNCCodeToFile_TAN
+
+    !计算进给速度
+    real function GetWormModifyFeedSpeed_TAN(InWormRotSpeed,InIwg2,InInvRm) result(ans)
+        implicit none
+        real, intent(in) :: InWormRotSpeed,InIwg2,InInvRm
+        real::tmpInvRotSpeed
+        tmpInvRotSpeed=abs(InWormRotSpeed/InIwg2)
+        ans=2*pi*tmpInvRotSpeed*InInvRm
+        return
+    end function GetWormModifyFeedSpeed_TAN
     
 end module TAN_MachineWormModify

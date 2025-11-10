@@ -11,6 +11,7 @@ module TAN_MachineWorm
         real :: overCutLengthForCylinda = 2d0        ! 两端超切量
         real :: invExternalOffsetBaseX = 0d0         ! 蜗杆外圆加工时基本偏置量X
         real :: invExternalOffsetBaseY = 0d0         ! 蜗杆外圆加工时基本偏置量Y
+        real :: XOffset = 0d0                      ! 蜗杆X方向加工时候的偏置量
         
     contains
         procedure :: init => machineWormInitialize
@@ -21,17 +22,19 @@ module TAN_MachineWorm
 contains
     
     ! 初始化蜗杆参数
-    subroutine machineWormInitialize(this, inDwa0, inDwa, inTw, inS,inDeltaDepth, inOverCutLength)
+    subroutine machineWormInitialize(this, inDwa0, inDwa, inTw, inS,inDeltaDepth, inOverCutLength,InModifyXOffset)
         implicit none
         class(MachineWorm_TAN), intent(inout) :: this
         real, intent(in) :: inDwa0, inDwa, inTw, inS
-        real, intent(in) :: inDeltaDepth, inOverCutLength        
+        real, intent(in) :: inDeltaDepth, inOverCutLength 
+        real, intent(in) :: InModifyXOffset
         this%dwa0 = inDwa0
         this%dwa = inDwa
         this%tw = inTw
         this%s = inS
         this%deltaDepthForCylinda = inDeltaDepth
         this%overCutLengthForCylinda = inOverCutLength
+        this%XOffset = InModifyXOffset
     end subroutine machineWormInitialize
     
     ! 计算到蜗杆中心的距离

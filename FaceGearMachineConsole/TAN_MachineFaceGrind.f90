@@ -363,11 +363,13 @@ contains
         type(MachineFaceGrind_TAN), intent(in) :: this
         real, intent(in) :: InDepth
         type(vector_array_real), intent(out) :: outCoorList        
-        real, allocatable :: tmpRList(:)
+        real, pointer :: tmpRList(:)
         real, allocatable :: tmpMachineCoor(:)
         integer :: i, tmpRCount        
         allocate(tmpMachineCoor(4))        
-        call FGenDataByIncre_Tan(this%FaceRRange(2), this%FaceRRange(1), this%RIncre, tmpRList)
+        !call FGenDataByIncre_Tan(this%FaceRRange(2), this%FaceRRange(1), this%RIncre, tmpRList)
+        !直接用直线插补，不加中间点
+        call BuildArithmeticListAndCreatSpace_Tan(this%FaceRRange(2), this%FaceRRange(1), 2, tmpRList)
         tmpRCount = size(tmpRList)        
         call outCoorList%init(4, tmpRCount)        
         do i = 1, tmpRCount
@@ -396,7 +398,6 @@ contains
         call GearGrindNCCoor(1)%push_back(tmpCoor)
         ! 补充退刀代码
         call GearGrindNCCoor(3)%init(4,2)
-        call MachineFaceGrind_FGetFaceToothMachineCoorList_TAN(InMachineObj, InDepth, GearGrindNCCoor(3))
         tmpCoor= GearGrindNCCoor(2)%data(:,GearGrindNCCoor(2)%size)
         tmpCoor(3)= tmpCoor(3)+ InDepth + 5!Z轴起刀高度5mm
         call GearGrindNCCoor(3)%push_back(tmpCoor)
@@ -407,5 +408,63 @@ contains
         deallocate(GearGrindNCCoor)
         return
     end subroutine GenGearGrindNCCoor_TAN
+    
+    subroutine GenGearGrindNCCodeToFile_TAN(InMachineObj,InInitDepth,InTargeDepth,InDepthIncr,InGrindSpeed,InFeedSpeed,InRotC,InWormN,InFaceGearZ,filePath)
+        implicit none
+        class(MachineFaceGrind_TAN), intent(in) :: InMachineObj
+        real, intent(in) :: InInitDepth, InDepthIncr, InTargeDepth
+        real:: InGrindSpeed!砂轮转速
+        real:: InFeedSpeed!进给速度
+        real::InRotC!C轴初始角度
+        real::InWormN!蜗杆齿数
+        real::InFaceGearZ!面齿轮齿数
+        character(len=*), intent(in) :: filePath
+        real,pointer:: tmpDepthList(:)        
+        type(vector_array_real),allocatable:: tmpNCPointTable(:)
+        type(vector_array_real):: tmpNCPointList
+        integer::tmpDepthCount,i
+        ! 设定转速和头文件
+        open(unit=600, file=filePath)
+        write(600,*) 'G94 G90'  ! 设置单位为毫米
+        write(600,*) "F"//num_to_str(int(abs(InGrindSpeed))) !进给速度
+        !设定电子齿轮，留白
+        write(600,*) 'EGOFS(C)'!关闭电子齿轮功能
+        write(600,*) 'EDDEL(C)'!删除电子齿轮功能
+        !转到C对刀初始位置
+        write(600,*) 'G01 C'//num_to_str((abs(InRotC)),3) !转到C对刀初始位置
+        !转到B轴为0
+        write(600,*) 'G01 B0' !转到B轴为0
+        write(600,*) 'EGDEF(C,B,0)'   !新建立C轴与B和A的同步    其中C为跟随轴，B和A为引导轴，数字1或0表示跟随轴额定值或实际值
+        write(600,*) 'EGON(C,"FINE",B,'//num_to_str(abs(InWormN),3)//','//num_to_str(abs(InFaceGearZ),3)
+        !主轴旋转
+        write(600,*) "M3 S"//num_to_str(int(abs(InWormN)),3) !主轴正转
+        !进给速度        
+        close(600)                
+        ! 生成深度列表
+        tmpDepthCount=ceiling(abs(InTargeDepth-InInitDepth)/abs(InDepthIncr))
+        if (tmpDepthCount<1) then
+            tmpDepthCount=1
+        end if
+        allocate(tmpNCPointTable(tmpDepthCount))
+        call BuildArithmeticListAndCreatSpace_Tan(InInitDepth,InTargeDepth,tmpDepthCount,tmpDepthList)
+        do i=1,tmpDepthCount
+            call GenGearGrindNCCoor_TAN(InMachineObj, tmpDepthList(i), tmpNCPointTable(i))
+        end do
+        call FConvertOneWayPointToOneWayList_TAN(tmpNCPointTable, tmpNCPointList)
+        call ExportNCCode6AxisToFile_TAN(tmpNCPointList,[1,1,1,0,0,0],filePath,1)
+
+
+        !
+        !
+        !do i=1,tmpDepthCount
+        !    call GenGearGrindNCCoor_TAN(InMachineObj, tmpDepthList(i), tmpNCPointList)
+        !end do
+        !call GenGearGrindNCCoor_TAN(InMachineObj, InTargeDepth, tmpNCPointList)
+        
+        
+        deallocate(tmpNCPointTable)
+        deallocate(tmpDepthList)
+        !call FWriteNCCodeByPointList_Tan(tmpNCPointList, filePath, 1000d0, 500d0, 200d0, 50d0, 5d0)
+    end subroutine GenGearGrindNCCodeToFile_TAN
 
 end module TAN_MachineFaceGrind

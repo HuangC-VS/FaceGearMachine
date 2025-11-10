@@ -1,0 +1,229 @@
+program main
+    use TAN_NumericAlgebra
+    use TAN_BasicFunction
+    use TAN_FaceGearPair
+    use TAN_FaceGear
+    use TAN_InvGear
+    use TAN_CubicSurf
+    use TAN_MachineFaceGrind
+    use TAN_MachineWormExCircle
+    use TAN_FaceGearMain
+    !use TAN_FaceGearPairMachine
+    !use TAN_MachineFaceGrind
+    !use TAN_CutPara
+    use ConvexHull2D
+    use convex_hull_graham
+    !use TAN_FaceGearPairMachine
+    use TAN_FaceRoller  ! 更新：使用合并后的TAN_FaceRoller模块
+    use TAN_MachineWorm
+    use TAN_MachineModify
+    use TAN_MachineWormModify   ! 更新：使用新的模块名
+    use iso_c_binding, only: c_ptr, c_f_pointer,c_loc
+    implicit none
+    type(FaceGearPair_Tan),target::testFaceGear,testFaceGear2
+    type(FaceGearMain_Tan)::TestMachine
+    type(FaceMachineDev_TAN)::TestMachineDev,testMachineDev2
+    type(c_ptr),pointer::testFunPtr(:)
+    type(FaceCutPara_Tan)::testCutParaP,testCutParaN
+    type(FaceGearPairInput_Tan)::gear
+    type(FaceCutPara_Tan)::testCutPara
+    integer::FineThetaG3Count=41
+    integer::i,j
+    REAL::testCoor(10)
+    real,pointer::ptestHList(:),ptestTList(:),pTestInvPoint(:,:,:),pTestPoint(:,:,:)
+    real,allocatable,target::testVector(:),testVector2(:),Testvector3(:)
+    real,allocatable,target::TestMatrix(:,:),TestvectorMachine(:)
+    real,allocatable::TestMatrixMachine(:,:)
+    integer::testHCount=21,testTCount=15
+    real,target::TestThetaG2,TestH
+    real,allocatable::TestOutPointTable(:,:,:)
+    type(MachineWorm_TAN)::TestMachineWorm
+    type(FaceRoller_Tan)::TestMachineRoughRoller  ! 更新：使用合并后的FaceRoller_Tan类型
+    type(FaceRoller_Tan)::TestMachineFineRoller
+    type(MachineModify_TAN)::TestMachineModify
+    type(machineBase_Tan)::TestMachineBase
+    type(MachineWormModify_TAN)::TestMachineWormModifyP,TestMachineWormModifyN
+    type(MachineWormExCircle_TAN)::TestMachineWormExCircle
+    type(vector_array_real)::TestNCInPointTable(4),TestNCOutPointList
+    type(vector_array_real),allocatable::TmpNCPointStorageTable(:)
+    real::testThetaG2RangeTable(2,2)
+    real::testThetaG3Range(2)
+    real,allocatable::testThetaG3List(:)!为奇数，保证有0的点
+    real,allocatable::TestFineModifyEndStorage(:,:)!精加工进刀和退刀存储
+    real,allocatable::TestFineThetaG3Range(:)!ThetaG3范围
+    real,allocatable::TestFineThetaG3List(:)!精加工ThetaG3存储
+    type(vector_array_real)::TmpTotalRoughSortedCoor!粗加工坐标临时存储
+    type(vector_array_real),allocatable::TmpPointTable(:)!临时存储点坐标,用于排序
+    type(vector_array_real),allocatable::TestFineModifyNCCoor(:)!精修线点，前后加1行，对应起刀和退刀
+    real,allocatable::TestFineModifyStorageCoorList(:,:)!精修点起刀和退刀坐标临时存储
+    
+    
+    !type(TAN_FaceGearPairMachine)::TestMachineMain
+    !type(MachineFaceGrind_TAN)::TestFaceGrindMachine
+    real::tmpRotA
+    TYPE(MachineFaceGrind_TAN)::TestFaceGrindMachine
+    integer::tmpMidIndex,tmpEndIndex
+    integer, allocatable :: hull(:)
+        real :: points(2, 5)
+    allocate(ptestHList(testHCount))
+    allocate(ptestTList(testTCount))
+    allocate(pTestInvPoint(4,testTCount,testHCount))
+    allocate(pTestPoint(4,41,29))
+    allocate(testFunPtr(5))
+    allocate(TestvectorMachine(90))    
+    
+    allocate(TestMatrix(90,4))
+    
+        
+!    基本参数定义
+    !齿轮副基本参数  
+    gear%SideNotation = 1
+    gear%beta = -90*degree
+    gear%alphan = 25*degree
+    gear%Mn = 4.0d0
+    gear%Z1 = 23.0d0
+    gear%Z2 = 86.0d0
+    gear%BB = 20.0d0
+    gear%HaX = 1.25d0
+    gear%HfX = 1.0d0
+    gear%R1=162 !面齿轮内径
+    gear%R2=182 !面齿轮外径
+    ! 滚轮基本参数赋值
+    gear%Dg = 160.0d0
+    gear%AlphanTooth = 20.0*degree
+    gear%Sg = 1.3d0
+    gear%Hg = 1.0d0
+    gear%Tg = 45.0d0
+    gear%Ypm =-247.5d0        
+    ! 蜗杆基本参数赋值
+    gear%Dwa0=250.16d0  !蜗杆初始大径
+    gear%DaWorm = 250.0d0    
+    gear%Tw=42.d0  !蜗杆毛坯厚度
+    gear%S=41.d0  !蜗杆刃宽
+    gear%deltaS=1!半径方向的修整进给量,图5，图16
+    gear%SideTolerence=0.02!砂轮当前余量RL，图16
+    gear%DeltaDepthForCylinda=0.02d0  !蜗杆外圆修整吃刀量,对应图15的径向进给增量
+    gear%WormN = 1.0d0
+    gear%SpiralNotation = -1
+    !机床基本参数,基于MachineBase_TAN，机床基本参数结构体
+    gear%ypw = -247.5d0           ! 滚轮基准位置
+    gear%ycw = -196.165d0         ! 砂轮基准位置
+    gear%zbd = 1068.443d0         ! 轴向基准位置
+    gear%transsp = 0d0            ! 传动参数
+    gear%xbc = 0.068d0            ! X轴偏置
+    gear%t = 60d0                 ! 厚度参数T
+    gear%tf = 57d0                ! 厚度参数Tf
+    gear%deltaac = 0.48d0         ! AC方向偏差
+    gear%deltaab = -0.5d0         ! AB方向偏差  
+    !加工参数设置
+    gear%Niap=41
+    !磨齿相关
+    gear%z0=500d0!初始对刀时Z坐标，应对应面齿轮齿顶位置
+    !图19
+    gear%CInit=0d0!初始对刀时C轴位置
+    gear%StartDepth=7.7!磨削深度
+    gear%TargeDepth=9!磨削深度
+    gear%DepthIncr=0.01!磨削深度增量
+    gear%GrindSpeed=2000!砂轮转速
+    gear%GrindFeedSpeed=16!进刀速度
+    gear%WormModifySpeed=245d0!蜗杆修整转速r/min,图16
+    !后台设定
+    gear%OverCutLengthForCylinda=2d0  !蜗杆外圆两端超切量，目前先不用前端输入    
+    gear%RoughCutCount=3 !粗切角度分割数,为奇数，保证有0的点,这个参数不用用户输入
+    
+    !gear%SideNotation=1  !对应齿轮面，1-Z正向面，-1-Z反向面
+    !gear%beta=-90*degree  !面齿轮轴线与蜗杆轴线夹角，单位度
+    !gear%alphan=25*degree  !齿轮法向压力角，单位度
+    !gear%Mn=1.d0  !模数
+    !gear%Z1=23.d0  !小齿轮齿数
+    !gear%Z2=86.d0  !面齿轮齿数
+    !gear%BB=20.d0  !齿宽
+    !gear%HaX=1.25d0  !顶高系数
+    !gear%HfX=1.d0  !根高系数
+    !!滚轮基本参数
+    !gear%Dg=160.d0  !滚轮直径
+    !gear%AlphanTooth=20.0*degree  !滚轮法向压力角
+    !gear%Sg=1.3d0  !滚轮齿顶厚
+    !gear%Hg=1.0d0  !滚轮齿高收缩量
+    !gear%Tg=45.d0  !滚轮宽度
+    !gear%Ypm=-247.5
+    !!蜗杆基本参数
+    !gear%Dwa0=250.16d0  !蜗杆初始大径
+    !gear%DaWorm=250d0  !蜗杆大径
+    !gear%Tw=42.d0  !蜗杆毛坯厚度
+    !gear%S=41.d0  !蜗杆刃宽
+    !gear%DeltaDepthForCylinda=0.02d0  !蜗杆外圆修整吃刀量
+    !gear%OverCutLengthForCylinda=2d0  !蜗杆外圆两端超切量
+    !gear%WormN=1.d0  !蜗杆齿数
+    !gear%SpiralNotation=-1!旋向标识，-1右旋，1左旋    
+    !!机床基本参数,基于MachineBase_TAN，机床基本参数结构体
+    !gear%ypw = -247.5d0           ! 滚轮基准位置
+    !gear%ycw = -196.165d0         ! 砂轮基准位置
+    !gear%zbd = 1068.443d0         ! 轴向基准位置
+    !gear%transsp = 0d0            ! 传动参数
+    !gear%xbc = 0.068d0            ! X轴偏置
+    !gear%t = 60d0                 ! 厚度参数T
+    !gear%tf = 57d0                ! 厚度参数Tf
+    !gear%deltaac = 0.48d0         ! AC方向偏差
+    !gear%deltaab = -0.5d0         ! AB方向偏差         
+        
+    !机床误差测试参数
+    TestMachineDev%CUX=0.5
+    TestMachineDev%CUY=-0.2
+    TestMachineDev%betaCorrect=0.1*degree
+    !初始测试，计算出蜗杆的修整参数
+    call testCutPara%init(1.0)
+    call TestMachine%GearSideP%DefinePara(gear)
+    call TestMachine%GearSideP%GenBasicFace()
+    gear%SideNotation=-1
+    call TestMachine%GearSideN%DefinePara(gear)
+    call TestMachine%GearSideN%GenBasicFace()
+    !call testCutParaP%Init(1.0)
+    !call testCutParaN%Init(1.0)
+    !write(6,*)'第一面齿廓偏差测试'
+    call GetWormProfileCutPara_Tan(TestMachine%GearSideN%InvGear,TestMachine%GearSideN%Worm,testCutParaN)
+    call GetWormProfileCutPara_Tan(TestMachine%GearSideP%InvGear,TestMachine%GearSideP%Worm,testCutParaP)
+
+    write(6,*) testCutParaP%ItgCoef
+    write(6,*) testCutParaN%ItgCoef
+    !
+    !!机床加工代码，参数初始化
+    !call TestMachineWorm%init(gear%Dwa0, gear%DaWorm, gear%Tw, gear%S, gear%DeltaDepthForCylinda, gear%OverCutLengthForCylinda, abs(TestMachine%GearSideP%Worm%XOffset))
+    !!call TestMachineWorm%init(250.16, 250.0, 42.0, 41.0, 0.02, 2.0,abs(TestMachine%GearSideP%Worm%XOffset))    
+    !call TestMachineBase%init(gear%ypw, gear%ycw, gear%zbd, gear%transsp, gear%xbc, gear%t, gear%tf, gear%deltaac, gear%deltaab)
+    !!基础蜗杆参数计算
+    !call machineWormCalculateTMeanToW(TestMachineWorm,TestMachineBase%Tf,TestMachineBase%T)
+    !!call TestMachineBase%init(-247.5, -196.165, 1068.443, 0.0, 0.068, 60.0, 57.0, 0.48, -0.5)
+    !!蜗杆砂轮修整测试,修整基础运动模型初始化
+    !call TestMachineModify%init(TestMachineBase,TestMachineWorm,TestMachine%GearSideP%Worm%Roller)
+    !! 更新：使用新的初始化方法，现在只需要一个滚轮对象
+    !call TestMachineFineRoller%Init(TestMachine%GearSideP%Worm%Roller,gear%Hg)
+    !call TestMachineWormModifyP%init(TestMachine%GearSideP,TestMachineModify,TestMachineFineRoller,TestMachineWorm)
+    !call TestMachineFineRoller%Init(TestMachine%GearSideN%Worm%Roller,gear%Hg)
+    !call TestMachineWormModifyN%init(TestMachine%GearSideN,TestMachineModify,TestMachineFineRoller,TestMachineWorm)
+    !
+    !!生成加工代码
+    !!粗切代码生成
+    !call GenRoughModifyNCCoor_TAN(3,TestMachineWormModifyP,TestMachineWormModifyN,TestNCOutPointList)
+    !call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\RoughCut.dat')
+    !
+    !!精切代码
+    !!正面
+    !call GenFineModifyNCCoorForOneSide_TAN(TestMachineWormModifyP, gear%Niap, TestNCOutPointList)
+    !call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\FineCutPSide.dat')
+    !!负面
+    !call GenFineModifyNCCoorForOneSide_TAN(TestMachineWormModifyN, 41, TestNCOutPointList)
+    !call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\FineCutNSide.dat')
+    !!外圆修整代码
+    !call FGenExCircleModifyCoor_TAN(Gear%ExCircleThetaIncr, TestMachineWormModifyP%RollerRough, TestMachineWormModifyP%MachineWormObj,TestMachineWormModifyP%MachineModifyObj, TestNCOutPointList)
+    !call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\ExCircleCut.dat')
+    !
+    !!磨齿轮
+    !call MachineFaceGrind_Init_TAN(TestFaceGrindMachine, TestMachineWormModifyP, Gear%Z0, 1.0)!可选是否加入误差参数
+    !call GenGearGrindNCCoor_TAN(TestFaceGrindMachine, 9.0, TestNCOutPointList)   
+
+    !TmpPointTable(1)=TestNCOutPointList
+    
+    call GenGearPairMachiningNCCode_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\NCCode\')
+    
+    end program main

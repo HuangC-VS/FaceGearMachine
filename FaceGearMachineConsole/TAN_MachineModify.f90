@@ -582,10 +582,11 @@ contains
     !   inMoveAxisList - 运动轴标志(6轴)
     !   filePath - 输出文件路径
     !-----------------------------------------------------------------------
-    subroutine ExportNCCode6AxisToFile_TAN( inPointList, inMoveAxisList, filePath)
+    subroutine ExportNCCode6AxisToFile_TAN( inPointList, inMoveAxisList, filePath,IsAppend)
         implicit none
         type(vector_array_real), intent(in) :: inPointList
         integer, intent(in) :: inMoveAxisList(6)
+        integer, intent(in), optional :: IsAppend!是否追加写入，默认0覆盖
         character(len=*), intent(in) :: filePath
         character(len=100), allocatable :: ncCodeList(:)
         integer :: i
@@ -594,7 +595,12 @@ contains
         call FGenNCCodeByPointList6Aixes_TAN(inPointList, inMoveAxisList, ncCodeList)
         
         ! 打开文件并写入
-        open(unit=502, file=filePath)
+        if (present(IsAppend)) then
+            open(unit=502, file=filePath,position='append')
+        else
+            open(unit=502, file=filePath)
+        end if
+        
         do i = 1, size(ncCodeList)
             write(502, '(A)') trim(ncCodeList(i))
         end do

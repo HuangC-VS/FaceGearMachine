@@ -60,17 +60,29 @@ module TAN_FaceGear
     contains
     !第一部分，基本参数定义与计算
     !定义面齿轮曲面参数
-    subroutine TheoryFaceGearSurf_DefinePara_Tan(this,InSideNotation,Inalphan,InMmn,InZ2,Inbeta,InBB)
+    subroutine TheoryFaceGearSurf_DefinePara_Tan(this,InSideNotation,Inalphan,InMmn,InZ2,Inbeta,InBB,InRMin,InRMax)
     implicit none
     class(FaceGear_Tan)::this
     integer::InSideNotation
     real::Inalphan,InMmn,InZ2,Inbeta,InBB
+    real,optional::InRMin,InRMax
     this%SideNotation=InSideNotation
     this%alphan=Inalphan
     this%mmn=InMmn
     this%Z2=InZ2
     this%beta=Inbeta
     this%BB=InBB
+    this%RMean=this%Z2*this%mmn/2
+    if(present(InRMin)) then
+        this%RMin=InRMin
+    else        
+        this%RMin=this%RMean-this%BB/2
+    end if
+    if(present(InRMax)) then
+        this%RMax=InRMax
+    else        
+        this%RMax=this%RMean+this%BB/2
+    end if
     return
     end subroutine TheoryFaceGearSurf_DefinePara_Tan
 
@@ -78,13 +90,10 @@ module TAN_FaceGear
     subroutine TheoryFaceGearSurf_CalcPara_Tan(this,InZ1,InStandardInvInitialAngle)
     implicit none
     class(FaceGear_Tan)::this
-    real::InZ1,InStandardInvInitialAngle    
+    real::InZ1,InStandardInvInitialAngle 
     ! 计算面齿轮相关参数
-    this%delta=ATAN(this%Z2/InZ1)
-    this%RMean=this%Z2*this%mmn/2
+    this%delta=ATAN(this%Z2/InZ1)    
     this%i21=InZ1/this%Z2
-    this%RMin=this%RMean-this%BB/2
-    this%RMax=this%RMean+this%BB/2
     this%InitialAngle=this%i21*InStandardInvInitialAngle  
     this%MachineNormalNotation=this%SideNotation
     return
@@ -97,7 +106,14 @@ module TAN_FaceGear
     call this%CalcParaWithoutInv(InInv%z1,InInv%InitialAngle)    
     this%HMean=-InInv%rm1
     THIS%InvGearPtr => InInv
-    
+    !this%RMin=InRMin
+    ! this%RMax=InRMax
+    !if(present(InRMin)) then
+    !    
+    !end if
+    !if(present(InRMax)) then
+    !   
+    !end if
     ! 分配并计算FaceGearRect根据Mathematica公式
     ! FaceGearRect = {{FaceGearRMin, FaceGearRMax}, {-(da1/2), -(df1/2)}}
     if (.not. allocated(this%FaceGearRect)) then

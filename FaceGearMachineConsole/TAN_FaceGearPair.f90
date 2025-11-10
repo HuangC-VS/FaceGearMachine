@@ -21,6 +21,8 @@ module TAN_FaceGearPair
         real:: BB=20.d0  !齿宽
         real:: HaX=1.25d0  !顶高系数
         real:: HfX=1.d0  !根高系数
+        real:: R1=162 !面齿轮内径
+        real:: R2=182 !面齿轮外径
         !滚轮基本参数
         real:: Dg=160.d0  !滚轮直径
         real:: AlphanTooth=20.0*degree  !滚轮法向压力角
@@ -29,11 +31,40 @@ module TAN_FaceGearPair
         real:: Tg=45.d0  !滚轮宽度
         real:: Ypm=-247.5
         !蜗杆基本参数
-        real:: DaWorm=250.d0  !蜗杆大径
+        real:: Dwa0=250.16d0  !蜗杆初始大径
+        real:: DaWorm=250d0  !蜗杆大径
+        real:: Tw=42.d0  !蜗杆毛坯厚度
+        real:: S=41.d0  !蜗杆刃宽
+        real::deltaS=0.02!半径方向的修整进给量
+        real::SideTolerence=0.08!砂轮当前余量RL，图16
+        real:: DeltaDepthForCylinda=0.02d0  !蜗杆外圆修整吃刀量        
         real:: WormN=1.d0  !蜗杆齿数
         integer::SpiralNotation=-1!旋向标识，-1右旋，1左旋    
-        !机床基本参数
+        !机床基本参数,基于MachineBase_TAN，机床基本参数结构体
+        real :: ypw = -247.5d0           ! 滚轮基准位置
+        real :: ycw = -196.165d0         ! 砂轮基准位置
+        real :: zbd = 1068.443d0         ! 轴向基准位置
+        real :: transsp = 0d0            ! 传动参数
+        real :: xbc = 0.068d0            ! X轴偏置
+        real :: t = 60d0                 ! 厚度参数T
+        real :: tf = 57d0                ! 厚度参数Tf
+        real :: deltaac = 0.48d0         ! AC方向偏差
+        real :: deltaab = -0.5d0         ! AB方向偏差         
+        !加工参数设置
+        integer::Niap=41!螺旋线数
+        real::z0=0d0!初始对刀时Z坐标，应对应齿顶位置
+        real::CInit=0d0!初始对刀时C轴位置
+        real::StartDepth=7.7!磨削深度
+        real::TargeDepth=9!磨削深度
+        real::DepthIncr=0.01!磨削深度增量
+        real::GrindSpeed=2000!砂轮转速
+        real::GrindFeedSpeed=16!进刀速度
+        real::WormModifySpeed=0d0!蜗杆修整转速
         
+        
+        real:: OverCutLengthForCylinda=2d0  !蜗杆外圆两端超切量
+        real:: ExCircleThetaIncr=0.3d0  !车外圆时角度分割度数
+        integer::RoughCutCount=3  !粗切角度分割数
     end type
     type::FaceGearPair_Tan
         real::i21
@@ -70,79 +101,16 @@ contains
     FaceSurfName%CreatMethod=0
     return
     end subroutine
-    !定义齿轮副基本参数
-    subroutine DefineFaceTheoryToothPara_Tan(InSideNotation,Inbeta,Inalphan,InMn,InZ1,InZ2,InBB,InHaX,InHfX,OutFaceGear)
-    implicit none
-    integer::InSideNotation
-    real::Inbeta,Inalphan,InMn,InZ1,InZ2,InBB,InHaX,InHfX,InWormN
-    type(FaceGearPair_Tan)::OutFaceGear    
-    ! 使用新的合并类的DefinePara方法
-    call OutFaceGear%InvGear%DefinePara(InSideNotation,Inalphan,InMn,InZ1,InHaX,InHfX,InBB)
-    call OutFaceGear%FaceGear%DefinePara(InSideNotation,Inalphan,InMn,InZ2,Inbeta,InBB)
-    !call OutFaceGear%Worm%DefinePara(InWormN)
-    return
-    end subroutine
-    !计算齿轮副基本参数
-    subroutine CalTheoryFaceToothPara_Tan(InSideNotation,Inbeta,Inalphan,InMn,InZ1,InZ2,InBB,InHa,InHf,OutFaceGear)    
-    implicit none
-    integer::InSideNotation!
-    real::Inbeta,Inalphan,InMn,InZ1,InZ2,InBB,InHa,InHf
-    type(FaceGearPair_Tan)::OutFaceGear
-    call DefineFaceTheoryToothPara_Tan(InSideNotation,Inbeta,Inalphan,InMn,InZ1,InZ2,InBB,InHa,InHf,OutFaceGear)
-    call CalTheoryFaceToothParaWithoutPara_Tan(OutFaceGear)    
-    return
-    end subroutine
-    
-    !subroutine DefineFaceRollerPara_Tan(InDg,InAlphan,InSg,InHg,InTg,OutFaceGear)
-    !implicit none
-    !real::InDg,InAlphan,InSg,InHg,InTg
-    !type(FaceGearPair_Tan)::OutFaceGear
-    !
-    !! 使用FaceRoller的DefinePara方法
-    !call OutFaceGear%Worm%Roller%DefinePara(InDg,InAlphan,InSg,InHg,InTg)
-    !call OutFaceGear%Worm%Roller%CalcPara(OutFaceGear%InvGear)  ! 更新为使用新的合并类
-    !    
-    !return
-    !end subroutine
-    
-    !subroutine DefineFaceWormPara_Tan(InDaWorm,InSpiralNotation,OutFaceGear)
-    !implicit none
-    !real::InDaWorm
-    !integer::InSpiralNotation
-    !type(FaceGearPair_Tan)::OutFaceGear
-    !
-    !! 使用FaceWorm的DefineGeometryPara方法设置几何参数
-    !call OutFaceGear%Worm%DefineGeometryPara(1.,InDaWorm,InSpiralNotation)
-    !call OutFaceGear%Worm%CalcPara(OutFaceGear%InvGear,OutFaceGear%I1w)  ! 更新为使用新的合并类
-    !return
-    !end subroutine DefineFaceWormPara_Tan
-    
-    subroutine CalTheoryFaceToothParaWithoutPara_Tan(OutFaceGear)
-    
+
+    subroutine CalTheoryFaceToothParaWithoutPara_Tan(OutFaceGear)    
     use TAN_InvGear
     implicit none
     type(FaceGearPair_Tan)::OutFaceGear
-    !! 计算传动比
-    !OutFaceGear%i21 = OutFaceGear%InvGear%z1/ OutFaceGear%FaceGear%Z2  ! 更新为使用新的合并类
-    !OutFaceGear%i1w = OutFaceGear%Worm%N/OutFaceGear%InvGear%z1  ! 更新为使用新的合并类
-    !OutFaceGear%i2w = OutFaceGear%Worm%N/OutFaceGear%FaceGear%Z2
-    !OutFaceGear%iwg2=1/OutFaceGear%i1w*OutFaceGear%Worm%SpiralNotation
     ! 调用各组件的计算方法
     call OutFaceGear%InvGear%CalcPara(OutFaceGear%FaceGear%Z2)  ! 更新为使用新的合并类
-    !call OutFaceGear%FaceGear%CalcPara(OutFaceGear%InvGear%z1,OutFaceGear%InvGear%InitialAngle)  ! 更新为使用新的合并类
     call OutFaceGear%FaceGear%CalcPara(OutFaceGear%InvGear)
     ! 设置其他参数
-    !OutFaceGear%CutPara%ToothHeightAxisOffset=OutFaceGear%InvGear%rm1  ! 更新为使用新的合并类
-    OutFaceGear%InvGear%NormalPlus=-SIGN(1d0,OutFaceGear%InvGear%alphan)  ! 更新为使用新的合并类的NormalPlus属性
-    ! 初始化CutPara
-    !call OutFaceGear%CutPara%init(OutFaceGear%InvGear%rm1)  ! 更新为使用新的合并类
-    !OutFaceGear%CutPara%itg=OutFaceGear%InvGear%rm1      ! 更新为使用新的合并类
-    !! 计算辅助项
-    !OutFaceGear%cos_a =cos( OutFaceGear%InvGear%alphan)  ! 更新为使用新的合并类
-    !OutFaceGear%sin_a = sin(OutFaceGear%InvGear%alphan)  ! 更新为使用新的合并类
-    !OutFaceGear%cos2_a = OutFaceGear%cos_a**2
-    !OutFaceGear%sin2_a = OutFaceGear%sin_a**2
-    !OutFaceGear%cos_sin_a = OutFaceGear%cos_a * OutFaceGear%sin_a      
+    OutFaceGear%InvGear%NormalPlus=-SIGN(1d0,OutFaceGear%InvGear%alphan)  ! 更新为使用新的合并类的NormalPlus属性 
     return
     end subroutine
     !根据FaceGearPairInput_Tan定义和计算齿轮副基本参数
@@ -152,7 +120,23 @@ contains
     type(FaceGearPairInput_Tan)::InFaceGearPairInput
     class(FaceGearPair_Tan)::OutFaceGear
     !定义齿轮副基本参数
-    call CalTheoryFaceToothPara_Tan(InFaceGearPairInput%SideNotation,InFaceGearPairInput%beta,InFaceGearPairInput%SideNotation*abs(InFaceGearPairInput%alphan),InFaceGearPairInput%Mn,InFaceGearPairInput%Z1,InFaceGearPairInput%Z2,InFaceGearPairInput%BB,InFaceGearPairInput%HaX,InFaceGearPairInput%HfX,OutFaceGear)
+    call OutFaceGear%InvGear%DefinePara(InFaceGearPairInput%SideNotation,&
+        InFaceGearPairInput%SideNotation*abs(InFaceGearPairInput%alphan),&
+        InFaceGearPairInput%Mn,&
+        InFaceGearPairInput%Z1,&
+        InFaceGearPairInput%HaX,&
+        InFaceGearPairInput%HfX,&
+        InFaceGearPairInput%BB)
+    call OutFaceGear%FaceGear%DefinePara(&
+        InFaceGearPairInput%SideNotation,&
+        InFaceGearPairInput%SideNotation*abs(InFaceGearPairInput%alphan),&
+        InFaceGearPairInput%Mn,&
+        InFaceGearPairInput%Z2,&
+        InFaceGearPairInput%beta,&
+        InFaceGearPairInput%BB,&
+        InFaceGearPairInput%R1,&
+        InFaceGearPairInput%R2)
+    call CalTheoryFaceToothParaWithoutPara_Tan(OutFaceGear)  
     !定义滚轮参数
     call OutFaceGear%Worm%Roller%init(InFaceGearPairInput%Sg,InFaceGearPairInput%Dg,InFaceGearPairInput%SideNotation*abs(InFaceGearPairInput%AlphanTooth),InFaceGearPairInput%Hg,InFaceGearPairInput%Tg,inYpw=InFaceGearPairInput%Ypm)    
     call OutFaceGear%Worm%Roller%CalcPara(OutFaceGear%InvGear)

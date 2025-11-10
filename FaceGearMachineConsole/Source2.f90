@@ -6,6 +6,7 @@ program main
     use TAN_InvGear
     use TAN_CubicSurf
     use TAN_MachineFaceGrind
+    use TAN_MachineWormExCircle
     !use TAN_MachineFaceGrind
     !use TAN_CutPara
     use ConvexHull2D
@@ -40,6 +41,7 @@ program main
     type(MachineModify_TAN)::TestMachineModify
     type(machineBase_Tan)::TestMachineBase
     type(MachineWormModify_TAN)::TestMachineWormModifyP,TestMachineWormModifyN
+    type(MachineWormExCircle_TAN)::TestMachineWormExCircle
     type(vector_array_real)::TestNCInPointTable(4),TestNCOutPointList
     real::testThetaG2RangeTable(2,2)
     real::testThetaG3Range(2),testThetaG3List(5)!为奇数，保证有0的点
@@ -84,10 +86,7 @@ program main
     gear%Sg = 1.3d0
     gear%Hg = 1.0d0
     gear%Tg = 45.0d0
-    gear%Ypm =-247.5d0
-
-    
-        
+    gear%Ypm =-247.5d0        
     ! 蜗杆基本参数赋值
     gear%DaWorm = 250.0d0
     gear%WormN = 1.0d0
@@ -142,7 +141,7 @@ program main
     !call CalTheta1AndRRByFaceToothCorrect_TAN([0.242277,172.],-49.5,0.0,TestMachine%GearSideP%FaceGear%DevSurf, testMachineDev2, TestMachine%GearSideP%FaceGear,TestMatrix(1:2,1))
     !call GetWormProfileCutParaByFaceToothCorrect_TAN(TestMachine%GearSideP%FaceGear%DevSurf, testMachineDev2, TestMachine%GearSideP%FaceGear,TestMachine%GearSideP%Worm,TestMachine%GearSideP%Worm%CutPara)
     !机床转码测试
-    call TestMachineWorm%init(250.16, 250.0, 42.0, 41.0, 0.02, 2.0)
+    call TestMachineWorm%init(250.16, 250.0, 42.0, 41.0, 0.02, 2.0,abs(TestMachine%GearSideP%Worm%XOffset))
     call machineWormCalculateTMeanToW(TestMachineWorm,TestMachineBase%Tf,TestMachineBase%T)
     !基础蜗杆参数计算
     call TestMachineBase%init(-247.5, -196.165, 1068.443, 0.0, 0.068, 60.0, 57.0, 0.48, -0.5)
@@ -187,74 +186,74 @@ program main
     call TestMachineWormModifyP%init(TestMachine%GearSideP,TestMachineModify,TestMachineFineRoller,TestMachineWorm)
     call TestMachineFineRoller%Init(TestMachine%GearSideN%Worm%Roller,1.0)
     call TestMachineWormModifyN%init(TestMachine%GearSideN,TestMachineModify,TestMachineFineRoller,TestMachineWorm)
-    call TestMachineWormModifyP%mw0StAFix(0.3, -0.586095434444360, TestMatrix(1:4,1:4))
-    call printMatrixByDeviceNum_TAN(TestMatrix(1:4,1:4),6)
-    !! 更新：使用新的函数名（从类方法调用改为直接调用成员函数）
-    !write(6,*) TestMachineWormModify%FGetRotAByVectorModify([0., 1., 1., 0.],[0.2, 3.1, 4.2, 0.])
-    !call TestMachineWormModify%mw0StAFix(0.1,0.2,TestMatrix(1:4,1:4))
+    !call TestMachineWormModifyP%mw0StAFix(0.3, -0.586095434444360, TestMatrix(1:4,1:4))
     !call printMatrixByDeviceNum_TAN(TestMatrix(1:4,1:4),6)
-    !call TestMachineWormModify%mtSw0AFix(0.1,0.2,TestMatrix(1:4,1:4))
-    !call printMatrixByDeviceNum_TAN(TestMatrix(1:4,1:4),6)
-    !call TestMachineWormModify%STheoryRollLineInSt(1.1,TestMatrix(1:4,1))
+    !!! 更新：使用新的函数名（从类方法调用改为直接调用成员函数）
+    !!write(6,*) TestMachineWormModify%FGetRotAByVectorModify([0., 1., 1., 0.],[0.2, 3.1, 4.2, 0.])
+    !!call TestMachineWormModify%mw0StAFix(0.1,0.2,TestMatrix(1:4,1:4))
+    !!call printMatrixByDeviceNum_TAN(TestMatrix(1:4,1:4),6)
+    !!call TestMachineWormModify%mtSw0AFix(0.1,0.2,TestMatrix(1:4,1:4))
+    !!call printMatrixByDeviceNum_TAN(TestMatrix(1:4,1:4),6)
+    !!call TestMachineWormModify%STheoryRollLineInSt(1.1,TestMatrix(1:4,1))
+    !!write(6,*) TestMatrix(1:4,1)
+    !!call TestMachineWormModify%STheoryRollLineInStDh(TestMatrix(1:4,1))
+    !!write(6,*) TestMatrix(1:4,1)
+    !!call TestMachineWormModify%STheoryRollLineInStpDh(TestMatrix(1:4,1))
+    !!write(6,*) TestMatrix(1:4,1)
+    !!write(6,*) TestMachineWormModify%FGetHByThoeryLineHightInSt(4.0)
+    !!call TestMachineWormModify%FGetTheoryPTForOneRough(4.0,TestMatrix(1:4,1:2))
+    !!call printMatrixByDeviceNum_TAN(TestMatrix(1:4,1:2),6,1)
+    !!write(6,*) TestMachineWormModify%RollerRough%CutterPT(:,1)
+    !call TestMachineWormModifyP%FGetMachineCoorByPointAtSt(0.1,0.2,[1., 2., 3., 1.],[0.9396926207859084,0.,0.3420201433256687,0.],TestMatrix(5:9,4))
+    !write(6,*) TestMatrix(5:9,4)
+    !call MachineWormModify_FGetMachineCoorWithRotA_TAN(TestMachineWormModifyP,0.1,0.2,0.3,[1., 2., 3., 1.],TestMatrix(5:9,4))
+    !write(6,*) TestMatrix(5:9,4)
+    !call FGetthetaG2RangeOneSide_TAN(0.1,TestMachineWormModifyP,TestMatrix(1:2,1))
+    !write(6,*) TestMatrix(1:2,1)
+    !call FGetthetaG2RangeOneSide_TAN(0.1,TestMachineWormModifyN,TestMatrix(1:2,2))
+    !write(6,*) TestMatrix(1:2,2)
+    !!call FGetThetaG2TheoryRange_TAN(0.1,TestMachineWormModifyP,TestMachineWormModifyN,TestMatrix(1:2,1:2))
+    !call FGetThetaG2TheoryRange_TAN(0.1,TestMachineWormModifyP,TestMachineWormModifyN,testThetaG2RangeTable)
+    !call printMatrixByDeviceNum_TAN(testThetaG2RangeTable,6,1)
+    !write(6,*) FaceGearREqu(0.2,0.3, TestMachine%GearSideP%FaceGear)
+    !write(6,*) FaceGearHEqu(0.2,0.3, TestMachine%GearSideP%FaceGear)
+    !!call GetTheoryThetaG2RangeByTAndR_TAN(TestMachine%GearSideP%FaceGear,testThetaG2RangeTable(1:2,1))
+    !call GetTheoryThetaG2RangeByTAndR_TAN(TestMachine%GearSideN%FaceGear,testThetaG2RangeTable(1:2,1))
+    !write(6,*) testThetaG2RangeTable(1:2,1)
+    !write(6,*) FGetThetaG3ByThetaG2AndH_Tan(0.1,1.0,TestMachine%GearSideP%Worm)
+    !write(6,*) FGetThetaG3ByThetaG2AndH_Tan(0.1,1.0,TestMachine%GearSideN%Worm)
+    !!call FGetThetaG3RangeForOneSide_TAN(TestMachineWormModifyP,testThetaG2RangeTable(1:2,1))
+    !write(6,*) TestMachineWormModifyN%ThetaG3ModifyRange
+    !call FGetCutterPointForRough_TAN(0.0,TestMachineWormModifyP,TestMachineWormModifyP%GearPair%Worm%Roller,TestMatrix(1:4,1))
     !write(6,*) TestMatrix(1:4,1)
-    !call TestMachineWormModify%STheoryRollLineInStDh(TestMatrix(1:4,1))
-    !write(6,*) TestMatrix(1:4,1)
-    !call TestMachineWormModify%STheoryRollLineInStpDh(TestMatrix(1:4,1))
-    !write(6,*) TestMatrix(1:4,1)
-    !write(6,*) TestMachineWormModify%FGetHByThoeryLineHightInSt(4.0)
-    !call TestMachineWormModify%FGetTheoryPTForOneRough(4.0,TestMatrix(1:4,1:2))
-    !call printMatrixByDeviceNum_TAN(TestMatrix(1:4,1:2),6,1)
-    !write(6,*) TestMachineWormModify%RollerRough%CutterPT(:,1)
-    call TestMachineWormModifyP%FGetMachineCoorByPointAtSt(0.1,0.2,[1., 2., 3., 1.],[0.9396926207859084,0.,0.3420201433256687,0.],TestMatrix(5:9,4))
-    write(6,*) TestMatrix(5:9,4)
-    call MachineWormModify_FGetMachineCoorWithRotA_TAN(TestMachineWormModifyP,0.1,0.2,0.3,[1., 2., 3., 1.],TestMatrix(5:9,4))
-    write(6,*) TestMatrix(5:9,4)
-    call FGetthetaG2RangeOneSide_TAN(0.1,TestMachineWormModifyP,TestMatrix(1:2,1))
-    write(6,*) TestMatrix(1:2,1)
-    call FGetthetaG2RangeOneSide_TAN(0.1,TestMachineWormModifyN,TestMatrix(1:2,2))
-    write(6,*) TestMatrix(1:2,2)
-    !call FGetThetaG2TheoryRange_TAN(0.1,TestMachineWormModifyP,TestMachineWormModifyN,TestMatrix(1:2,1:2))
-    call FGetThetaG2TheoryRange_TAN(0.1,TestMachineWormModifyP,TestMachineWormModifyN,testThetaG2RangeTable)
-    call printMatrixByDeviceNum_TAN(testThetaG2RangeTable,6,1)
-    write(6,*) FaceGearREqu(0.2,0.3, TestMachine%GearSideP%FaceGear)
-    write(6,*) FaceGearHEqu(0.2,0.3, TestMachine%GearSideP%FaceGear)
-    !call GetTheoryThetaG2RangeByTAndR_TAN(TestMachine%GearSideP%FaceGear,testThetaG2RangeTable(1:2,1))
-    call GetTheoryThetaG2RangeByTAndR_TAN(TestMachine%GearSideN%FaceGear,testThetaG2RangeTable(1:2,1))
-    write(6,*) testThetaG2RangeTable(1:2,1)
-    write(6,*) FGetThetaG3ByThetaG2AndH_Tan(0.1,1.0,TestMachine%GearSideP%Worm)
-    write(6,*) FGetThetaG3ByThetaG2AndH_Tan(0.1,1.0,TestMachine%GearSideN%Worm)
-    !call FGetThetaG3RangeForOneSide_TAN(TestMachineWormModifyP,testThetaG2RangeTable(1:2,1))
-    write(6,*) TestMachineWormModifyN%ThetaG3ModifyRange
-    call FGetCutterPointForRough_TAN(0.0,TestMachineWormModifyP,TestMachineWormModifyP%GearPair%Worm%Roller,TestMatrix(1:4,1))
-    write(6,*) TestMatrix(1:4,1)
-    call FGetThetaG2TheoryRange_TAN(0.0,TestMachineWormModifyP,TestMachineWormModifyN,testThetaG2RangeTable)
-    allocate(TestMatrixMachine(10,20))
-    call MachineWormModify_FGetZMeshEndInSw0ForSingleSideRough_TAN(TestMachineWormModifyP,0.2,testThetaG2RangeTable(:,1),0.,TestMatrixMachine(1:4,1:4),TestMatrixMachine(1:4,5))
-    call printMatrixByDeviceNum_TAN(TestMatrixMachine(1:4,1:4),6,1)
-    write(6,*) TestMatrixMachine(1:4,5)
-    call MachineWormModify_FGetWormCutEdge_TAN(TestMachineWormModifyP, TestMatrixMachine(1:4,1:4), TestMatrixMachine(1:2,6))
-    write(6,*) TestMatrixMachine(1:2,6)
-    !write(6,*) FGetThetaG2ByZw0ThoeryPointWithA_Tan(0.1,0.1,0.2,-21.,TestMachineWormModifyP%GearPair%Worm)
-    write(6,*) FGetThetaG2ByZw0ThoeryPointWithA_Tan(0.1,[0.1,0.,0.2],-21.,TestMachineWormModifyP%GearPair%Worm)
-    !call  FGetRoughCutMachineCoorWithHWithRotA(-4., 0., testThetaG2RangeTable, 0., TestMachineWormModifyP, TestMachineWormModifyN)
-    call FGetToothTipInStForSingleSideRough_TAN(TestMachineWormModifyP, 0.1, 0.2, TestMatrixMachine(1:4,1))
-    call FGetMachineCoorByPointAtSw0WithRotA_TAN(TestMachineWormModifyN,0.1,0.2,0.3,[1., 2., 3., 1.],TestMatrixMachine(1:6,1))
-    call FGetMachineCoorByPointAtSw0_TAN(TestMachineWormModifyP,0.1,0.2,[1., 2., 3., 1.],[0.948683, 0., 0.316228, 0.],TestMatrixMachine(1:6,1))
-    call FGetTheoryCutterPointInSw0_TAN(TestMachineWormModifyN,0.1,0.2,[1., 2., 3., 1.],TestMatrixMachine(1:6,1))
-    write(6,*) FGetZDistAtThetaGAndH_TAN(0.1,0.2,[1., 2., 3., 1.],[0.3, 2.5, 1.1, 1.],TestMachineWormModifyP,TestMachineWormModifyN)
-    write(6,*) FGetDiscretCountAtThetaGAndH_TAN(0.1,0.2,[1., 2., 3., 1.],[0.3, 2.5, 1.1, 1.],TestMachineWormModifyP,TestMachineWormModifyN,1.3)
-    TestMatrixMachine=0
-    call FGetDistPointAtThetaGAndH_TAN(0.1,0.2,[1., 2., 3., 1.],[0.3, 2.5, 1.1, 1.],TestMachineWormModifyP,TestMachineWormModifyN,7,TestMatrixMachine(1:4,1:7))
-    call FGetThetaG2TheoryRange_TAN(0.0,TestMachineWormModifyP,TestMachineWormModifyN,testThetaG2RangeTable)
-    call FGetThetaG2RangeTable_TAN(1.1, 0.5, TestMachineWormModifyP, TestMachineWormModifyN, testThetaG2RangeTable)
-    !call FGetMachineCoorByThetaG2RangeAndH_TAN(-4.0, 0.3, -0.1, TestMachineWormModifyP, TestMachineWormModifyN, 1.3, TestNCOutPointList)
-    !call printMatrixByDeviceNum_TAN(TestNCOutPointList%data(:,[2,4,TestNCOutPointList%size-2,TestNCOutPointList%size]),6,1)
-    !call FGetThetaG2RangeTable_TAN(InTheoryH, InThetaG3, InMachineObjPositive, InMachineObjNegative, outThetaG2Table)
-    write(6,*) FGetZDistAtThetaGAndH_TAN(0.1,0.2,[0., 0., 0., 1.],[0., 0., 0., 1.],TestMachineWormModifyP,TestMachineWormModifyN) 
-    write(6,*) FGetDiscretCountAtThetaGAndH_TAN(0.1,0.2,[0., 0., 0., 1.],[0., 0., 0., 1.],TestMachineWormModifyP,TestMachineWormModifyN,1.2) 
-    write(6,*) WidthInSw0ByThetaGAndHForRough_TAN(-4.2, 0.3, [-0.586095, 0.1211], TestMachineWormModifyP, TestMachineWormModifyN)
-    !完整的蜗杆初切测试    testThetaG3RangeTable
-    !call FGetThetaG3RangeForOneSide_TAN(TestMachineWormModifyP,testThetaG3RangeTable(:,1))
+    !call FGetThetaG2TheoryRange_TAN(0.0,TestMachineWormModifyP,TestMachineWormModifyN,testThetaG2RangeTable)
+    !allocate(TestMatrixMachine(10,20))
+    !call MachineWormModify_FGetZMeshEndInSw0ForSingleSideRough_TAN(TestMachineWormModifyP,0.2,testThetaG2RangeTable(:,1),0.,TestMatrixMachine(1:4,1:4),TestMatrixMachine(1:4,5))
+    !call printMatrixByDeviceNum_TAN(TestMatrixMachine(1:4,1:4),6,1)
+    !write(6,*) TestMatrixMachine(1:4,5)
+    !call MachineWormModify_FGetWormCutEdge_TAN(TestMachineWormModifyP, TestMatrixMachine(1:4,1:4), TestMatrixMachine(1:2,6))
+    !write(6,*) TestMatrixMachine(1:2,6)
+    !!write(6,*) FGetThetaG2ByZw0ThoeryPointWithA_Tan(0.1,0.1,0.2,-21.,TestMachineWormModifyP%GearPair%Worm)
+    !write(6,*) FGetThetaG2ByZw0ThoeryPointWithA_Tan(0.1,[0.1,0.,0.2],-21.,TestMachineWormModifyP%GearPair%Worm)
+    !!call  FGetRoughCutMachineCoorWithHWithRotA(-4., 0., testThetaG2RangeTable, 0., TestMachineWormModifyP, TestMachineWormModifyN)
+    !call FGetToothTipInStForSingleSideRough_TAN(TestMachineWormModifyP, 0.1, 0.2, TestMatrixMachine(1:4,1))
+    !call FGetMachineCoorByPointAtSw0WithRotA_TAN(TestMachineWormModifyN,0.1,0.2,0.3,[1., 2., 3., 1.],TestMatrixMachine(1:6,1))
+    !call FGetMachineCoorByPointAtSw0_TAN(TestMachineWormModifyP,0.1,0.2,[1., 2., 3., 1.],[0.948683, 0., 0.316228, 0.],TestMatrixMachine(1:6,1))
+    !call FGetTheoryCutterPointInSw0_TAN(TestMachineWormModifyN,0.1,0.2,[1., 2., 3., 1.],TestMatrixMachine(1:6,1))
+    !write(6,*) FGetZDistAtThetaGAndH_TAN(0.1,0.2,[1., 2., 3., 1.],[0.3, 2.5, 1.1, 1.],TestMachineWormModifyP,TestMachineWormModifyN)
+    !write(6,*) FGetDiscretCountAtThetaGAndH_TAN(0.1,0.2,[1., 2., 3., 1.],[0.3, 2.5, 1.1, 1.],TestMachineWormModifyP,TestMachineWormModifyN,1.3)
+    !TestMatrixMachine=0
+    !call FGetDistPointAtThetaGAndH_TAN(0.1,0.2,[1., 2., 3., 1.],[0.3, 2.5, 1.1, 1.],TestMachineWormModifyP,TestMachineWormModifyN,7,TestMatrixMachine(1:4,1:7))
+    !call FGetThetaG2TheoryRange_TAN(0.0,TestMachineWormModifyP,TestMachineWormModifyN,testThetaG2RangeTable)
+    !call FGetThetaG2RangeTable_TAN(1.1, 0.5, TestMachineWormModifyP, TestMachineWormModifyN, testThetaG2RangeTable)
+    !!call FGetMachineCoorByThetaG2RangeAndH_TAN(-4.0, 0.3, -0.1, TestMachineWormModifyP, TestMachineWormModifyN, 1.3, TestNCOutPointList)
+    !!call printMatrixByDeviceNum_TAN(TestNCOutPointList%data(:,[2,4,TestNCOutPointList%size-2,TestNCOutPointList%size]),6,1)
+    !!call FGetThetaG2RangeTable_TAN(InTheoryH, InThetaG3, InMachineObjPositive, InMachineObjNegative, outThetaG2Table)
+    !write(6,*) FGetZDistAtThetaGAndH_TAN(0.1,0.2,[0., 0., 0., 1.],[0., 0., 0., 1.],TestMachineWormModifyP,TestMachineWormModifyN) 
+    !write(6,*) FGetDiscretCountAtThetaGAndH_TAN(0.1,0.2,[0., 0., 0., 1.],[0., 0., 0., 1.],TestMachineWormModifyP,TestMachineWormModifyN,1.2) 
+    !write(6,*) WidthInSw0ByThetaGAndHForRough_TAN(-4.2, 0.3, [-0.586095, 0.1211], TestMachineWormModifyP, TestMachineWormModifyN)
+    !!完整的蜗杆初切测试    testThetaG3RangeTable
+    !!call FGetThetaG3RangeForOneSide_TAN(TestMachineWormModifyP,testThetaG3RangeTable(:,1))
     call FGetThetaG3RangeForTwoSide_TAN(TestMachineWormModifyP,TestMachineWormModifyN,testThetaG3Range)
     !建thetaG3等差列表
     call BuildArithmeticList_Tan(testThetaG3Range(1),testThetaG3Range(2),testThetaG3List)
@@ -326,6 +325,8 @@ program main
     call GenGearGrindNCCoor_TAN(TestFaceGrindMachine, 9.0, TestNCOutPointList)
     call ExportUGCurvePoint_Tan(TestNCOutPointList%data(1:3,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestGrindFacePFortran.dat')
     call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,0,0,0],'D:\WorkSpace\HengXiang\120\NCCode\TestGrindFaceFortranNCNSide.dat')
+    call FGenExCircleModifyCoor_TAN(0.03, TestMachineWormModifyP%RollerRough, TestMachineWormModifyP%MachineWormObj,TestMachineWormModifyP%MachineModifyObj, TestNCOutPointList)
+    call ExportUGCurvePoint_Tan(TestNCOutPointList%data(1:3,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestExCircle.dat')
     !call MachineFaceGrind_CalculateGrindPath_TAN(,TestFaceGrindMachine, TestNCOutPointList)
     !call TestFaceGrindMachine%init(TestMachineWormModifyP)
     !call FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(TestMachineWormModifyP,0.3,TestNCOutPointList)
