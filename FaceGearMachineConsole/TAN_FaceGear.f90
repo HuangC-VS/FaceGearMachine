@@ -3,6 +3,7 @@ module TAN_FaceGear
     use TAN_BasicCoef
     use TAN_FaceCutPara
     use TAN_InvGear
+    use TAN_CubicSpline
     implicit none
     !机床偏差量
     type::FaceMachineDev_TAN
@@ -12,7 +13,7 @@ module TAN_FaceGear
     type::FaceGear_Tan
         type(CubicSurf_Tan)::Surf
         real,pointer::Theta1Table(:,:) => null(),TTable(:,:) => null()
-        
+        integer::SingularNotation=0
         integer::CreatMethod=0
         ! Properties moved from FaceGear_Tan with name changes
         real::Z2=86                 ! z2 -> ZZ
@@ -41,6 +42,9 @@ module TAN_FaceGear
         integer::MeasureSurfRCount=9, MeasureSurfHCount=5
         real,allocatable::MeasurePointTable(:,:,:)!测量点坐标,总共8维，前3维坐标，后3维法线,最后2维为R和H值
         type(CubicSurf_Tan)::DevSurf  !误差齿面        
+        type(CubicSurf_Tan)::ModifySurf  !修形齿面
+        type(Spline_Tan)::RootLineByR  !基于R的根切样条曲线
+        type(Spline_Tan)::RootLineRHByH  !基于H的根切RH曲线
         ! FaceGearRect矩形区域参数
         real,allocatable::FaceGearRect(:,:)  ! (2,2)面齿轮矩形区域参数
     contains
@@ -286,11 +290,12 @@ module TAN_FaceGear
         return
     end function AuxiliaryGetFydByFaceR_Tan
     
-    real function GetFydByRH_Tan(InRR,InHH, rb, beta, i21,InSideNotation) result(ans)
+    real function GetFydByRH_Tan(InRR,InHH, rb, beta, i21,InSideNotation,OutOptSingularNotation) result(ans)
         use TAN_NumericOptimization
         implicit none
         real,target::InRR,InHH, rb, beta, i21
         real,pointer:: pVar(:)
+        integer,optional::OutOptSingularNotation
         type(c_ptr),pointer::pTempFuncObjPrtList(:)
         integer::InSideNotation
         allocate(pVar(1))
@@ -304,20 +309,69 @@ module TAN_FaceGear
         pVar(1)=-InSideNotation
         !call FindScalarEquRootByIteration_Tan(AuxiliaryGetFydByFaceR_Tan,pVar,pTempFuncObjPrtList)
         ans=FindMinValueWithoutConstrain_Tan(AuxiliaryGetFydByFaceR_Tan,pVar,pTempFuncObjPrtList)
+        if(present(OutOptSingularNotation)) then
+            if (ABS(ans) .LT. 1.0E-6) then
+                OutOptSingularNotation=0
+                write(6,*) OutOptSingularNotation
+            else
+                OutOptSingularNotation=1
+            end if
+        end if
         ans=pVar(1)    
         deallocate(pVar)
         deallocate(pTempFuncObjPrtList)
         return
     end function
+
+    
+    
+    !设置不奇异的HMin点
+    real function GetNonSingularRMin_Tan(InRMin,InH, rb, beta, i21,InSideNotation) result(ans)
+        implicit none
+        real::InRMin, InH,rb, beta, i21
+        integer::InSideNotation
+        real::TmpHMin,TmpFyd
+        real::TmpT,TmpTheta1
+        real,allocatable::pTmpPoint(:)
+        integer:: tmpSingularNotation
+
+        TmpFyd=GetFydByRH_Tan(InRMin,InH,  rb, beta, i21,InSideNotation,tmpSingularNotation)
+        if (tmpSingularNotation .EQ. 0) then!最低点不奇异
+            ans=InRMin
+            return
+        else!最低点奇异，就要进行求解计算
+            allocate(pTmpPoint(3))
+            call CalTAndTheta1Aboutfyd_Tan(TmpFyd, InH, rb, beta, i21, TmpT,TmpTheta1)
+            call ExplicitFaceGearSurf_Tan(TmpTheta1, TmpT,  rb, beta, i21, pTmpPoint)
+            ans=sqrt(pTmpPoint(1)**2+pTmpPoint(2)**2)
+            !ans=pTmpPoint(3)
+            deallocate(pTmpPoint)
+            return               
+        end if
+    end function
+    !FSolveTheta1AndtByRH,标准齿轮
+    subroutine FSolveTheta1AndtByRH(this,InRR,InHH,OutTheta1,OutT)
+    implicit none
+    type(FaceGear_Tan)::this
+    real::InRR,InHH,OutTheta1,OutT
+    real::TmpFyd
+    TmpFyd=GetFydByRH_Tan(InRR,InHH, this%InvGearPtr%rb, this%beta, this%InvGearPtr%Z1/this%Z2,this%SideNotation)
+    call CalTAndTheta1Aboutfyd_Tan(TmpFyd, InHH,this%InvGearPtr%rb, this%beta, this%i21, OutT,OutTheta1)
+    return
+    end subroutine
+    
+    !基于RH的齿面网格点
     subroutine GenTheroyFaceSurfByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InInvObj,IOFaceObj)
         use TAN_BasicFunction
         use TAN_NumericAlgebra
         use TAN_InvGear
         implicit none
         real::InRmin,InRMax,InHMin,InHMax
+        real::TmpHMin
         integer::InRCount,InHCount
         type(InvGear_Tan)::InInvObj
         type(FaceGear_Tan)::IOFaceObj
+        integer:: tmpSingularNotation
         !type(TheoryFaceGearSurf_Tan)::OutObj
         real,pointer::pTmpRList(:),pTmpHList(:),pTmpPoint(:,:,:)!,pTmpFydTable(:,:)
         real::TmpFyd
@@ -328,13 +382,16 @@ module TAN_FaceGear
         !allocate(pTmpFydTable(InRCount,InHCount))
         allocate(pTmpPoint(3,InRCount,InHCount))
         call BuildArithmeticListAndCreatSpace_Tan(InRmin,InRMax,InRCount,pTmpRList)
-        call BuildArithmeticListAndCreatSpace_Tan(InHMin,InHMax,InHCount,pTmpHList)
+        call BuildArithmeticListAndCreatSpace_Tan(InHMin,InHMax,InHCount,pTmpHList)!H有可能由于奇异值改变
         call IOFaceObj%CreateSpace(InRCount,InHCount)
         tmpI21=InInvObj%Z1/IOFaceObj%Z2
+        !TmpFyd=GetNonSingularRMin_Tan(pTmpRList(1),pTmpHList(1), InInvObj%rb, IOFaceObj%beta, InInvObj%Z1/IOFaceObj%Z2,IOFaceObj%SideNotation)
+        !TmpFyd=GetFydByRH_Tan(pTmpRList(1),pTmpHList(1), InInvObj%rb, IOFaceObj%beta, InInvObj%Z1/IOFaceObj%Z2,IOFaceObj%SideNotation,tmpSingularNotation)
         do i=1,InRCount
             do j=1,InHCount
-                TmpFyd=GetFydByRH_Tan(pTmpRList(i),pTmpHList(j), InInvObj%rb, IOFaceObj%beta, InInvObj%Z1/IOFaceObj%Z2,IOFaceObj%SideNotation)
-                call CalTAndTheta1Aboutfyd_Tan(TmpFyd, pTmpHList(j), InInvObj%rb, IOFaceObj%beta, tmpI21, IOFaceObj%TTable(i,j),IOFaceObj%Theta1Table(i,j))
+                !TmpFyd=GetFydByRH_Tan(pTmpRList(i),pTmpHList(j), InInvObj%rb, IOFaceObj%beta, InInvObj%Z1/IOFaceObj%Z2,IOFaceObj%SideNotation)
+                !call CalTAndTheta1Aboutfyd_Tan(TmpFyd, pTmpHList(j), InInvObj%rb, IOFaceObj%beta, tmpI21, IOFaceObj%TTable(i,j),IOFaceObj%Theta1Table(i,j))
+                call FSolveTheta1AndtByRH(IOFaceObj,pTmpRList(i),pTmpHList(j),IOFaceObj%Theta1Table(i,j),IOFaceObj%TTable(i,j))
                 call ExplicitFaceGearSurf_Tan(IOFaceObj%Theta1Table(i,j), IOFaceObj%TTable(i,j), InInvObj%rb, IOFaceObj%beta, tmpI21, pTmpPoint(:,i,j))
                 call RotVectorByAxisAtXY_Tan(IOFaceObj%InitialAngle,pTmpPoint(1:2,i,j),pTmpPoint(1:2,i,j))
             end do
@@ -347,8 +404,411 @@ module TAN_FaceGear
         return
     end subroutine
     
+    
+    
+    
+    
+    
+    
+    
+    !第三部分,基于渐开线方程求齿面方程
+    !修形面齿轮的显示方程ExplicitFaceGearSurfForInterpBase，ExplicitFaceGearSurfForInterp
+    subroutine ExplicitFaceGearSurfForInterp(this,theta1,InvT, result_vec,InOptIsOut4DCoor)
+        implicit none
+        type(FaceGear_TAN)::this
+        real::theta1, InvT    
+        real:: x, y, i21, beta, nx, ny
+        real, intent(out) :: result_vec(:)        
+        integer,optional::InOptIsOut4DCoor!是否输出齐次坐标，默认否
+        real :: cos_t1, sin_t1, cos_i21t1, sin_i21t1, cos_b, sin_b, cot_b
+        real :: termA, termB, termC, termD, denom, common_numerator
+        real :: comp1_num, comp2_num, comp3_num         
+        real,allocatable::ptmpVec(:)
+        allocate(ptmpVec(2))
+        call CalInvInterpCurvePointInS1_Tan(this%InvGearPtr,InvT,ptmpVec)
+        x=ptmpVec(1)
+        y=ptmpVec(2)
+        call CalInvInterpSurfNormalInS1_Tan(this%InvGearPtr,InvT,ptmpVec)
+        nx=ptmpVec(1)
+        ny=ptmpVec(2)
+        beta=this%beta
+        i21=this%i21   
+        ! 1. 预计算基本三角函数
+        cos_t1 = cos(theta1)
+        sin_t1 = sin(theta1)
+        cos_i21t1 = cos(i21 * theta1)
+        sin_i21t1 = sin(i21 * theta1)
+        cos_b = cos(beta)
+        sin_b = sin(beta)
+        cot_b = cos_b / sin_b  ! Cot[beta] = Cos[beta]/Sin[beta]        
+        ! 2. 计算常用表达式
+        termA = y * cos_t1 + x * sin_t1           ! y*Cos[theta1] + x*Sin[theta1]
+        termB = nx * cos_t1 - ny * sin_t1         ! nx*Cos[theta1] - ny*Sin[theta1]
+        termC = ny * cos_t1 + nx * sin_t1         ! ny*Cos[theta1] + nx*Sin[theta1] (分母的一部分)
+        termD = ny * x - nx * y                   ! ny*x - nx*y        
+        ! 3. 计算公共分母
+        denom = i21 * termC  ! i21*(ny*Cos[theta1] + nx*Sin[theta1])        
+        ! 4. 计算公共分子部分（三个分量都用到）
+        common_numerator = termD + i21 * cos_b * termB * termA        
+        ! 5. 计算各个分量        
+        ! 分量1: (Cos[i21 theta1] * common_numerator)/denom + termA * Sin[i21 theta1]
+        comp1_num = (cos_i21t1 * common_numerator) / denom
+        result_vec(1) = comp1_num + termA * sin_i21t1
+        
+        ! 分量2: Cos[i21 theta1] * termA - (Sin[i21 theta1] * common_numerator)/denom
+        comp2_num = (sin_i21t1 * common_numerator) / denom
+        result_vec(2) = cos_i21t1 * termA - comp2_num
+        
+        ! 分量3: -x*Cos[theta1]*Sin[beta] + y*Sin[beta]*Sin[theta1] - (termD*(-1+i21*Cos[beta])*Cot[beta])/denom
+        comp3_num = (termD * (-1.0d0 + i21 * cos_b) * cot_b) / denom
+        result_vec(3) = -x * cos_t1 * sin_b + y * sin_b * sin_t1 - comp3_num        
+        ! 分量4: 固定为1
+        if (present(InOptIsOut4DCoor)) then
+            result_vec(4) = 1.0d0
+        end if
+        
+        deallocate(ptmpVec)
+    end subroutine ExplicitFaceGearSurfForInterp
+    !整合FaceGearREquForInterpBase和FaceGearREquForInterp,已验证
+    real function FaceGearREquForInterp(this,theta1,InvT) result(res)
+    implicit none
+        type(FaceGear_TAN)::this
+        real::theta1,InvT
+        real :: x, y, i21, beta, nx, ny
+        real :: cos_i21t1, sin_i21t1, cos_t1, sin_t1, cos_b
+        real :: term1, term2, term3, denom, A, B   
+        real,allocatable::ptmpVec(:)
+        allocate(ptmpVec(2))
+        !call this%InvGearPtr%Curve%CalPoint(InvT,ptmpVec)
+        !x=ptmpVec(1)
+        !y=ptmpVec(2)
+        !call this%InvGearPtr%Curve%CalNormal2D(InvT,ptmpVec)
+        !nx=ptmpVec(1)
+        !ny=ptmpVec(2)
+        call CalInvInterpCurvePointInS1_Tan(this%InvGearPtr,InvT,ptmpVec)
+        x=ptmpVec(1)
+        y=ptmpVec(2)
+        call CalInvInterpSurfNormalInS1_Tan(this%InvGearPtr,InvT,ptmpVec)
+        nx=ptmpVec(1)
+        ny=ptmpVec(2)
+        beta=this%beta
+        i21=this%i21   
+        ! 预计算所有三角函数     
+        ! 1. 预计算三角函数
+        cos_i21t1 = cos(i21 * theta1)
+        sin_i21t1 = sin(i21 * theta1)
+        cos_t1 = cos(theta1)
+        sin_t1 = sin(theta1)
+        cos_b = cos(beta)        
+        ! 2. 计算常用表达式
+        term1 = ny * x - nx * y                    ! ny*x - nx*y
+        term2 = nx * cos_t1 - ny * sin_t1          ! nx*Cos[theta1] - ny*Sin[theta1]
+        term3 = y * cos_t1 + x * sin_t1            ! y*Cos[theta1] + x*Sin[theta1]
+        denom = i21 * (ny * cos_t1 + nx * sin_t1)   ! i21*(ny*Cos[theta1] + nx*Sin[theta1])        
+        ! 3. 计算A部分（平方根内的第一个平方项）
+        A = (cos_i21t1 * (term1 + i21 * cos_b * term2 * term3)) / denom + term3 * sin_i21t1        
+        ! 4. 计算B部分（平方根内的第二个平方项）
+        B = cos_i21t1 * term3 - (sin_i21t1 * (term1 + i21 * cos_b * term2 * term3)) / denom        
+        ! 5. 计算最终结果：sqrt(A^2 + B^2)
+        res = sqrt(A**2 + B**2)        
+        deallocate(ptmpVec)
+        return
+    end function FaceGearREquForInterp
+    
+    
+    
+    !FaceGearHEquForInterpBase和FaceGearHEquForInterp,已验证
+    function FaceGearHEquForInterp(this,theta1,InvT) result(res)
+    implicit none
+    type(FaceGear_TAN)::this
+    real::theta1,InvT
+        real :: x, y, beta, nx, ny, i21
+        real :: res        
+        real :: cos_t1, sin_t1, cos_b, sin_b
+        real :: term1, term2, term3, nyx_nxy, denom, temp        
+        real,allocatable::ptmpVec(:)
+        allocate(ptmpVec(2))
+        call CalInvInterpCurvePointInS1_Tan(this%InvGearPtr,InvT,ptmpVec)
+        x=ptmpVec(1)
+        y=ptmpVec(2)
+        call CalInvInterpSurfNormalInS1_Tan(this%InvGearPtr,InvT,ptmpVec)
+        nx=ptmpVec(1)
+        ny=ptmpVec(2)
+        !call this%InvGearPtr%GetInvoluteXYAndNormalByT(InvT, x, y, nx, ny)
+        beta=this%beta
+        i21=this%i21   
+        ! 预计算三角函数
+        cos_t1 = cos(theta1)
+        sin_t1 = sin(theta1)
+        cos_b = cos(beta)
+        sin_b = sin(beta)        
+        ! 计算前两项
+        term1 = -x * cos_t1 * sin_b
+        term2 = y * sin_b * sin_t1        
+        ! 公共表达式
+        nyx_nxy = ny * x - nx * y        
+        ! 计算分母
+        denom = i21 * (ny * cos_t1 + nx * sin_t1)        
+        temp = nyx_nxy * (-1.0d0 + i21 * cos_b) * cos_b
+        term3 = temp / (denom * sin_b)        
+        res = term1 + term2 - term3
+        deallocate(ptmpVec)
+        return
+    end function FaceGearHEquForInterp
+    !求解FaceGearInvtEquByHForInterp,以H为自变量求解fyd
+    real function AuxiliaryFaceGearInvtEquByHForInterp_Tan(InVar,InFuncObjPrtList) result (ans)
+        implicit none
+        real::InVar(:)
+        type(c_ptr),optional::InFuncObjPrtList(:)  
+        REAL,pointer::theta1,tmpHH
+        type(FaceGear_TAN),pointer:: FaceGearObj
+        call c_f_pointer(InFuncObjPrtList(1), theta1)  
+        call c_f_pointer(InFuncObjPrtList(2), FaceGearObj)
+        call c_f_pointer(InFuncObjPrtList(3), tmpHH)
+        ans=FaceGearHEquForInterp(FaceGearObj, theta1, InVar(1))- tmpHH
+        !ans=ans*ans
+        return
+    end function AuxiliaryFaceGearInvtEquByHForInterp_Tan
+    !根据theta1和HH得到InvT
+    real function FaceGearInvtEquByHForInterp(this,theta1,InHH,InInitialT,InOptionalFuncObjPrt) result(ans)
+    use TAN_NumericSolveEqu
+        implicit none
+        type(FaceGear_TAN),target::this
+        real::theta1,InHH,InInitialT
+        type(c_ptr),optional,target::InOptionalFuncObjPrt(:)
+        type(c_ptr),pointer::pTmpFuncObjPrtList(:)  
+        real,allocatable,target::pTmpVar(:)        
+        allocate(pTmpVar(4))
+        pTmpVar(1)=InInitialT
+        if(present(InOptionalFuncObjPrt)) then
+            pTmpFuncObjPrtList=>InOptionalFuncObjPrt
+            call FindScalarEquRootByIteration_Tan(AuxiliaryFaceGearInvtEquByHForInterp_Tan,pTmpVar,pTmpFuncObjPrtList)
+        else
+            allocate(pTmpFuncObjPrtList(3))
+            pTmpVar(3)=theta1
+            pTmpVar(4)=InHH
+            pTmpFuncObjPrtList(1)=c_loc(pTmpVar(3))
+            pTmpFuncObjPrtList(2)=c_loc(this)
+            pTmpFuncObjPrtList(3)=c_loc(pTmpVar(4))
+            call FindScalarEquRootByIteration_Tan(AuxiliaryFaceGearInvtEquByHForInterp_Tan,pTmpVar,pTmpFuncObjPrtList)
+            deallocate(pTmpFuncObjPrtList)
+        end if
+        ans=pTmpVar(1)
+        !OutTheta1RR(1)=FindMinValueWithoutConstrain_Tan(AuxiliaryCalTheta1AndRR_TAN,pTmpVarList,pTmpFFuncObjPrtList)        
+        deallocate(pTmpVar)
+        return
+    end function
+    !根据RR和HH求theta1的辅助函数,FaceGearTheta1AndTEquByRHForInterp内部
+    real function AuxiliaryFaceGearTheta1EquByRHForInterp_Tan(InVar,InFuncObjPrtList) result (ans)
+        implicit none
+        real::InVar(:)
+        type(c_ptr),optional::InFuncObjPrtList(:)  
+        REAL,pointer::theta1,tmpHH,tmpRR,tmpInvT
+        type(FaceGear_TAN),pointer:: FaceGearObj
+        real::TmpT
+        call c_f_pointer(InFuncObjPrtList(1), InVar(1))  
+        call c_f_pointer(InFuncObjPrtList(2), FaceGearObj)
+        call c_f_pointer(InFuncObjPrtList(3), tmpHH)
+        call c_f_pointer(InFuncObjPrtList(4), tmpRR)
+        call c_f_pointer(InFuncObjPrtList(5), tmpInvT)
+        TmpT=FaceGearInvtEquByHForInterp(FaceGearObj,InVar(1),tmpHH,tmpInvT)
+        ans=FaceGearREquForInterp(FaceGearObj,InVar(1),TmpT)-tmpRR
+        ans=ans*ans
+        return
+    end function AuxiliaryFaceGearTheta1EquByRHForInterp_Tan
+    
+    !根据RH求Theta1和T,FaceGearTheta1AndTEquByRHForInterp
+    !合并FSolvetTheta1AndtForInterp和FaceGearTheta1AndTEquByRHForInterp
+    subroutine FaceGearTheta1AndTEquByRHForInterp(this,InR,InH,OutTheta1,OutT,OutSingularNotation)
+    use TAN_NumericOptimization
+    implicit none
+        type(FaceGear_TAN),target::this
+        real::InR,InH
+        real::OutTheta1,OutT
+        integer,optional::OutSingularNotation
+        real,target::tmpTheta1, tmpT,tmpVar
+        type(c_ptr),allocatable::pTmpFuncObjPrtList(:)
+        real,allocatable,target::ptmpVar(:)!Theta1和t
+        !用标准渐开线提供初值
+        call FSolveTheta1AndtByRH(this,InR,InH,tmpTheta1,tmpT)
+        tmpT=this%InvGearPtr%InitialAngle + this%alphan - tmpT
+        tmpTheta1 = tmpTheta1 - this%InvGearPtr%InitialAngle
+        !计算theta1
+        allocate(pTmpFuncObjPrtList(5))
+        allocate(ptmpVar(4))
+        ptmpVar(1)=tmpTheta1
+        ptmpVar(2)=tmpT
+        ptmpVar(3)=InR
+        ptmpVar(4)=InH
+        pTmpFuncObjPrtList(1)=c_loc(ptmpVar(1))
+        pTmpFuncObjPrtList(2)=c_loc(this)
+        pTmpFuncObjPrtList(3)=c_loc(ptmpVar(4))
+        pTmpFuncObjPrtList(4)=c_loc(ptmpVar(3))
+        pTmpFuncObjPrtList(5)=c_loc(tmpT)
+        tmpVar=FindMinValueWithoutConstrain_Tan(AuxiliaryFaceGearTheta1EquByRHForInterp_Tan,ptmpVar(1:1),pTmpFuncObjPrtList) 
+        OutTheta1=ptmpVar(1)
+        OutT=FaceGearInvtEquByHForInterp(this,OutTheta1,InH,tmpT,pTmpFuncObjPrtList)
+        if(present(OutSingularNotation)) then
+            if(abs(tmpVar)>0.00001) then
+                OutSingularNotation=1
+            else
+                OutSingularNotation=0
+            end if
+        end if        
+        deallocate(ptmpVar)
+        deallocate(pTmpFuncObjPrtList)
+        return        
+    end subroutine
 
-    !第三部分,相对坐标系有偏移面齿轮曲面方程,对应Ftheta1AboutfydCorrect2和FtAboutfydCorrect2
+    !!基于插值渐开线生成面齿轮齿面
+    subroutine GenModifyFaceSurfByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,IOFaceObj)
+        use TAN_BasicFunction
+        use TAN_NumericAlgebra
+        use TAN_InvGear
+        use TAN_CubicSpline
+        implicit none
+        real::InRmin,InRMax,InHMin,InHMax
+        real::TmpHMin,TmpRmin
+        integer::InRCount,InHCount
+        type(InvGear_Tan)::InInvObj
+        type(FaceGear_Tan)::IOFaceObj
+        integer:: tmpSingularNotation
+        real,pointer::pTmpRList(:),pTmpHList(:),pTmpPoint(:,:,:)!,pTmpFydTable(:,:)
+        real::tmpTheta1,tmpT
+        integer::i,j
+        !call CreateTheorySurfSpace_Tan(InRCount,InHCount,InFaceObj)    
+        !分配内存空间
+        !allocate(pTmpFydTable(InRCount,InHCount))
+        allocate(pTmpPoint(3,InRCount,InHCount))
+        !先确定R范围
+        if (InHMax>IOFaceObj%RootLineRHByH%OriginPointPara(IOFaceObj%RootLineRHByH%PointNum)) then
+            TmpRmin=InRmin
+        else
+            tmpRMin=CalCubicSplineVectorFor1D_Tan(InHMax,1,IOFaceObj%RootLineRHByH)
+            if (tmpRMin<InRmin) then
+                TmpRmin=InRmin
+            end if
+        end if        
+        call BuildArithmeticListAndCreatSpace_Tan(tmpRMin,InRMax,InRCount,pTmpRList)
+        call BuildArithmeticListAndCreatSpace_Tan(InHMin,InHMax,InHCount,pTmpHList)!H有可能由于奇异值改变
+        call IOFaceObj%CreateSpace(InRCount,InHCount)
+        do i=1,InRCount
+            !先看在根切范围没有
+            if(pTmpRList(i)<IOFaceObj%RootLineByR%OriginPointPara(IOFaceObj%RootLineByR%PointNum)) then
+                tmpHMin=CalCubicSplineVectorFor1D_Tan(pTmpRList(i),1,IOFaceObj%RootLineByR)
+            else
+                tmpHMin=InHMin
+            end if
+            call BuildArithmeticList_Tan(tmpHMin,InHMax,pTmpHList)
+            do j=1,InHCount
+                call FaceGearTheta1AndTEquByRHForInterp(IOFaceObj,pTmpRList(i),pTmpHList(j),tmpTheta1,tmpT)
+                call ExplicitFaceGearSurfForInterp(IOFaceObj,tmpTheta1,tmpT, pTmpPoint(:,i,j))
+            end do
+        end do
+        call BuildCubicSurfObject_Tan(pTmpRList,pTmpHList,pTmpPoint,IOFaceObj%ModifySurf)
+        deallocate(pTmpPoint)
+        deallocate(pTmpRList)
+        deallocate(pTmpHList)
+        !deallocate(pTmpFydTable)
+    return
+    end subroutine GenModifyFaceSurfByRH_Tan
+    !第四部分，求根切线，通过最优化的方法有问题
+    ! 计算面齿轮根切线
+    ! InRMin: 最小半径
+    ! InHMin: 最小高度
+    ! InHMax: 最大高度
+    ! InHIncre: 高度增量
+    ! InvInitialAngle: 初始渐开线角
+    ! alphan: 法向压力角
+    ! OutRHList: 输出的R-H点列表 (2, MaxPoints)
+    ! OutTheta1TList: 输出的Theta1-T点列表 (2, MaxPoints)
+    ! OutCount: 输出点的数量
+    subroutine FGetRootCutLine(this, InRMin, InHMin, InHMax, InHIncre)
+    use vector_array_module
+    use Iqr_outlier_module
+        implicit none    
+        ! 输入参数
+        type(FaceGear_Tan):: this
+        real, intent(in) :: InRMin, InHMin, InHMax, InHIncre
+        type(vector_array_real):: tmpRHTheta1TList!存储R-H和Theta1-T
+        !real:: InvInitialAngle, alphan    
+        real,allocatable::pTmpVector(:)
+        ! 输出参数
+        
+        ! 局部变量
+        real :: tmpRMin, tmpTheta1, tmpT, tmpH, tmpR
+        integer :: tmpSingularNotation,tmpHCount
+        integer :: i, MaxIter
+        !InvInitialAngle=this%InvGearPtr%InitialAngle
+        !alphan=this%alphan        
+        ! 初始化
+        tmpSingularNotation = 0
+        tmpH = InHMin    
+        ! 先判断最低点是否奇异
+        call FaceGearTheta1AndTEquByRHForInterp(this, InRMin, InHMin, tmpTheta1, tmpT, tmpSingularNotation)    
+        ! 如果奇异，开始计算根切线
+        if (tmpSingularNotation == 1) then            
+            this%SingularNotation=1!根切
+            tmpHCount= int((InHMax - InHMin) / InHIncre) + 1
+            tmpRMin=InRMin-1.0
+            call GenRootCutLineListByR_Tan(this,tmpRMin, InHMin, InHMax, tmpHCount,tmpRHTheta1TList)
+            !根据上面点生成插值曲线
+            !先查看点数是否足够,如果不够，增加点数
+            if(tmpRHTheta1TList%size < 5) then
+                call GenRootCutLineListByR_Tan(this,tmpRMin, tmpRHTheta1TList%data(2,1), tmpRHTheta1TList%data(2,tmpRHTheta1TList%size), 5,tmpRHTheta1TList)
+            end if
+            !生成RHTheta1T插值曲线
+            call BuildCubicSplineObject_Tan(tmpRHTheta1TList%data(1,:),tmpRHTheta1TList%data(2:7,:),this%RootLineByR)
+            call BuildCubicSplineObject_Tan(tmpRHTheta1TList%data(2,:),tmpRHTheta1TList%data(1:1,:),this%RootLineRHByH)            
+        end if                
+    end subroutine FGetRootCutLine
+    !基于某一R生成根切点列表
+    subroutine GenRootCutLineListByR_Tan(this,InRMin, InHMin, InHMax, InHCount,OutRHTheta1TList)
+    use vector_array_module
+    use Iqr_outlier_module
+    implicit none
+        type(FaceGear_Tan):: this
+        real, intent(in) :: InRMin, InHMin, InHMax
+        integer, intent(in) :: InHCount        
+        type(vector_array_real):: OutRHTheta1TList
+        real::tmpHIncre
+        integer:: i, MaxIter,tmpSingularNotation
+        real:: tmpTheta1, tmpT, tmpH, tmpR
+        real,allocatable::pTmpVector(:)        
+            call OutRHTheta1TList%init(7,50)            
+            tmpH = InHMin      
+            tmpHIncre= (InHMax - InHMin)/(InHCount -1)
+            allocate(pTmpVector(7))
+            call FaceGearTheta1AndTEquByRHForInterp(this, InRMin, tmpH, tmpTheta1, tmpT, tmpSingularNotation)     
+            ! 计算对应HMin的Rmin值
+            tmpR = FaceGearREquForInterp(this, tmpTheta1, tmpT)        
+            ! 存储第一个点
+            !OutCount = 1
+            pTmpVector(1:4)= [tmpR,tmpH,tmpTheta1,tmpT]
+            call ExplicitFaceGearSurfForInterp(this,tmpTheta1,tmpT,pTmpVector(5:7))
+            call OutRHTheta1TList%push_back(pTmpVector)
+            ! 开始递推H不奇异的值
+            i = 0
+            MaxIter = InHCount + 2  ! 防止无限循环     (tmpSingularNotation == 1)     
+            do while ((tmpH <= InHMax) .and. (tmpSingularNotation == 1) .and. (i < MaxIter))
+                tmpH = tmpH + tmpHIncre            
+                ! 求解Theta1和T
+                call FaceGearTheta1AndTEquByRHForInterp(this, InRMin, tmpH, tmpTheta1, tmpT, tmpSingularNotation)            
+                ! 计算对应的R值
+                tmpR = FaceGearREquForInterp(this, tmpTheta1, tmpT)            
+                ! 存储点
+                pTmpVector(1:4)= [tmpR,tmpH,tmpTheta1,tmpT]
+                call ExplicitFaceGearSurfForInterp(this,tmpTheta1,tmpT,pTmpVector(5:7))
+                call OutRHTheta1TList%push_back(pTmpVector)    
+                i = i + 1
+            end do             
+            call GenVectorAfterFilter(OutRHTheta1TList%data, 2, OutRHTheta1TList,OutRHTheta1TList%size-1)
+            deallocate(pTmpVector)
+        return
+    end subroutine GenRootCutLineListByR_Tan
+
+
+    !第四部分,相对坐标系有偏移面齿轮曲面方程,对应Ftheta1AboutfydCorrect2和FtAboutfydCorrect2
     subroutine CalTheta1AndTAboutFydAndHH_TAN( fyd, HH, i21, rb, FaceGearRMean, beta, ThetaCX,  CUX, CUY, CUZ, betaCorrect,t,theta1,OutOptH )
     implicit none
     real, intent(in) :: CUZ, FaceGearRMean, CUX, rb, fyd, beta, betaCorrect, ThetaCX, i21, CUY, HH
@@ -535,7 +995,7 @@ module TAN_FaceGear
         OutVector(2) = cos_i21 * term2  - sin_i21 * (cos_beta * term1 + sin_beta * term3)        
         OutVector(3) = sin_beta * (-CUX + rb * expr1)  + cos_beta * term3
     end subroutine CalFaceGear1PointMachine_Tan
-    !FGetFaceSurftheta1ByRH,用于提供初值
+    !FGetFaceSurftheta1ByRH
     subroutine CalFaceGearTheta1TByRHMachine_Tan( InRR,InHH,InInvGear,InFaceGear,InMachineDev,OutOptT,OutOptTheta1,OutOptHH)
     implicit none
     real,intent(in)::InRR,InHH
@@ -807,6 +1267,8 @@ module TAN_FaceGear
         !deallocate(pTmpFydTable)
         return        
     end subroutine
+
+    
     !根据条形偏差量生成误差曲面
     subroutine GenFaceGearDevSurfObjByDevVector_Tan(InBarDevList,InFaceGearObj,OutOptDevSurf)
         implicit none        
@@ -1316,7 +1778,109 @@ module TAN_FaceGear
     !return
     !end function MesheEquFaceToothCorrect
 
-
+    
+    
+    
+    !输出克林贝格齿轮测量文件
+    subroutine ExportKLGearMeasurePointCloudFile_TAN(InFaceMeasurePointTable,InFileName,InOptionalToothAngle)
+        !use ifort
+        use TAN_BasicFunction
+        use TAN_NumericAlgebra
+        implicit none
+        real::InFaceMeasurePointTable(:,:,:)
+        character(len=*),intent(in)::InFileName
+        real,optional,intent(in)::InOptionalToothAngle
+        real::TmpToothAngle
+        integer::i,j,iCount,jCount,iIndex
+        real,allocatable::tmpVec(:)
+        character(len=20) :: current_date, current_time
+        iCount=size(InFaceMeasurePointTable,2)
+        jCount=size(InFaceMeasurePointTable,3)
+        !call getdat(current_date, current_time)
+        !call date_and_time(current_date, current_time)
+        if(present(InOptionalToothAngle)) then
+            TmpToothAngle=InOptionalToothAngle
+        else
+            TmpToothAngle=0.0d0
+        end if
+        allocate(tmpVec(6))
+        !齿面偏差点的生成               
+        open(unit=510,file=InFileName,status='replace')
+        WRITE(510,*) '         LINKE FLANKE RAD'
+        WRITE(510,*) '         DATUM / ZEIT         :', trim(get_datetime_string())
+        WRITE(510,*) ''
+        WRITE(510,*) ''
+        WRITE(510,*)'         ---------------------------------------------------------------'
+        WRITE(510,*)'           J  I       XP         YP         ZP      XN     YN     ZN'
+        WRITE(510,*)'         ---------------------------------------------------------------'
+        WRITE(510,'(A, I3, A, I3, A)')'          IN SPALTE',(iCount+1)/2,' / ZEILE',(jCount+1)/2,':   ZAHNDICKENWINKEL =  '//num_to_str(TmpToothAngle)//'rad'        
+        do i=1,iCount
+            do j=1,jCount
+                iIndex=iCount-i+1
+                tmpVec(1)=-InFaceMeasurePointTable(2,iIndex,j)
+                tmpVec(2)=-InFaceMeasurePointTable(1,iIndex,j)
+                tmpVec(3)=-InFaceMeasurePointTable(3,iIndex,j)
+                tmpVec(4)=-InFaceMeasurePointTable(5,iIndex,j)
+                tmpVec(5)=-InFaceMeasurePointTable(4,iIndex,j)
+                tmpVec(6)=-InFaceMeasurePointTable(6,iIndex,j)
+                call CalVectorNormalize_Tan(tmpVec(4:6),tmpVec(4:6))
+                !WRITE(510,'(f10.4,f10.4,f10.4,f10.4,f10.4,f10.4)') tmpVec(1), tmpVec(2), tmpVec(3), tmpVec(4), tmpVec(5), tmpVec(6)
+                WRITE(510,'(I12,I5,f10.4,f10.4,f10.4,f10.4,f10.4,f10.4)')I, J, tmpVec(1), tmpVec(2), tmpVec(3), tmpVec(4), tmpVec(5), tmpVec(6)
+            end do
+        end do
+        close(510)
+        deallocate(tmpVec)
+        return
+    end subroutine ExportKLGearMeasurePointCloudFile_TAN
+    !导入克林贝格齿轮测量偏差文件
+    subroutine ImportKLGearMeasurePointCloudFileObj_TAN(InFileName,InWidthCount,InHeightCount,OutDevVector,OutErrorNotation)
+        use TAN_ImportData
+        implicit none
+        character(len=*),intent(in)::InFileName
+        real,allocatable::OutDevVector(:)
+        integer,parameter::tmpOpenFileIndexNum=511
+        integer::InWidthCount,InHeightCount
+        integer::iUnit,i,j,iCount,jCount
+        integer::TotalPointCount
+        integer::OutErrorNotation
+        character(len=256)::tmpReadLine
+        real,allocatable::tmpReadTable(:,:)
+        integer::iIndex,jInDex
+        real :: a1, a2, a3, a4, a5, a6, a7, a8
+        if(allocated(OutDevVector)) then
+            deallocate(OutDevVector)
+        end if
+        !进行文本读取
+        open (UNIT=tmpOpenFileIndexNum,FILE=InFileName,FORM='FORMATTED')
+        OutErrorNotation=0
+        TotalPointCount=CalDatFileRowNumByIndex(tmpOpenFileIndexNum)
+        if((InWidthCount*InHeightCount).ne.(TotalPointCount-7)) then
+            OutErrorNotation=1
+            close(tmpOpenFileIndexNum)
+            return
+        end if
+        allocate(OutDevVector(TotalPointCount-7))        
+        allocate(tmpReadTable(InWidthCount,InHeightCount))
+        do i=1,7
+            read(tmpOpenFileIndexNum,*)
+        end do        
+        tmpReadTable=0d0
+        !tmpReadTable(i,InHeightCount-j+1)
+        do i=1,InWidthCount
+            do j=1,InHeightCount
+                read(tmpOpenFileIndexNum, *) iIndex, jInDex, a3, a4, a5, a6, a7,a8, tmpReadTable(InWidthCount-i+1,j)
+                !read(trim(tmpReadLine), *) tmpReadTable(i,InHeightCount-j+1)
+            end do
+        end do
+        do i=1,InWidthCount
+            do j=1,InHeightCount
+                OutDevVector(j+(i-1)*InHeightCount)=tmpReadTable(i,j)
+                !read(trim(tmpReadLine), *) tmpReadTable(i,InHeightCount-j+1)
+            end do
+        end do
+        close(tmpOpenFileIndexNum)
+        return
+    end subroutine
 
   
 end module TAN_FaceGear

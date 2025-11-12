@@ -56,8 +56,8 @@ program main
     type(vector_array_real),allocatable::TmpPointTable(:)!临时存储点坐标,用于排序
     type(vector_array_real),allocatable::TestFineModifyNCCoor(:)!精修线点，前后加1行，对应起刀和退刀
     real,allocatable::TestFineModifyStorageCoorList(:,:)!精修点起刀和退刀坐标临时存储
-    
-    
+    real,allocatable::TestMeasureSurf(:,:,:)
+    integer::testErrorCode
     !type(TAN_FaceGearPairMachine)::TestMachineMain
     !type(MachineFaceGrind_TAN)::TestFaceGrindMachine
     real::tmpRotA
@@ -174,7 +174,9 @@ program main
     !初始测试，计算出蜗杆的修整参数
     call testCutPara%init(1.0)
     call TestMachine%GearSideP%DefinePara(gear)
+    TestMachine%GearSideP%Worm%CutPara%ItgCoef(3)=-0.0931527
     call TestMachine%GearSideP%GenBasicFace()
+    call ExportFaceGearPairBasicFaceToFile_Tan(TestMachine%GearSideP,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\')
     gear%SideNotation=-1
     call TestMachine%GearSideN%DefinePara(gear)
     call TestMachine%GearSideN%GenBasicFace()
@@ -186,7 +188,23 @@ program main
 
     write(6,*) testCutParaP%ItgCoef
     write(6,*) testCutParaN%ItgCoef
-    !
+    !allocate(TestOutPointTable(1:45))
+    !!测量曲面生成
+    call GenDevVarVector_TAN(162.,182.,9,-51.,-42.,5,TestMachine%GearSideP%FaceGear,TestMachineDev,TestvectorMachine(1:45))    
+    call GenSensitiveMatrixForOneSide_TAN(162.,182.,9,-51.,-42.,5,TestMachine%GearSideP%FaceGear,TestMatrix(1:45,1:3))
+    !测量偏差面读取
+    call ImportKLGearMeasurePointCloudFileObj_TAN('D:\WorkSpace\HengXiang\120\CADModel\TestPoint\PointData\istmess3.dat',9,5,testVector,testerrorcode)
+    write(6,*)'测量曲面生成'
+    call GenFaceGearMeasurePointByRH_Tan(162.,182.,9,-51.,-42.,5,TestMachine%GearSideP%FaceGear)
+    
+    
+    call GenFaceGearDevSurfObjByDevVector_Tan(TestvectorMachine(1:45),TestMachine%GearSideP%FaceGear)
+    !call ExportUGSurfPoint(TestMachine%GearSideP%FaceGear%DevSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FDevFaceSurf2.dat')
+    call ExportUGSurfPoint(TestMachine%GearSideP%FaceGear%MeasurePointTable(1:3,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FaceMeasureSurfP.dat')
+    call ExportKLGearMeasurePointCloudFile_TAN(TestMachine%GearSideP%FaceGear%MeasurePointTable(1:6,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\X-sollmes3.dat')
+    call GenFaceGearMeasurePointByRH_Tan(162.,182.,9,-51.,-42.,5,TestMachine%GearSideN%FaceGear)
+    call ExportUGSurfPoint(TestMachine%GearSideN%FaceGear%MeasurePointTable(1:3,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FaceMeasureSurfN.dat')
+    call ExportKLGearMeasurePointCloudFile_TAN(TestMachine%GearSideN%FaceGear%MeasurePointTable(1:6,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\X-sollmes4.dat')
     !!机床加工代码，参数初始化
     !call TestMachineWorm%init(gear%Dwa0, gear%DaWorm, gear%Tw, gear%S, gear%DeltaDepthForCylinda, gear%OverCutLengthForCylinda, abs(TestMachine%GearSideP%Worm%XOffset))
     !!call TestMachineWorm%init(250.16, 250.0, 42.0, 41.0, 0.02, 2.0,abs(TestMachine%GearSideP%Worm%XOffset))    
@@ -224,6 +242,6 @@ program main
 
     !TmpPointTable(1)=TestNCOutPointList
     
-    call GenGearPairMachiningNCCode_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\NCCode\')
+    !call GenGearPairMachiningNCCode_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\NCCode\')
     
     end program main

@@ -125,14 +125,14 @@
     !粗切代码生成
     !call GenRoughModifyNCCoor_TAN(3,this%MachineWormModifyP,this%MachineWormModifyN,tmpNCOutPointList)
     !call ExportNCCode6AxisToFile_TAN(tmpNCOutPointList,[1,1,1,1,1,0],filePath//'RC.dat')
-    call GenWormRoughNCCodeToFile_TAN(3,this%MachineWormModifyP,this%MachineWormModifyN,filePath//'RC.dat')
+    call GenWormRoughNCCodeToFile_TAN(3,this%MachineWormModifyP,this%MachineWormModifyN,filePath//'RC.NC')
     !精切代码
     !正面
-    call GenWormFineNCCodeToFile_TAN(this%MachineWormModifyP, gear%Niap,filePath//'FCP.dat')
+    call GenWormFineNCCodeToFile_TAN(this%MachineWormModifyP, gear%Niap,filePath//'FCP.NC')
     !负面
-    call GenWormFineNCCodeToFile_TAN(this%MachineWormModifyN, gear%Niap,filePath//'FCN.dat')
+    call GenWormFineNCCodeToFile_TAN(this%MachineWormModifyN, gear%Niap,filePath//'FCN.NC')
     !外圆修整代码    
-    call GenWormExCircleNCCodeToFile_TAN(Gear%ExCircleThetaIncr,Gear%WormModifySpeed, this%MachineWormModifyP%RollerRough, this%MachineWormModifyP%MachineWormObj,this%MachineWormModifyP%MachineModifyObj,filePath//'ECC.dat') 
+    call GenWormExCircleNCCodeToFile_TAN(Gear%ExCircleThetaIncr,Gear%WormModifySpeed, this%MachineWormModifyP%RollerRough, this%MachineWormModifyP%MachineWormObj,this%MachineWormModifyP%MachineModifyObj,filePath//'ECC.NC') 
     !!call GenFineModifyNCCoorForOneSide_TAN(this%MachineWormModifyP, gear%Niap, tmpNCOutPointList)
     !!call ExportNCCode6AxisToFile_TAN(tmpNCOutPointList,[1,1,1,1,1,0],filePath//'FCP.dat')
     !!负面

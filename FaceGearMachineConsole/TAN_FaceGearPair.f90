@@ -161,10 +161,10 @@ contains
     !面齿轮
     call GenTheroyFaceSurfByRH_Tan(OutFaceGear%FaceGear%RMin,OutFaceGear%FaceGear%RMax,21,-OutFaceGear%InvGear%ra1,-OutFaceGear%InvGear%rf1,11,OutFaceGear%InvGear,OutFaceGear%FaceGear)
     !,182.,21,-51.,-42.,11,testFaceGear%InvGear,OutFaceGear%FaceGear)
-    call ExportUGSurfPoint(OutFaceGear%FaceGear%Surf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FFaceSurf.dat')
+    !call ExportUGSurfPoint(OutFaceGear%FaceGear%Surf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FFaceSurf.dat')
     tmpWidth=abs(OutFaceGear%FaceGear%RMax-OutFaceGear%FaceGear%RMean)
     call GenTheroyModifyInvSurfByRW_Tan(OutFaceGear%InvGear%ra1,OutFaceGear%InvGear%rf1,11,-tmpWidth,tmpWidth,21,OutFaceGear%Worm%CutPara,OutFaceGear%InvGear)
-    call ExportUGSurfPoint(OutFaceGear%InvGear%Surf,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FInvSurf.dat')
+    !call ExportUGSurfPoint(OutFaceGear%InvGear%Surf,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FInvSurf.dat')
     allocate(pTmpThetaG2(2))
     pTmpThetaG2(1)=-0.46*OutFaceGear%FaceGear%sideNotation
     pTmpThetaG2(2)=0.3*OutFaceGear%FaceGear%sideNotation
@@ -173,6 +173,26 @@ contains
     call GenTheoryRollerWormSurfByThetaG2AndH_Tan(tmpThetaG2Min,tmpThetaG2Max,101,-OutFaceGear%InvGear%hf1,OutFaceGear%InvGear%ha1,61,OutFaceGear%Worm,OutFaceGear%Worm)
     call ExportUGSurfPoint(OutFaceGear%Worm%Surf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FWormSurf.dat')
     deallocate(pTmpThetaG2)
+    return
+    end subroutine
+    !在文件中输出齿轮对基本齿面
+    subroutine ExportFaceGearPairBasicFaceToFile_Tan(InFaceGearPair,OutPath)
+    use TAN_BasicFunction    
+    implicit none
+    type(FaceGearPair_Tan), intent(in) :: InFaceGearPair
+    character(len=*), intent(in) :: OutPath
+    if(InFaceGearPair%FaceGear%SideNotation==1) then
+        call ExportUGSurfPoint(InFaceGearPair%FaceGear%Surf%SurfCoef(:,1::2,1::2),OutPath//'FaceGearSurfP.dat')
+        call ExportUGSurfPoint(InFaceGearPair%InvGear%Surf,OutPath//'InvGearSurfP.dat')
+        call ExportUGSurfPoint(InFaceGearPair%Worm%Surf%SurfCoef(:,1::2,1::2),OutPath//'WormSurfP.dat')
+    else
+        call ExportUGSurfPoint(InFaceGearPair%FaceGear%Surf%SurfCoef(:,1::2,1::2),OutPath//'FaceGearSurfN.dat')
+        call ExportUGSurfPoint(InFaceGearPair%InvGear%Surf,OutPath//'InvGearSurfN.dat')
+        call ExportUGSurfPoint(InFaceGearPair%Worm%Surf%SurfCoef(:,1::2,1::2),OutPath//'WormSurfN.dat')
+    end if
+
+
+
     return
     end subroutine
 

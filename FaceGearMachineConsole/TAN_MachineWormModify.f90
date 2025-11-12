@@ -1828,8 +1828,10 @@ contains
         end do
         !添加起刀部分
         call tmpMachineCoorTable(1)%init(5, 1) 
-        tmpReturnCoor(:) = tmpMachineCoorTable(2)%data(:, 1)    
-        call FReturnDistanceAsAAngle_TAN(tmpReturnCoor(:), tmpReturnCoor(4),  this%RollerActive%Hg+2d0, tmpReturnCoor(1:3))
+        !tmpReturnCoor(:) = tmpMachineCoorTable(2)%data(:, 1)    
+        !call FReturnDistanceAsAAngle_TAN(tmpReturnCoor(:), tmpReturnCoor(4),  this%RollerActive%Hg+2d0, tmpReturnCoor(1:3))
+        call GenReturnPointAfterCut_TAN(this%MachineModifyObj, ResultCoorList%data(:, 1), tmpRotA, this%hMax - this%hMin + this%RollerActive%Hg, 2.0d0, tmpReturnCoor)
+        
         call tmpMachineCoorTable(1)%push_back(tmpReturnCoor)
         !tmpReturnCoor(:) = ResultCoorList%data(:, ResultCoorList%size - 1)    
         !call FReturnDistanceAsAAngle_TAN(tmpReturnCoor(:), tmpReturnCoor(4),  (this%HMaxCut - this%HMinCut + this%RollerActive%Hg + 1.0d0) / cos(abs(tmpReturnCoor(4))), tmpReturnCoor(1:3))
@@ -1838,9 +1840,12 @@ contains
         call FConvertOneWayPointToDoubleWayList_TAN(tmpMachineCoorTable, ResultCoorList, 2)    
         ! 添加回退部分 - 对应 tmpReturnCoor={,}; tmpReturnCoor[[1]]=ResultCoorList[[-2]]; tmpReturnCoor[[2]]=Join[FReturnDistanceAsAAngle[...]]
         ! tmpReturnCoor[[1]]是直接提刀，沿A轴角度方向回退一定距离
-        tmpReturnCoor(:) = ResultCoorList%data(:, ResultCoorList%size)    
+        call GenReturnPointAfterCut_TAN(this%MachineModifyObj, ResultCoorList%data(:, ResultCoorList%size), tmpRotA, this%hMax - this%hMin + this%RollerActive%Hg, 2.0d0, tmpReturnCoor)
         
-        call FReturnDistanceAsAAngle_TAN(tmpReturnCoor(:), tmpReturnCoor(4),  (this%hMax - this%hMin + this%RollerActive%Hg + 1.0d0) , tmpReturnCoor(1:3))
+        
+        !tmpReturnCoor(:) = ResultCoorList%data(:, ResultCoorList%size)    
+        !
+        !call FReturnDistanceAsAAngle_TAN(tmpReturnCoor(:), tmpReturnCoor(4),  (this%hMax - this%hMin + this%RollerActive%Hg + 1.0d0) , tmpReturnCoor(1:3))
         !call FReturnDistanceAsAAngle_TAN(tmpReturnCoor(:), tmpReturnCoor(4),  (this%HMaxCut - this%HMinCut + this%RollerActive%Hg + 1.0d0) / cos(abs(tmpReturnCoor(4))), tmpReturnCoor(1:3))
         !tmpReturnCoor(4,2) = tmpReturnCoor(4,1)  ! A轴角度不变
         !tmpReturnCoor(5,2) = tmpReturnCoor(5,1)  ! B轴角度不变    

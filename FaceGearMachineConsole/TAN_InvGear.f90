@@ -371,7 +371,8 @@ module TAN_InvGear
     term = cos(alphan)*(rm1 - uzD1) + uz*sin(alphan)
     res = sqrt(rm1**2 + uz**2 - 2*rm1*cos(alphan)*term - 2*uz*sin(alphan)*term + term**2)
     end function FTheoryModifyInvRadius_Tan 
-        real function AuxiliaryGetModifyThetaGdByInvR_Tan(InVar,InFuncObjPrtList) result (ans)
+    
+real function AuxiliaryGetModifyThetaGdByInvR_Tan(InVar,InFuncObjPrtList) result (ans)
     implicit none
     real::InVar(:)
     type(c_ptr),optional::InFuncObjPrtList(:) 
@@ -404,7 +405,7 @@ module TAN_InvGear
     deallocate(pTempFuncObjPrtList)
     return
     end function GetModifyThetaGdByInvR_Tan
-    !根据高度和齿高坐标生成面齿轮点
+    !根据高度和齿高坐标生成修形齿轮点
     subroutine GenTheroyModifyInvSurfByRW_Tan(InRmin,InRMax,InRCount,InWMin,InWMax,InWCount,InCutPara,OutObj)
     use TAN_BasicFunction
     use TAN_NumericAlgebra
@@ -435,4 +436,30 @@ module TAN_InvGear
     !deallocate(pTmpPoint)   
     return
     end subroutine GenTheroyModifyInvSurfByRW_Tan
+    !曲线点计算法矢计算
+    subroutine CalInvInterpCurvePointInS1_Tan(this, thetaG1, OutVec)
+        implicit none
+        type(InvGear_Tan)::this
+        real, intent(in) :: thetaG1
+        real,allocatable::pTmpPoint(:)
+        real, intent(out) :: OutVec(:)
+        allocate(pTmpPoint(2))
+        call CalCubicSplineInterpVector_Tan(thetaG1,this%Curve,pTmpPoint)
+        OutVec(1)=pTmpPoint(1)
+        OutVec(2)=pTmpPoint(2)
+        deallocate(pTmpPoint)
+    end subroutine CalInvInterpCurvePointInS1_Tan
+    !曲面法矢计算InvInterpSurfNormalInS1[thetaG1_]
+    subroutine CalInvInterpSurfNormalInS1_Tan(this, thetaG1, OutNormal)
+        implicit none
+        type(InvGear_Tan)::this
+        real, intent(in) :: thetaG1
+        real,allocatable::pTmpPoint(:)
+        real, intent(out) :: OutNormal(:)
+        allocate(pTmpPoint(2))
+        call CalCubicSplineInterpVector1Derive_Tan(thetaG1,this%Curve,pTmpPoint)
+        OutNormal(1)=pTmpPoint(2)
+        OutNormal(2)=-pTmpPoint(1)
+        deallocate(pTmpPoint)
+    end subroutine CalInvInterpSurfNormalInS1_Tan
     end module

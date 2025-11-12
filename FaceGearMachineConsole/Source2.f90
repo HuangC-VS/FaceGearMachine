@@ -94,6 +94,7 @@ program main
     call testCutPara%init(1.0)
     call TestMachine%GearSideP%DefinePara(gear)
     call TestMachine%GearSideP%GenBasicFace()
+    call ExportFaceGearPairBasicFaceToFile_Tan(TestMachine%GearSideP,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\')
     gear%SideNotation=-1
     call TestMachine%GearSideN%DefinePara(gear)
     call TestMachine%GearSideN%GenBasicFace()

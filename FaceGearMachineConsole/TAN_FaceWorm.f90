@@ -408,7 +408,7 @@ contains
     type(vector_array_real)::OutPointVector
     type(Spline_Tan)::OutWormInv
     real,allocatable::pTmpRotVector(:)
-    logical,allocatable::pTmpProfileMask(:)
+    !logical,allocatable::pTmpProfileMask(:)
     type(vector_array_real)::ptmpVectorList,pTmpProfileList
     real::tmpWormRotAng,tmpWormRotIncre
     integer::i,j,k
@@ -475,18 +475,19 @@ contains
     end do
     call pTmpProfileList%shrink_to_fit()
     !剔除异常点
-    call iqr_outlier_mask(pTmpProfileList%data, baseline_index=3, k=1.5d0, mask=pTmpProfileMask)
-    !call OutPointVector%clear()
-    call OutPointVector%init(size(pTmpProfileList%data,1),60)
-    do i=1,pTmpProfileList%size
-        if(pTmpProfileMask(i)) then
-            call OutPointVector%push_back(pTmpProfileList%data(:,i))
-        else
-            !write(6,*) '剔除异常点:',pTmpProfileList%data(:,i)
-        end if        
-    end do
-    !pTmpProfileAfterMask(:,:)
-    call OutPointVector%shrink_to_fit()
+    call GenVectorAfterFilter(pTmpProfileList%data,3,OutPointVector)
+    !call iqr_outlier_mask(pTmpProfileList%data, baseline_index=3, k=1.5d0, mask=pTmpProfileMask)
+    !!call OutPointVector%clear()
+    !call OutPointVector%init(size(pTmpProfileList%data,1),60)
+    !do i=1,pTmpProfileList%size
+    !    if(pTmpProfileMask(i)) then
+    !        call OutPointVector%push_back(pTmpProfileList%data(:,i))
+    !    else
+    !        !write(6,*) '剔除异常点:',pTmpProfileList%data(:,i)
+    !    end if        
+    !end do
+    !!pTmpProfileAfterMask(:,:)
+    !call OutPointVector%shrink_to_fit()
     !构建修整ThetaG1与标准渐开线坐标的插值函数
     !write(6,*) OutPointVector%data(5:6,57)
     call BuildCubicSplineObject_Tan(OutPointVector%data(4,:),OutPointVector%data(5:6,:),OutWormInv)
@@ -495,7 +496,7 @@ contains
     deallocate(pTempXYRangeTable)
     deallocate(pTmpRotVector)
     deallocate(pTmpHullIndex)
-    deallocate(pTmpProfileMask)
+    !deallocate(pTmpProfileMask)
     call ptmpVectorList%destroy()
     call pTmpProfileList%destroy()
     return
