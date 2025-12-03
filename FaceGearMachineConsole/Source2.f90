@@ -7,11 +7,13 @@ program main
     use TAN_CubicSurf
     use TAN_MachineFaceGrind
     use TAN_MachineWormExCircle
+    use TAN_FaceGearMain
+     !use TAN_FaceGearPairMachine
     !use TAN_MachineFaceGrind
     !use TAN_CutPara
     use ConvexHull2D
     use convex_hull_graham
-    use TAN_FaceGearPairMachine
+    !use TAN_FaceGearPairMachine
     use TAN_FaceRoller  ! 更新：使用合并后的TAN_FaceRoller模块
     use TAN_MachineWorm
     use TAN_MachineModify
@@ -19,7 +21,7 @@ program main
     use iso_c_binding, only: c_ptr, c_f_pointer,c_loc
     implicit none
     type(FaceGearPair_Tan),target::testFaceGear,testFaceGear2
-    type(FaceGearPairMachine_TAN)::TestMachine
+    type(FaceGearMain_Tan)::TestMachine
     type(FaceMachineDev_TAN)::TestMachineDev,testMachineDev2
     type(c_ptr),pointer::testFunPtr(:)
     type(FaceCutPara_Tan)::testCutParaP,testCutParaN
@@ -43,16 +45,26 @@ program main
     type(MachineWormModify_TAN)::TestMachineWormModifyP,TestMachineWormModifyN
     type(MachineWormExCircle_TAN)::TestMachineWormExCircle
     type(vector_array_real)::TestNCInPointTable(4),TestNCOutPointList
+    type(vector_array_real),allocatable::TmpNCPointStorageTable(:)
     real::testThetaG2RangeTable(2,2)
-    real::testThetaG3Range(2),testThetaG3List(5)!为奇数，保证有0的点
+    real::testThetaG3Range(2)
+    real,allocatable::testThetaG3List(:)!为奇数，保证有0的点
     real,allocatable::TestFineModifyEndStorage(:,:)!精加工进刀和退刀存储
     real,allocatable::TestFineThetaG3Range(:)!ThetaG3范围
     real,allocatable::TestFineThetaG3List(:)!精加工ThetaG3存储
+    type(vector_array_real)::TmpTotalRoughSortedCoor!粗加工坐标临时存储
+    type(vector_array_real),allocatable::TmpPointTable(:)!临时存储点坐标,用于排序
     type(vector_array_real),allocatable::TestFineModifyNCCoor(:)!精修线点，前后加1行，对应起刀和退刀
     real,allocatable::TestFineModifyStorageCoorList(:,:)!精修点起刀和退刀坐标临时存储
+    real,allocatable::TestMeasureSurf(:,:,:)
+    real,allocatable::TestRHDevTable(:,:,:)
+    integer::testErrorCode,testRCount
+    real,allocatable::TestRList(:),TestHList(:),TestRHTable(:,:,:)
+    !type(TAN_FaceGearPairMachine)::TestMachineMain
     !type(MachineFaceGrind_TAN)::TestFaceGrindMachine
     real::tmpRotA
     TYPE(MachineFaceGrind_TAN)::TestFaceGrindMachine
+    integer::tmpMidIndex,tmpEndIndex
     integer, allocatable :: hull(:)
         real :: points(2, 5)
     allocate(ptestHList(testHCount))
@@ -60,10 +72,12 @@ program main
     allocate(pTestInvPoint(4,testTCount,testHCount))
     allocate(pTestPoint(4,41,29))
     allocate(testFunPtr(5))
-    allocate(TestvectorMachine(90))
-    
+    allocate(TestvectorMachine(90))    
     
     allocate(TestMatrix(90,4))
+    
+    
+    !allocate(TestMatrix(90,4))
     TestMachineDev%CUX=0.5
     TestMachineDev%CUY=-0.2
     TestMachineDev%betaCorrect=0.1*degree

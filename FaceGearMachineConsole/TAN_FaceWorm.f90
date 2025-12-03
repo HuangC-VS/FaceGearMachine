@@ -24,7 +24,7 @@ module TAN_FaceWorm
         type(Spline_Tan)::WormInvCurve
         integer::CreatMethod=0
         !type(FaceCutPara_Tan)::CutPara
-        type(FaceCutPara_Tan)::CutPara
+        type(FaceCutPara_Tan)::CutPara!实际蜗杆修整参数，考虑面齿轮机床与理论模型不一致
         type(FaceRoller_Tan)::Roller
         type(InvGear_Tan),pointer::InvGearPtr=>null()
     contains
@@ -333,6 +333,7 @@ contains
     end subroutine CalTheoryRollerWormPointByThetaGAndH_Tan
     
     !通过已知蜗杆转角ThetaG2和刀具H，计算蜗杆面
+    !InWormObj提供计算参数，OutWormObj存储计算得到的蜗杆面
     subroutine GenTheoryRollerWormSurfByThetaG2AndH_Tan(InThetaG2min,InThetaG2Max,InThetaG2Count,InHMin,InHMax,InHCount,InWormObj,OutWormObj)
     use TAN_BasicFunction
     use TAN_NumericAlgebra

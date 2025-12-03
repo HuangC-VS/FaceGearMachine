@@ -25,7 +25,7 @@ module TAN_InvGear
         ! 添加新的成员变量
         real::DeltaS=0.0!齿厚修正量
         real::ThetaG2AddAngle=0.0!ThetaG2附加转角
-        
+        type(FaceCutPara_Tan)::ModifyCutPara!渐开线的修形参数
         ! Properties from TheoryModifyInv_Tan
         type(Spline_Tan)::Curve!2维曲线
         real,pointer::Surf(:,:,:) => null()
@@ -74,6 +74,8 @@ module TAN_InvGear
     this%haX=InHaX
     this%hfX=InHfX
     this%BB=InBB
+    
+
     return
     end subroutine InvGear_DefinePara_Tan
     !第一部分，理论渐开线齿轮参数计算
@@ -102,6 +104,8 @@ module TAN_InvGear
     
     ! 计算半齿厚 - 更改：使用 gearSm 替代 SemiToothThickness
     this%gearSm=pi*this%rm1/this%z1
+    !初始化修形参数
+    call this%ModifyCutPara%init(this%rm1)  ! Initialize theoretical cut parameters
     ! 计算半齿厚对应转角范围
     call this%SetToothThickCorrection(this%DeltaS)
     return
@@ -462,4 +466,34 @@ real function AuxiliaryGetModifyThetaGdByInvR_Tan(InVar,InFuncObjPrtList) result
         OutNormal(2)=-pTmpPoint(1)
         deallocate(pTmpPoint)
     end subroutine CalInvInterpSurfNormalInS1_Tan
+    !修形运动参数计算
+    !mathematica函数FGetTheoryThetaG[InTAtARadius_, InInitialRotAngle_, InAlphan_]
+    !获取对应半径处的齿线啮合转角
+    real function FGetTheoryThetaG(InTAtARadius, InInitialRotAngle, InAlphan) result(ans)
+        implicit none
+        real::InTAtARadius, InInitialRotAngle, InAlphan
+        ans = InInitialRotAngle + InAlphan - InTAtARadius
+        return
+        end function FGetTheoryThetaG
+    !FGetItgA1A2[thetaGMax_, DeltaUZ_, itg_]
+    real function FGetA2(thetaGMax, DeltaUZ) result(ans)
+        implicit none
+        real::thetaGMax, DeltaUZ
+        ans= DeltaUZ / thetaGMax**2
+        return
+    end function FGetA2
+    !对应mathematica中(*传动比方程*)FiTUzByThetaGBase到FGetItgA1A2[thetaGInFaceDf, InvModifyTangentDist, itg /. partg]的计算过程
+    !InvModifyNormalDist渐开线对应的法向最大修形量
+    real function FGetA2ByObj(this, InvModifyNormalDist) result(ans)
+        implicit none
+        type(InvGear_Tan)::this
+        real:: InvModifyNormalDist
+        real:: InvModifyTangentDist,thetaGInFaceDa
+        InvModifyTangentDist=InvModifyNormalDist/cos(this%alphan)
+        !修形运动参数
+        thetaGInFaceDa=FGetTheoryThetaG(this%tInDf1,this%InitialAngle,this%alphan)
+        ans=FGetA2(thetaGInFaceDa, InvModifyTangentDist)
+        return
+    end function FGetA2ByObj
+    
     end module

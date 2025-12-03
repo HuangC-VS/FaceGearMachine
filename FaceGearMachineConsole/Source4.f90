@@ -1,4 +1,5 @@
 !修形测试
+    !2025.12.02.差对蜗杆面的CutPara的反调，所以目前即便加了修形参数也不起效果
     program main
     use TAN_NumericAlgebra
     use TAN_BasicFunction
@@ -58,7 +59,9 @@
     type(vector_array_real),allocatable::TestFineModifyNCCoor(:)!精修线点，前后加1行，对应起刀和退刀
     real,allocatable::TestFineModifyStorageCoorList(:,:)!精修点起刀和退刀坐标临时存储
     real,allocatable::TestMeasureSurf(:,:,:)
-    integer::testErrorCode
+    real,allocatable::TestRHDevTable(:,:,:)
+    integer::testErrorCode,testRCount
+    real,allocatable::TestRList(:),TestHList(:),TestRHTable(:,:,:)
     !type(TAN_FaceGearPairMachine)::TestMachineMain
     !type(MachineFaceGrind_TAN)::TestFaceGrindMachine
     real::tmpRotA
@@ -89,6 +92,7 @@
     gear%HfX = 1.0d0
     gear%R1=162 !面齿轮内径
     gear%R2=182 !面齿轮外径
+    gear%InvNormalModify=0.01
     ! 滚轮基本参数赋值
     gear%Dg = 160.0d0
     gear%AlphanTooth = 20.0*degree
@@ -131,6 +135,11 @@
     !后台设定
     gear%OverCutLengthForCylinda=2d0  !蜗杆外圆两端超切量，目前先不用前端输入    
     gear%RoughCutCount=3 !粗切角度分割数,为奇数，保证有0的点,这个参数不用用户输入
+    gear%TheoryInvGearRowCount=21  !齿宽方向点量
+    gear%TheoryInvGearColCount=11  !齿方向点量
+    gear%TheoryFaceGearRowCount=21  !齿宽方向点量
+    gear%TheoryFaceGearColCount=11  !齿宽方向点量
+
     
     !gear%SideNotation=1  !对应齿轮面，1-Z正向面，-1-Z反向面
     !gear%beta=-90*degree  !面齿轮轴线与蜗杆轴线夹角，单位度
@@ -169,34 +178,117 @@
     !gear%deltaab = -0.5d0         ! AB方向偏差         
         
     !机床误差测试参数
-    TestMachineDev%CUX=0.5
-    TestMachineDev%CUY=-0.2
-    TestMachineDev%betaCorrect=0.1*degree
+    !TestMachineDev%CUX=0.5
+    !TestMachineDev%CUY=-0.2
+    !TestMachineDev%betaCorrect=0.1*degree
+    TestMachineDev%CUX=0.0
+    TestMachineDev%CUY=-0.0
+    TestMachineDev%betaCorrect=0.0*degree
     !初始测试，计算出蜗杆的修整参数
+    !基本测试
     call testCutPara%init(1.0)
     call TestMachine%GearSideP%DefinePara(gear)
-    TestMachine%GearSideP%Worm%CutPara%ItgCoef(3)=-0.0931527
-    call TestMachine%GearSideP%GenBasicFace()
+    TestMachine%GearSideP%InvGear%ModifyCutPara%ItgCoef(2)=TestMachine%GearSideP%InvGear%ModifyCutPara%ItgCoef(2)+0.3
+    !TestMachine%GearSideP%InvGear%ModifyCutPara%ItgCoef(3)=-0.0931527
+    write(6,*) FGetA2ByObj(TestMachine%GearSideP%InvGear, -0.01)
+    call TestMachine%GearSideP%GenBasicFace()!生成修形渐开线和标准面齿轮和标准蜗杆
+    !!负向面
+    gear%SideNotation=-1
+    call TestMachine%GearSideN%DefinePara(gear)
+    !TestMachine%GearSideN%InvGear%ModifyCutPara%ItgCoef(3)=0.0931527
+    call TestMachine%GearSideN%GenBasicFace()
+    !write(6,*) FGetA2ByObj(TestMachine%GearSideN%InvGear, 0.01)
+    !生成理论面齿轮修形面，调整CutPara逼近他
+    call FGetRootCutLine(TestMachine%GearSideP%FaceGear, 162., -51.,-42., 0.2)  !得到根切线  
+    call GenModifyFaceRHTable(162.,182.,21,-51.,-42.,11,TestMachine%GearSideP%FaceGear,TestRList,TestHList,TestRHTable,1)!得到RH列表 
+    call GenModifyFaceSurfByRH_Tan(TestRHTable,TestMachine%GearSideP%FaceGear,TestMachine%GearSideP%FaceGear%ModifySurf)!生成修形状曲面，也可以直接输出点call GenModifyFaceSurfByRH_Tan(TestRHTable,TestMachine%GearSideP%FaceGear,OutOptPointTable=TestMeasureSurf,InOptMachineDev=TestMachineDev)
+    call GetWormProfileCutPara_Tan(TestMachine%GearSideP%InvGear,TestMachine%GearSideP%Worm,TestMachine%GearSideP%Worm%CutPara)
+    write(6,*) TestMachine%GearSideP%Worm%CutPara%ItgCoef
+    call GenModifyFaceSurfByRH_Tan(TestRHTable,TestMachine%GearSideN%FaceGear,TestMachine%GearSideN%FaceGear%ModifySurf)
+    call GetWormProfileCutPara_Tan(TestMachine%GearSideN%InvGear,TestMachine%GearSideN%Worm,TestMachine%GearSideN%Worm%CutPara)
+    !call GetWormProfileCutPara_Tan(TestMachine%GearSideN%InvGear,TestMachine%GearSideN%Worm,testCutParaN)
+    write(6,*) TestMachine%GearSideN%Worm%CutPara%ItgCoef
+    !生成加工代码,也可以直接生成加工代码
+    call GenGearPairMachiningNCCode_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\NCCode\')
+    
+    !call ExportUGSurfPoint(TestMachine%GearSideP%FaceGear%Surf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FModifyFaceSurfFortranP.dat')
+    !得到理论修形面齿轮
+    
+    
+    
+    
+    
+    
+    
+    
+    !
+    !
+    !
+    !gear%SideNotation=-1
+    !call TestMachine%GearSideN%DefinePara(gear)
+    !TestMachine%GearSideN%Worm%CutPara%ItgCoef(3)=-0.0931527
+    !call TestMachine%GearSideN%GenBasicFace()
+    !
+
+    call GenModifyFaceSurfByRH_Tan(TestRHTable,TestMachine%GearSideN%FaceGear,TestMachine%GearSideN%FaceGear%ModifySurf)
+    
+    
     allocate(testVector(5))
     call CalInvInterpSurfNormalInS1_Tan(TestMachine%GearSideP%InvGear,0.1,testVector(1:2))
     call TestMachine%GearSideP%InvGear%Curve%CalNormal2D(0.1,testVector(1:2))
     call ExplicitFaceGearSurfForInterp(TestMachine%GearSideP%FaceGear,0.3,0.1, testVector)
     write(6,*)  FaceGearInvtEquByHForInterp(TestMachine%GearSideP%FaceGear,0.796653535546179,-52.,-0.598729669971614)
+    
+    write(6,*)  FaceGearInvtEquByHForInterp(TestMachine%GearSideP%FaceGear,0.796653535546179,-52.,-0.598729669971614,InOptThetaHFunction=AuxiliaryFaceGearInvtEquByHForInterpWithDev_Tan,InOptDevObj=TestMachineDev)
+    
+    
     write(6,*)  FaceGearREquForInterp(TestMachine%GearSideP%FaceGear,0.3,0.1)
     write(6,*)  FaceGearInvtEquByHForInterp(TestMachine%GearSideP%FaceGear,0.3,-52.,0.0)
-    call FaceGearTheta1AndTEquByRHForInterp(TestMachine%GearSideP%FaceGear,162.0,-51.,testVector(1),testVector(2),i)
+    write(6,*)  FhBytheta1AndtCorrect2Interp(TestMachine%GearSideP%FaceGear,0.796653535546179,-0.598729669971614,TestMachineDev)
+    write(6,*)  FaceGearHEquCorrect2Interp(TestMachine%GearSideP%FaceGear, 0.3,-0.322581361353785,TestMachineDev)
+    TestMachineDev%CUX=0
+    TestMachineDev%CUY=1
+    !call ExplicitFaceGearSurfCorrect2Interp(TestMachine%GearSideP%FaceGear,0.796653535546179,-0.598729669971614,TestMachineDev,testVector)
+    call FaceGearTheta1AndTEquByRHForInterp(TestMachine%GearSideP%FaceGear,162.0,-42.,testVector(1),testVector(2),i,InOptMachineDev=TestMachineDev)
+    write(6,*) testVector(1:2)
+
+    !生成修形曲面
+    call FGetRootCutLine(TestMachine%GearSideP%FaceGear, 162., -51.,-42., 0.2)    
+    call GenModifyFaceRHTable(162.,182.,21,-51.,-42.,11,TestMachine%GearSideP%FaceGear,TestRList,TestHList,TestRHTable,1)
+    call GenModifyFaceSurfByRH_Tan(TestRHTable,TestMachine%GearSideP%FaceGear,TestMachine%GearSideP%FaceGear%ModifySurf)
+    call ExportUGSurfPoint(TestMachine%GearSideP%FaceGear%ModifySurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FModifyFaceSurfFortranP.dat')
+    !生成差向量
+    !误差向量测试
+    TestMachineDev%CUX=0.0
+    TestMachineDev%CUY=0.0
+    TestRCount=9
+    TestHCount=5
+    call GenInterpDevMeasureRH_TAN(2.0,2.0,1.5,1.5,0.0,0.,0.,0.,TestRCount,TestHCount, TestMachine%GearSideP%FaceGear,TestRHTable)
+    allocate(Testvector3(2*TestRCount*TestHCount))
+    Testvector3=0
+    call GenInterpSurfDevVarVector_TAN(TestRHTable,TestMachine%GearSideP%FaceGear,TestMachineDev,Testvector3(1:TestRCount*TestHCount))
+    call GenInterpSurfDevVarVector_TAN(TestRHTable,TestMachine%GearSideN%FaceGear,TestMachineDev,Testvector3((TestRCount*TestHCount+1):2*TestRCount*TestHCount)) 
+    call CalOriginDevByTwoSideInterp_Tan(2.0,2.0,1.5,1.5,0.0,0.,0.,0.,TestRCount,TestHCount, Testvector3,TestMachine,testMachineDev2)
     
-    
-    call FGetRootCutLine(TestMachine%GearSideP%FaceGear, 162., -51.,-42., 0.2)
-    call GenModifyFaceSurfByRH_Tan(162.,182.,21,-51.,-42.,11,TestMachine%GearSideP%FaceGear)
 
     
-    call ExportUGCurvePoint_Tan(TestMachine%GearSideP%FaceGear%RootLineByR%Cscoef(4:6,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FaceGearRootCutLine.dat')
-    call ExportUGSurfPoint(TestMachine%GearSideP%FaceGear%ModifySurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FModifyFaceSurfFortran.dat')
+    call GenModifyFaceSurfByRH_Tan(TestRHTable,TestMachine%GearSideP%FaceGear,OutOptPointTable=TestMeasureSurf,InOptMachineDev=TestMachineDev)
+    call ExportUGSurfPoint(TestMeasureSurf(:,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FModifyFaceSurfWithDevFortranP.dat')
+    !误差敏感矩阵
+    call GenSensitiveMatrixForOneSideInterp_TAN(TestRHTable, TestMachine%GearSideP%FaceGear, TestMatrix(1:45,1:3))
+    !call PrintMatrixByDeviceNum_Tan(TestMatrix(1:45,1:3),6)
+    
+    !call ExportUGCurvePoint_Tan(TestMachine%GearSideP%FaceGear%RootLineByR%Cscoef(4:6,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FaceGearRootCutLineP.dat')
+    !call ExportUGSurfPoint(TestMachine%GearSideP%FaceGear%ModifySurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FModifyFaceSurfFortranP.dat')
     call ExportFaceGearPairBasicFaceToFile_Tan(TestMachine%GearSideP,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\')
-    gear%SideNotation=-1
-    call TestMachine%GearSideN%DefinePara(gear)
-    call TestMachine%GearSideN%GenBasicFace()
+
+    call FGetRootCutLine(TestMachine%GearSideN%FaceGear, 162., -51.,-42., 0.2)
+    call GenModifyFaceSurfByRH_Tan(TestRHTable,TestMachine%GearSideN%FaceGear,TestMachine%GearSideN%FaceGear%ModifySurf)
+    !call ExportUGCurvePoint_Tan(TestMachine%GearSideN%FaceGear%RootLineByR%Cscoef(4:6,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FaceGearRootCutLineN.dat')
+    !call ExportUGSurfPoint(TestMachine%GearSideN%FaceGear%ModifySurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FModifyFaceSurfFortranN.dat')
+    call ExportFaceGearPairBasicFaceToFile_Tan(TestMachine%GearSideN,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\')
+    !    call GenModifyFaceSurfByRH_Tan(162.,182.,21,-51.,-42.,11,TestMachine%GearSideN%FaceGear,OutOptPointTable=TestMeasureSurf,InOptMachineDev=TestMachineDev)
+    !call ExportUGSurfPoint(TestMeasureSurf(:,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FModifyFaceSurfWithDevFortranN.dat')
     !call testCutParaP%Init(1.0)
     !call testCutParaN%Init(1.0)
     !write(6,*)'第一面齿廓偏差测试'
@@ -259,6 +351,6 @@
 
     !TmpPointTable(1)=TestNCOutPointList
     
-    !call GenGearPairMachiningNCCode_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\NCCode\')
+
     
     end program main

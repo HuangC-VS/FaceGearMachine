@@ -23,6 +23,7 @@ module TAN_FaceGearPair
         real:: HfX=1.d0  !根高系数
         real:: R1=162 !面齿轮内径
         real:: R2=182 !面齿轮外径
+        real:: InvNormalModify=0.0!法向修形量
         !滚轮基本参数
         real:: Dg=160.d0  !滚轮直径
         real:: AlphanTooth=20.0*degree  !滚轮法向压力角
@@ -61,10 +62,16 @@ module TAN_FaceGearPair
         real::GrindFeedSpeed=16!进刀速度
         real::WormModifySpeed=0d0!蜗杆修整转速
         
-        
+        !不需要输入部分
         real:: OverCutLengthForCylinda=2d0  !蜗杆外圆两端超切量
         real:: ExCircleThetaIncr=0.3d0  !车外圆时角度分割度数
         integer::RoughCutCount=3  !粗切角度分割数
+        integer:: TheoryInvGearRowCount=21  !齿宽方向点量
+        integer:: TheoryInvGearColCount=11  !齿高方向点量
+        integer:: TheoryFaceGearRowCount=21  !齿宽方向点量
+        integer:: TheoryFaceGearColCount=11  !齿高方向点量
+        integer:: TheoryWormRowCount=101  !齿宽方向点量
+        integer:: TheoryWormColCount=61  !齿高方向点量
     end type
     type::FaceGearPair_Tan
         real::i21
@@ -74,6 +81,7 @@ module TAN_FaceGearPair
         !real::iw2
         !real::iwg2!第六步加工时虚拟齿轮与蜗杆传动比
         type(InvGear_Tan)::InvGear  ! 新的合并类替换原有的StandardInv和ThoeryModifyInvGear
+        type(InvGear_Tan)::StandardInvGear  ! 标准渐开线齿轮
         type(FaceGear_Tan)::FaceGear
         !type(FaceCutPara_Tan)::CutPara
         !type(FaceRoller_Tan)::Roller
@@ -137,6 +145,8 @@ contains
         InFaceGearPairInput%R1,&
         InFaceGearPairInput%R2)
     call CalTheoryFaceToothParaWithoutPara_Tan(OutFaceGear)  
+    !计算理论修形运动参数
+    OutFaceGear%InvGear%ModifyCutPara%ItgCoef(3)=FGetA2ByObj(OutFaceGear%InvGear, -InFaceGearPairInput%InvNormalModify*InFaceGearPairInput%SideNotation)
     !定义滚轮参数
     call OutFaceGear%Worm%Roller%init(InFaceGearPairInput%Sg,InFaceGearPairInput%Dg,InFaceGearPairInput%SideNotation*abs(InFaceGearPairInput%AlphanTooth),InFaceGearPairInput%Hg,InFaceGearPairInput%Tg,inYpw=InFaceGearPairInput%Ypm)    
     call OutFaceGear%Worm%Roller%CalcPara(OutFaceGear%InvGear)
@@ -147,8 +157,22 @@ contains
     call OutFaceGear%Worm%CalcPara(OutFaceGear%InvGear,OutFaceGear%FaceGear%Z2)  
     return
     end subroutine
+    !生成蜗杆曲面
+    subroutine GenFaceGearPairWormSurf_Tan(InRowCount,InColCount,OutFaceGear)
+    implicit none
+    integer::InRowCount,InColCount
+    type(FaceGearPair_Tan)::OutFaceGear
+    real,allocatable::pTmpThetaG2(:)
+    !得到蜗杆齿面范围
+    allocate(pTmpThetaG2(4))
+    call GetTheoryThetaG2RangeByTAndR_TAN(OutFaceGear%FaceGear,pTmpThetaG2(1:2))
+    pTmpThetaG2(3)=minval(pTmpThetaG2(1:2))-0.02
+    pTmpThetaG2(4)=maxval(pTmpThetaG2(1:2))+0.02
+    call GenTheoryRollerWormSurfByThetaG2AndH_Tan(pTmpThetaG2(3),pTmpThetaG2(4),InRowCount,-OutFaceGear%InvGear%hf1,OutFaceGear%InvGear%ha1,InColCount,OutFaceGear%Worm,OutFaceGear%Worm)
+    return
+    end subroutine
 
-    !生成齿轮对基本齿面
+    !生成齿轮对基本齿面,包括含修形渐开线状曲面形状和对应无修形标注面齿轮
     subroutine GenFaceGearPairBasicFace_Tan(OutFaceGear)
     use TAN_BasicFunction    
     implicit none
@@ -157,43 +181,96 @@ contains
     real::tmpWidth,tmpThetaG2Min,tmpThetaG2Max
     real,allocatable::pTmpThetaG2(:)
     !调用定义参数的子程序
-    !call DefineFaceGearPairParaByObj_Tan(InFaceGearPairInput,OutFaceGear)
-    !面齿轮
+    !call DefineFaceGearPairParaByObj_Tan(InFaceGearPairInput,OutFaceGear)    
+    !生成修形渐开线齿面    
+    tmpWidth=abs(OutFaceGear%FaceGear%RMax-OutFaceGear%FaceGear%RMean)
+    call GenTheroyModifyInvSurfByRW_Tan(OutFaceGear%InvGear%ra1,OutFaceGear%InvGear%rf1,11,-tmpWidth,tmpWidth,21,OutFaceGear%InvGear%ModifyCutPara,OutFaceGear%InvGear)    
+    !生成理论面齿轮
     call GenTheroyFaceSurfByRH_Tan(OutFaceGear%FaceGear%RMin,OutFaceGear%FaceGear%RMax,21,-OutFaceGear%InvGear%ra1,-OutFaceGear%InvGear%rf1,11,OutFaceGear%InvGear,OutFaceGear%FaceGear)
     !,182.,21,-51.,-42.,11,testFaceGear%InvGear,OutFaceGear%FaceGear)
     !call ExportUGSurfPoint(OutFaceGear%FaceGear%Surf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FFaceSurf.dat')
-    tmpWidth=abs(OutFaceGear%FaceGear%RMax-OutFaceGear%FaceGear%RMean)
-    call GenTheroyModifyInvSurfByRW_Tan(OutFaceGear%InvGear%ra1,OutFaceGear%InvGear%rf1,11,-tmpWidth,tmpWidth,21,OutFaceGear%Worm%CutPara,OutFaceGear%InvGear)
     !call ExportUGSurfPoint(OutFaceGear%InvGear%Surf,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FInvSurf.dat')
-    allocate(pTmpThetaG2(2))
-    pTmpThetaG2(1)=-0.46*OutFaceGear%FaceGear%sideNotation
-    pTmpThetaG2(2)=0.3*OutFaceGear%FaceGear%sideNotation
-    tmpThetaG2Min=minval(pTmpThetaG2)
-    tmpThetaG2Max=maxval(pTmpThetaG2)
-    call GenTheoryRollerWormSurfByThetaG2AndH_Tan(tmpThetaG2Min,tmpThetaG2Max,101,-OutFaceGear%InvGear%hf1,OutFaceGear%InvGear%ha1,61,OutFaceGear%Worm,OutFaceGear%Worm)
-    call ExportUGSurfPoint(OutFaceGear%Worm%Surf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FWormSurf.dat')
-    deallocate(pTmpThetaG2)
+    !allocate(pTmpThetaG2(2))
+    !call GetTheoryThetaG2RangeByTAndR_TAN(OutFaceGear%FaceGear,pTmpThetaG2)
+    !!pTmpThetaG2(1)=-0.46*OutFaceGear%FaceGear%sideNotation
+    !!pTmpThetaG2(2)=0.3*OutFaceGear%FaceGear%sideNotation
+    !tmpThetaG2Min=minval(pTmpThetaG2)-0.02
+    !tmpThetaG2Max=maxval(pTmpThetaG2)+0.02
+    !!生成理论面对应的蜗杆
+    !call GenTheoryRollerWormSurfByThetaG2AndH_Tan(tmpThetaG2Min,tmpThetaG2Max,101,-OutFaceGear%InvGear%hf1,OutFaceGear%InvGear%ha1,61,OutFaceGear%Worm,OutFaceGear%Worm)
+    !!call ExportUGSurfPoint(OutFaceGear%Worm%Surf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FWormSurf.dat')
+    !deallocate(pTmpThetaG2)
     return
     end subroutine
+    
+    !!生成齿轮对面齿轮修形齿面
+    !subroutine GenFaceGearPairModifyFace_Tan(InRowCount,InColCount,OutFaceGearPair)
+    !use TAN_BasicFunction    
+    !implicit none
+    !!type(FaceGearPairInput_Tan)::InFaceGearPairInput
+    !type(FaceGearPair_Tan)::OutFaceGear
+    !real::tmpWidth,tmpThetaG2Min,tmpThetaG2Max
+    !real,allocatable::pTmpThetaG2(:)
+    !
+    !!生成渐开线齿轮
+    !tmpWidth=abs(OutFaceGear%FaceGear%RMax-OutFaceGear%FaceGear%RMean)
+    !call GenTheroyModifyInvSurfByRW_Tan(OutFaceGear%InvGear%ra1,OutFaceGear%InvGear%rf1,11,-tmpWidth,tmpWidth,21,OutFaceGear%Worm%CutPara,OutFaceGear%InvGear)
+    !
+    !
+    !
+    !!调用定义参数的子程序
+    !!call DefineFaceGearPairParaByObj_Tan(InFaceGearPairInput,OutFaceGear)
+    !!面齿轮
+    !!生成RH网格
+    !call GenTheroyFaceSurfByRH_Tan(OutFaceGear%FaceGear%RMin,OutFaceGear%FaceGear%RMax,21,-OutFaceGear%InvGear%ra1,-OutFaceGear%InvGear%rf1,11,OutFaceGear%InvGear,OutFaceGear%FaceGear)
+    !!,182.,21,-51.,-42.,11,testFaceGear%InvGear,OutFaceGear%FaceGear)
+    !!call ExportUGSurfPoint(OutFaceGear%FaceGear%Surf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FFaceSurf.dat')
+    !
+    !!call ExportUGSurfPoint(OutFaceGear%InvGear%Surf,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FInvSurf.dat')
+    !allocate(pTmpThetaG2(2))
+    !pTmpThetaG2(1)=-0.46*OutFaceGear%FaceGear%sideNotation
+    !pTmpThetaG2(2)=0.3*OutFaceGear%FaceGear%sideNotation
+    !tmpThetaG2Min=minval(pTmpThetaG2)
+    !tmpThetaG2Max=maxval(pTmpThetaG2)
+    !call GenTheoryRollerWormSurfByThetaG2AndH_Tan(tmpThetaG2Min,tmpThetaG2Max,101,-OutFaceGear%InvGear%hf1,OutFaceGear%InvGear%ha1,61,OutFaceGear%Worm,OutFaceGear%Worm)
+    !!call ExportUGSurfPoint(OutFaceGear%Worm%Surf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FWormSurf.dat')
+    !deallocate(pTmpThetaG2)
+    !return
+    !end subroutine GenFaceGearPairModifyFace_Tan
+    
+
     !在文件中输出齿轮对基本齿面
-    subroutine ExportFaceGearPairBasicFaceToFile_Tan(InFaceGearPair,OutPath)
+    subroutine ExportFaceGearPairBasicFaceToFile_Tan(InFaceGearPair,OutPath,InOptExportedFaceSurfType,InOptIsExportWorm)
     use TAN_BasicFunction    
     implicit none
     type(FaceGearPair_Tan), intent(in) :: InFaceGearPair
     character(len=*), intent(in) :: OutPath
+    integer,optional::InOptExportedFaceSurfType !不输入就输出修形齿面，否则输出无修形齿面
+    integer,optional::InOptIsExportWorm !是否输出蜗杆齿面，有输入参量才输出
     if(InFaceGearPair%FaceGear%SideNotation==1) then
-        call ExportUGSurfPoint(InFaceGearPair%FaceGear%Surf%SurfCoef(:,1::2,1::2),OutPath//'FaceGearSurfP.dat')
+        if(present(InOptExportedFaceSurfType)) then
+            call ExportUGSurfPoint(InFaceGearPair%FaceGear%Surf%SurfCoef(:,1::2,1::2),OutPath//'FaceGearSurfP.dat')
+        else
+            call ExportUGSurfPoint(InFaceGearPair%FaceGear%ModifySurf%SurfCoef(:,1::2,1::2),OutPath//'FaceGearSurfP.dat')
+        end if
         call ExportUGSurfPoint(InFaceGearPair%InvGear%Surf,OutPath//'InvGearSurfP.dat')
-        call ExportUGSurfPoint(InFaceGearPair%Worm%Surf%SurfCoef(:,1::2,1::2),OutPath//'WormSurfP.dat')
+        if(present(InOptIsExportWorm)) then
+            call ExportUGSurfPoint(InFaceGearPair%Worm%Surf%SurfCoef(:,1::2,1::2),OutPath//'WormSurfP.dat')
+        end if
+        
     else
-        call ExportUGSurfPoint(InFaceGearPair%FaceGear%Surf%SurfCoef(:,1::2,1::2),OutPath//'FaceGearSurfN.dat')
+        if(present(InOptExportedFaceSurfType)) then
+            call ExportUGSurfPoint(InFaceGearPair%FaceGear%Surf%SurfCoef(:,1::2,1::2),OutPath//'FaceGearSurfN.dat')
+        else
+            call ExportUGSurfPoint(InFaceGearPair%FaceGear%ModifySurf%SurfCoef(:,1::2,1::2),OutPath//'FaceGearSurfN.dat')
+        end if
         call ExportUGSurfPoint(InFaceGearPair%InvGear%Surf,OutPath//'InvGearSurfN.dat')
-        call ExportUGSurfPoint(InFaceGearPair%Worm%Surf%SurfCoef(:,1::2,1::2),OutPath//'WormSurfN.dat')
+        if(present(InOptIsExportWorm)) then
+            call ExportUGSurfPoint(InFaceGearPair%Worm%Surf%SurfCoef(:,1::2,1::2),OutPath//'WormSurfN.dat')
+        end if        
     end if
-
-
-
     return
     end subroutine
+    
 
 end module
