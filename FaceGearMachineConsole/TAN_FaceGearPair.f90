@@ -17,6 +17,7 @@ module TAN_FaceGearPair
         real:: alphan=25*degree  !齿轮法向压力角，单位度
         real:: Mn=1.d0  !模数
         real:: Z1=23.d0  !小齿轮齿数
+        real:: Z12= 23.0d0!原始小轮齿数
         real:: Z2=86.d0  !面齿轮齿数
         real:: BB=20.d0  !齿宽
         real:: HaX=1.25d0  !顶高系数
@@ -61,7 +62,31 @@ module TAN_FaceGearPair
         real::GrindSpeed=2000!砂轮转速
         real::GrindFeedSpeed=16!进刀速度
         real::WormModifySpeed=0d0!蜗杆修整转速
-        
+        !测量参数设置
+        real::DeltaRIn
+        real::DeltaROut
+        real::HDeltaGen
+        real::HDeltaDing
+        real::B1
+        real::H1
+        real::B2
+        real::H2
+        integer::MeasureRCount
+        integer::MeasureHCount
+        !反算时原始修整参数
+        integer::IsSetWormModifyPara=1!是否设定原始蜗杆修整系数,1-设定，0-不设定
+        real::A0P !第一面0阶修整系数，也要作为输出
+        real::A1P !第一面1阶修整系数，也要作为输出
+        real::A2P !第一面2阶修整系数，也要作为输出
+        real::A0N !第二面0阶修整系数，也要作为输出
+        real::A1N !第二面1阶修整系数，也要作为输出
+        real::A2N !第二面2阶修整系数，也要作为输出
+        real::UYOffset !3阶修整系数
+        real::UZOffset !4阶修整系数
+        real::ReferPointX !参考点X坐标
+        real::ReferPointY !参考点Y坐标
+        !输出部分
+        real::WormMinWidth=0d0  !蜗杆最小宽度
         !不需要输入部分
         real:: OverCutLengthForCylinda=2d0  !蜗杆外圆两端超切量
         real:: ExCircleThetaIncr=0.3d0  !车外圆时角度分割度数
@@ -173,20 +198,39 @@ contains
     end subroutine
 
     !生成齿轮对基本齿面,包括含修形渐开线状曲面形状和对应无修形标注面齿轮
-    subroutine GenFaceGearPairBasicFace_Tan(OutFaceGear)
+    subroutine GenFaceGearPairBasicFace_Tan(OutFaceGear,InFaceRowCount,InFaceColCount,InWormRowCount,InWormColCount,InOptIsSetCutPara)
     use TAN_BasicFunction    
     implicit none
     !type(FaceGearPairInput_Tan)::InFaceGearPairInput
     class(FaceGearPair_Tan)::OutFaceGear
-    real::tmpWidth,tmpThetaG2Min,tmpThetaG2Max
-    real,allocatable::pTmpThetaG2(:)
+    integer::InFaceRowCount,InFaceColCount,InWormRowCount,InWormColCount
+    integer,optional::InOptIsSetCutPara
+    real::tmpWidth1,tmpWidth2
+    !real::tmpThetaG2Min,tmpThetaG2Max
+    !real,allocatable::pTmpThetaG2(:)
     !调用定义参数的子程序
     !call DefineFaceGearPairParaByObj_Tan(InFaceGearPairInput,OutFaceGear)    
-    !生成修形渐开线齿面    
-    tmpWidth=abs(OutFaceGear%FaceGear%RMax-OutFaceGear%FaceGear%RMean)
-    call GenTheroyModifyInvSurfByRW_Tan(OutFaceGear%InvGear%ra1,OutFaceGear%InvGear%rf1,11,-tmpWidth,tmpWidth,21,OutFaceGear%InvGear%ModifyCutPara,OutFaceGear%InvGear)    
+    !生成修形渐开线齿面  
+    tmpWidth1=-abs(OutFaceGear%FaceGear%RMin-OutFaceGear%FaceGear%RMean)
+    tmpWidth2=abs(OutFaceGear%FaceGear%RMax-OutFaceGear%FaceGear%RMean)
+    call GenTheroyModifyInvSurfByRW_Tan(OutFaceGear%InvGear%ra1,OutFaceGear%InvGear%rf1,11,tmpWidth1,tmpWidth2,21,OutFaceGear%InvGear%ModifyCutPara,OutFaceGear%InvGear)    
     !生成理论面齿轮
-    call GenTheroyFaceSurfByRH_Tan(OutFaceGear%FaceGear%RMin,OutFaceGear%FaceGear%RMax,21,-OutFaceGear%InvGear%ra1,-OutFaceGear%InvGear%rf1,11,OutFaceGear%InvGear,OutFaceGear%FaceGear)
+    call GenTheroyFaceSurfByRH_Tan(OutFaceGear%FaceGear%RMin,OutFaceGear%FaceGear%RMax,InFaceRowCount,-OutFaceGear%InvGear%ra1,-OutFaceGear%InvGear%rf1,InFaceColCount,OutFaceGear%InvGear,OutFaceGear%FaceGear)
+    !生成过渡曲线
+    call GenTransitionCurve_TAN(OutFaceGear%FaceGear,21,OutFaceGear%FaceGear%TransitionLineByR,OutFaceGear%FaceGear%TransitionRHLineByR)
+    !生成初步的蜗杆面
+    call GenFaceGearPairWormSurf_Tan(InWormRowCount,InWormColCount,OutFaceGear)  
+    !生成修形齿面
+    call GenModifyFaceSurfByInternalRH_Tan(InFaceRowCount,InFaceColCount,OutFaceGear%FaceGear)
+    !生成对应修形面齿轮的蜗杆面加工参数
+    if(present(InOptIsSetCutPara)) then
+    else
+        call GetWormProfileCutPara_Tan(OutFaceGear%InvGear,OutFaceGear%Worm,OutFaceGear%Worm%CutPara)    
+    end if
+
+    
+    
+    
     !,182.,21,-51.,-42.,11,testFaceGear%InvGear,OutFaceGear%FaceGear)
     !call ExportUGSurfPoint(OutFaceGear%FaceGear%Surf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FFaceSurf.dat')
     !call ExportUGSurfPoint(OutFaceGear%InvGear%Surf,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FInvSurf.dat')
@@ -247,6 +291,8 @@ contains
     character(len=*), intent(in) :: OutPath
     integer,optional::InOptExportedFaceSurfType !不输入就输出修形齿面，否则输出无修形齿面
     integer,optional::InOptIsExportWorm !是否输出蜗杆齿面，有输入参量才输出
+    real,allocatable::pTmpTransitionLineRH(:,:)
+    allocate(pTmpTransitionLineRH(2,size(InFaceGearPair%FaceGear%TransitionRHLineByR%Cscoef(:,1::2),2)))
     if(InFaceGearPair%FaceGear%SideNotation==1) then
         if(present(InOptExportedFaceSurfType)) then
             call ExportUGSurfPoint(InFaceGearPair%FaceGear%Surf%SurfCoef(:,1::2,1::2),OutPath//'FaceGearSurfP.dat')
@@ -257,7 +303,10 @@ contains
         if(present(InOptIsExportWorm)) then
             call ExportUGSurfPoint(InFaceGearPair%Worm%Surf%SurfCoef(:,1::2,1::2),OutPath//'WormSurfP.dat')
         end if
-        
+        call ExportUGCurvePoint_Tan(InFaceGearPair%FaceGear%TransitionLineByR%Cscoef(:,1::2),OutPath//'TransitionLineP.dat')    
+        pTmpTransitionLineRH(1,:)=InFaceGearPair%FaceGear%TransitionRHLineByR%OriginPointPara
+        pTmpTransitionLineRH(2,:)=InFaceGearPair%FaceGear%TransitionRHLineByR%Cscoef(1,1::2)
+        call ExportUGCurvePoint_Tan(pTmpTransitionLineRH,OutPath//'TransitionLineRHP.dat') !过渡曲线RH坐标列表
     else
         if(present(InOptExportedFaceSurfType)) then
             call ExportUGSurfPoint(InFaceGearPair%FaceGear%Surf%SurfCoef(:,1::2,1::2),OutPath//'FaceGearSurfN.dat')
@@ -268,7 +317,14 @@ contains
         if(present(InOptIsExportWorm)) then
             call ExportUGSurfPoint(InFaceGearPair%Worm%Surf%SurfCoef(:,1::2,1::2),OutPath//'WormSurfN.dat')
         end if        
+        call ExportUGCurvePoint_Tan(InFaceGearPair%FaceGear%TransitionLineByR%Cscoef(:,1::2),OutPath//'TransitionLineN.dat') 
+        pTmpTransitionLineRH(1,:)=InFaceGearPair%FaceGear%TransitionRHLineByR%OriginPointPara
+        pTmpTransitionLineRH(2,:)=InFaceGearPair%FaceGear%TransitionRHLineByR%Cscoef(1,1::2)
+        call ExportUGCurvePoint_Tan(pTmpTransitionLineRH,OutPath//'TransitionLineRHN.dat')  !过渡曲线RH坐标列表
     end if
+    
+    deallocate(pTmpTransitionLineRH)
+    
     return
     end subroutine
     

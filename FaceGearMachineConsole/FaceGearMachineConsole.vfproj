@@ -103,26 +103,21 @@
 				<FileConfiguration Name="Debug|x64" ExcludedFromBuild="true">
 				</FileConfiguration>
 			</File>
-			<File RelativePath=".\Source5.f90">
-			</File>
-			<File RelativePath=".\TAN_FaceCutPara.f90">
-			</File>
-			<File RelativePath=".\TAN_FaceGear.f90">
-			</File>
-			<File RelativePath=".\TAN_FaceGearMain.f90">
-			</File>
-			<File RelativePath=".\TAN_FaceGearPair.f90">
-			</File>
+			<File RelativePath=".\Source5.f90"/>
+			<File RelativePath=".\TAN_FaceCutPara.f90"/>
+			<File RelativePath=".\TAN_FaceGear.f90"/>
+			<File RelativePath=".\TAN_FaceGearMain.f90"/>
+			<File RelativePath=".\TAN_FaceGearPair.f90"/>
 			<File RelativePath=".\TAN_FaceRoller.f90"/>
-			<File RelativePath=".\TAN_FaceWorm.f90">
-			</File>
-			<File RelativePath=".\TAN_InvGear.f90">
-			</File>
+			<File RelativePath=".\TAN_FaceWorm.f90"/>
+			<File RelativePath=".\TAN_InvGear.f90"/>
 			<File RelativePath=".\TAN_MachineFaceGrind.f90"/>
 			<File RelativePath=".\TAN_MachineModify.f90"/>
 			<File RelativePath=".\TAN_MachineWorm.f90"/>
 			<File RelativePath=".\TAN_MachineWormExCircle.f90"/>
 			<File RelativePath=".\TAN_MachineWormModify.f90"/>
+			<File RelativePath=".\TAN_TCAAlgorithm.f90">
+			</File>
 		</Filter>
 		<Filter Name="对比测试"/>
 		<File RelativePath=".\IMPLEMENTATION_SUMMARY.md"/>

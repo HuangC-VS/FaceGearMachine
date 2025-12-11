@@ -557,7 +557,8 @@ contains
     return
     end subroutine GetWormProfileCutPara_Tan
     !根据误差曲面和机床反调量，得到反求的蜗杆加工参数
-    subroutine GetWormProfileCutParaByFaceToothCorrect_TAN(InDevSurfObj, InMachineDevObj, InFaceGearObj,InFaceWormObj,OutCutPara)
+    !InOptOriginalCutPara,原始加工调整量，如果提供，则作为初始值
+    subroutine GetWormProfileCutParaByFaceToothCorrect_TAN(InDevSurfObj, InMachineDevObj, InFaceGearObj,InFaceWormObj,InOriginalCutPara,OutCutPara)
     !use convex_hull_graham
     !use iqr_outlier_module
     use vector_array_module
@@ -571,6 +572,7 @@ contains
     type(FaceGear_Tan),target:: InFaceGearObj
     type(FaceWorm_TAN):: InFaceWormObj
     type(FaceCutPara_TAN)::OutCutPara
+    type(FaceCutPara_TAN)::InOriginalCutPara
     type(vector_array_real)::pTmpProfileList
     integer::i
     real,allocatable::pTmpTheta1RRHH(:,:)!6维度，后3维为坐标值    
@@ -619,7 +621,8 @@ contains
             InOptNormalPlus=InFaceGearObj%InvGearPtr%NormalPlus)
     end do
     !反求蜗杆修整参数
-    call FitWormModifyPara_Tan(InFaceGearObj%alphan,pTmpProfileList%data(3:4,:),InFaceWormObj%CutPara,OutCutPara)
+    !call FitWormModifyPara_Tan(InFaceGearObj%alphan,pTmpProfileList%data(3:4,:),InFaceWormObj%CutPara,OutCutPara)
+    call FitWormModifyPara_Tan(InFaceGearObj%alphan,pTmpProfileList%data(3:4,:),InOriginalCutPara,OutCutPara)
     !获取修整坐标
     deallocate(pTmpTheta1RRHH)
     deallocate(pTmpPitchVec)

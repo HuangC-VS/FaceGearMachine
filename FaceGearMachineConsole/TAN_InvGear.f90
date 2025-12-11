@@ -28,6 +28,8 @@ module TAN_InvGear
         type(FaceCutPara_Tan)::ModifyCutPara!渐开线的修形参数
         ! Properties from TheoryModifyInv_Tan
         type(Spline_Tan)::Curve!2维曲线
+        !为了和过渡区对应，最低点参数
+        real::TipTheta1,TipX,TipY!过渡区对应渐开线的转角参数和点
         real,pointer::Surf(:,:,:) => null()
         integer::NormalPlus=1
         integer::CreatMethod=0
@@ -424,7 +426,13 @@ real function AuxiliaryGetModifyThetaGdByInvR_Tan(InVar,InFuncObjPrtList) result
     call BuildArithmeticListAndCreatSpace_Tan(InRmin,InRMax,InRCount,pTmpRList)
     call BuildArithmeticListAndCreatSpace_Tan(InWmin,InWMax,InWCount,pTmpWList)
     allocate(pTmpThetaGList(InRCount))
-    do i=1,InRCount        
+    i=1
+    pTmpThetaGList(1)=GetModifyThetaGdByInvR_Tan(pTmpRList(i),OutObj%alphan,InCutPara)
+    call OutObj%GetModifyPoint(pTmpThetaGList(i), InCutPara,OutObj%Surf(1:2,1,1)) 
+    OutObj%TipTheta1=pTmpThetaGList(1)
+    OutObj%TipX=OutObj%Surf(1,1,1)
+    OutObj%TipY=OutObj%Surf(2,1,1)
+    do i=2,InRCount        
          pTmpThetaGList(i)=GetModifyThetaGdByInvR_Tan(pTmpRList(i),OutObj%alphan,InCutPara)
          call OutObj%GetModifyPoint(pTmpThetaGList(i), InCutPara,OutObj%Surf(1:2,i,1)) 
     end do

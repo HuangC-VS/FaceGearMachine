@@ -35,6 +35,7 @@
     real,allocatable,target::testVector(:),testVector2(:),Testvector3(:)
     real,allocatable,target::TestMatrix(:,:),TestvectorMachine(:)
     real,allocatable::TestMatrixMachine(:,:)
+    real,allocatable::TestCoorList(:,:)
     integer::testHCount=21,testTCount=15
     real,target::TestThetaG2,TestH
     real,allocatable::TestOutPointTable(:,:,:)
@@ -65,6 +66,7 @@
     !type(MachineFaceGrind_TAN)::TestFaceGrindMachine
     real::tmpRotA
     TYPE(MachineFaceGrind_TAN)::TestFaceGrindMachine
+    type(Spline_Tan)::TestSpline
     integer::tmpMidIndex,tmpEndIndex
     integer, allocatable :: hull(:)
         real :: points(2, 5)
@@ -85,13 +87,14 @@
     gear%alphan = 25*degree
     gear%Mn = 4.0d0
     gear%Z1 = 23.0d0
+    gear%Z12= 23.0d0
     gear%Z2 = 86.0d0
     gear%BB = 20.0d0
     gear%HaX = 1.25d0
     gear%HfX = 1.0d0
     gear%R1=162 !面齿轮内径
     gear%R2=182 !面齿轮外径
-    gear%InvNormalModify=0.1
+    gear%InvNormalModify=0.01 !法向修理论修形量
     ! 滚轮基本参数赋值
     gear%Dg = 160.0d0
     gear%AlphanTooth = 20.0*degree
@@ -131,13 +134,38 @@
     gear%GrindSpeed=2000!砂轮转速
     gear%GrindFeedSpeed=16!进刀速度
     gear%WormModifySpeed=245d0!蜗杆修整转速r/min,图16
+    !测量参数
+    gear%DeltaRIn=2.0
+    gear%DeltaROut=2.0
+    gear%HDeltaGen=1.5
+    gear%HDeltaDing=1.5
+    gear%B1=0.0
+    gear%H1=0.0
+    gear%B2=0.0
+    gear%H2=0.0
+    gear%MeasureRCount=9
+    gear%MeasureHCount=5
+    !砂轮修整参数，和机床调整参数
+    gear%IsSetWormModifyPara=0!是否设定原始蜗杆修整参数,1-设定，0-不设定
+    gear%A0P=0.0 !第一面0阶修整系数，也要作为输出
+    gear%A1P=0.0 !第一面1阶修整系数，也要作为输出
+    gear%A2P=0.0 !第一面2阶修整系数，也要作为输出
+    gear%A0N=0.0 !第二面0阶修整系数，也要作为输出
+    gear%A1N=0.0 !第二面1阶修整系数，也要作为输出
+    gear%A2N=0.0 !第二面2阶修整系数，也要作为输出
+    gear%UYOffset=0.0 !机床原点Y方向补偿量，也要作为输出
+    gear%UZOffset=0.0 !机床原点Z方向补偿量，也要作为输出
+    gear%ReferPointX=0.0 !参考点X坐标，输出
+    gear%ReferPointY=0.0 !参考点X坐标，输出
+    !输出参数
+    gear%WormMinWidth=0.0 !蜗杆最小宽度
     !后台设定
     gear%OverCutLengthForCylinda=2d0  !蜗杆外圆两端超切量，目前先不用前端输入    
     gear%RoughCutCount=3 !粗切角度分割数,为奇数，保证有0的点,这个参数不用用户输入
     gear%TheoryInvGearRowCount=21  !齿宽方向点量
     gear%TheoryInvGearColCount=11  !齿方向点量
     gear%TheoryFaceGearRowCount=21  !齿宽方向点量
-    gear%TheoryFaceGearColCount=11  !齿宽方向点量
+    gear%TheoryFaceGearColCount=41  !齿高方向点量
     gear%TheoryWormRowCount=201  !齿宽方向点量
     gear%TheoryWormColCount=31  !齿高方向点量
     
@@ -188,9 +216,67 @@
     call GenGearPairSurfPoint_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\')
     !加工代码输出
     call GenGearPairMachiningNCCode_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\NCCode\')
+    !过渡曲线测试
+    !allocate(TestCoorList(3,10))
+    call GenTransitionCurve_TAN(TestMachine%GearSideN%FaceGear,20,TestSpline)
+    call ExportUGCurvePoint_Tan(TestSpline%Cscoef(:,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TransitionCurve.dat')
+    !!call GetTheoryThetaG2RangeInterp_TAN(TestMachine%GearSideP%FaceGear,pTestPoint(:,1,1))
+    !call GetTheoryThetaG2RangeInterp_TAN(TestMachine%GearSideP%FaceGear,pTestPoint(1:2,1,1),pTestPoint(1:2,2,1))
+    !call GetTheoryThetaG2RangeInterp_TAN(TestMachine%GearSideN%FaceGear,pTestPoint(3:4,1,1),pTestPoint(3:4,2,1))   
+    !
+    !!!call GenTransitionCurvePoint_TAN(TestMachine%GearSideP%FaceGear,TestCoorList)
+    !call ExportUGCurvePoint_Tan(TestMachine%GearSideN%FaceGear%TransitionLineByR%Cscoef(:,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TransitionCurve.dat')
+    !write(6,*)Ftheta1ByFaceHForTransitionSurfSolve1(-41., 162., -pi/2, -50.906,3.09432)
+    !call FaceGearTransitionSurfForRH(TestMachine%GearSideP%FaceGear,162.0, -41.0,pTestPoint(:,1,1))
+    !write(6,*)pTestPoint(:,1,1)
+    !write(6,*)Ftheta1ByFaceHForTransitionSurfSolve2(-41., 162., -pi/2, -50.906,3.09432)
+    !端截面线测试
+    call ExportFaceGearEndCurveSet(TestMachine%GearSideP%FaceGear,10,21,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\EndCurveP\')
+    call ExportFaceGearEndCurveSet(TestMachine%GearSideN%FaceGear,10,21,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\EndCurveN\')
+    
+    !write(6,*) sqrt_expression_simple(0.1, 0.2, -pi/2, -50.906,3.09432)
     !测量和反调代码
     !生成测量点
+    !误差向量测试
+    !TestMachineDev%CUX=0.8
+    !TestMachineDev%CUY=0.4
+    !TestRCount=9
+    !TestHCount=5
+    !call GenInterpDevMeasureRH_TAN(2.0,2.0,1.5,1.5,0.0,0.,0.,0.,TestRCount,TestHCount, TestMachine%GearSideP%FaceGear,TestRHTable)
+    !allocate(Testvector3(2*TestRCount*TestHCount))
+    !Testvector3=0
+    !call GenInterpSurfDevVarVector_TAN(TestRHTable,TestMachine%GearSideP%FaceGear,TestMachineDev,Testvector3(1:TestRCount*TestHCount))
+    !call GenInterpSurfDevVarVector_TAN(TestRHTable,TestMachine%GearSideN%FaceGear,TestMachineDev,Testvector3((TestRCount*TestHCount+1):2*TestRCount*TestHCount)) 
+    !call CalOriginDevByTwoSideInterp_Tan(2.0,2.0,1.5,1.5,0.0,0.,0.,0.,TestRCount,TestHCount, Testvector3,TestMachine,testMachineDev2)
+    !
+    !
+    !
+    !call GenModifyFaceSurfByRH_Tan(TestRHTable,TestMachine%GearSideP%FaceGear,OutOptPointTable=TestMeasureSurf,InOptMachineDev=TestMachineDev)
+    !call ExportUGSurfPoint(TestMeasureSurf(:,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FModifyFaceSurfWithDevFortranP.dat')
+    !基本测量参数输出
+    call ExportKLGearMeasureBasicGeometryFile_TAN(TestMachine%GearSideP%FaceGear,'D:\WorkSpace\HengXiang\120\Measure\TestPoint\Testgeomgear.dat')
+    
+    !测量网格点输出
+    call GenGearPairMachiningMeasureCode_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\Measure\TestPoint\PointData2\')
+    !测量网格点输入
+    !生成误差测试面
+    !误差向量测试
+    call ImportMeasureDataAndCalDev_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\Measure\TestPoint\PointData2 - Test\','D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\',tmpMidIndex,1)
+    
+
     
     
     
+    !TestMachineDev%CUX=0.8
+    !TestMachineDev%CUY=0.4
+    !TestRCount=9
+    !TestHCount=5
+    !call GenInterpDevMeasureRH_TAN(2.0,2.0,1.5,1.5,0.0,0.,0.,0.,TestRCount,TestHCount, TestMachine%GearSideP%FaceGear,TestRHTable)
+    !allocate(Testvector3(2*TestRCount*TestHCount))
+    !Testvector3=0
+    !call GenInterpSurfDevVarVector_TAN(TestRHTable,TestMachine%GearSideP%FaceGear,TestMachineDev,Testvector3(1:TestRCount*TestHCount))
+    !call GenInterpSurfDevVarVector_TAN(TestRHTable,TestMachine%GearSideN%FaceGear,TestMachineDev,Testvector3((TestRCount*TestHCount+1):2*TestRCount*TestHCount)) 
+    !call CalOriginDevByTwoSideInterp_Tan(2.0,2.0,1.5,1.5,0.0,0.,0.,0.,TestRCount,TestHCount, Testvector3,TestMachine,testMachineDev2)
+    
+    !call ImportKLGearMeasurePointFile_TAN('D:\WorkSpace\HengXiang\120\Measure\TestPoint\Testpointgear.dat',TestNCInPointTable)
     end program main

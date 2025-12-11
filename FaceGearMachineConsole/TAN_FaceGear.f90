@@ -32,6 +32,7 @@ module TAN_FaceGear
         real::mmn=4!模数
         real::alphan=25*Degree!压力角
         real::HMean=0!节点对应的齿高参数
+        real::ThetaGForFaceAddAngle=0.0!为了达到齿厚给的转角
         type(InvGear_Tan),pointer::InvGearPtr => null()  ! 关联的齿轮对象
         !机床坐标偏差
         real::RotAngForMachine=0d0
@@ -47,6 +48,10 @@ module TAN_FaceGear
         type(CubicSurf_Tan)::ModifySurf  !修形齿面
         type(Spline_Tan)::RootLineByR  !基于R的根切样条曲线
         type(Spline_Tan)::RootLineRHByH  !基于H的根切RH曲线
+        !过渡区
+        integer::TransitionLineCount=20
+        type(Spline_Tan)::TransitionLineByR  !基于R的过渡曲线
+        type(Spline_Tan)::TransitionRHLineByR  !基于R的过渡曲线,1维曲线，输出为H
         ! FaceGearRect矩形区域参数
         real,allocatable::FaceGearRect(:,:)  ! (2,2)面齿轮矩形区域参数
     contains
@@ -131,7 +136,7 @@ module TAN_FaceGear
     this%FaceGearRect(1,2) = this%RMax        ! FaceGearRMax  
     this%FaceGearRect(2,1) = this%HMin ! -(da1/2)
     this%FaceGearRect(2,2) = this%HMax ! -(df1/2)
-    
+    this%ThetaGForFaceAddAngle=InInv%ThetaG2AddAngle*this%i21
     return
     end subroutine TheoryFaceGearSurf_CalcParaByInv_Tan
 
@@ -199,6 +204,94 @@ module TAN_FaceGear
     call ObjName%CreateSpace(InRCount,InHCount)
     return
     end subroutine CreateTheoryFaceGearSurfSpace_Tan
+    !坐标变换矩阵 m12
+    subroutine FaceGear_M12_Matrix(theta1, beta, i21, matrix)
+        implicit none
+        real,intent(in) :: beta, theta1, i21
+        real,intent(out) :: matrix(4,4)    
+        real:: sin_beta, cos_beta, sin_theta1, cos_theta1
+        real:: sin_i21t, cos_i21t
+        real:: t1, t2, t3, t4    
+        ! 计算基本三角函数
+        sin_beta = sin(beta)
+        cos_beta = cos(beta)
+        sin_theta1 = sin(theta1)
+        cos_theta1 = cos(theta1)
+        sin_i21t = sin(i21 * theta1)
+        cos_i21t = cos(i21 * theta1)    
+        ! 预先计算常用组合
+        t1 = cos_beta * cos_theta1
+        t2 = t1 * cos_i21t
+        t3 = sin_theta1 * sin_i21t
+        t4 = cos_i21t * sin_theta1    
+        ! 第1行
+        matrix(1,1) = t2 + t3
+        matrix(1,2) = t4 - t1 * sin_i21t
+        matrix(1,3) = -cos_theta1 * sin_beta
+        matrix(1,4) = 0.0d0    
+        ! 第2行
+        matrix(2,1) = -cos_beta * t4 + cos_theta1 * sin_i21t
+        matrix(2,2) = cos_theta1 * cos_i21t + cos_beta * sin_theta1 * sin_i21t
+        matrix(2,3) = sin_beta * sin_theta1
+        matrix(2,4) = 0.0d0    
+        ! 第3行
+        matrix(3,1) = cos_i21t * sin_beta
+        matrix(3,2) = -sin_beta * sin_i21t
+        matrix(3,3) = cos_beta
+        matrix(3,4) = 0.0d0    
+        ! 第4行
+        matrix(4,1) = 0.0d0
+        matrix(4,2) = 0.0d0
+        matrix(4,3) = 0.0d0
+        matrix(4,4) = 1.0d0
+        return
+    end subroutine FaceGear_M12_Matrix
+    !坐标变换矩阵 m02
+    subroutine FaceGear_M02_Matrix(theta1, beta, i21, T)
+        implicit none
+        real, intent(in) :: beta, theta1, i21
+        real, intent(out) :: T(4,4)
+    
+        real :: sin_beta, cos_beta, sin_i21t, cos_i21t
+        real :: a, b, c
+    
+        ! 计算三角函数
+        sin_beta = sin(beta)
+        cos_beta = cos(beta)
+        sin_i21t = sin(i21 * theta1)
+        cos_i21t = cos(i21 * theta1)
+    
+        ! 预先计算常用组合
+        a = cos_beta * cos_i21t       ! Cos[beta] Cos[i21 theta1]
+        b = cos_beta * sin_i21t       ! Cos[beta] Sin[i21 theta1]
+        c = sin_beta * sin_i21t       ! Sin[beta] Sin[i21 theta1]
+    
+        ! 第1行
+        T(1,1) = a
+        T(1,2) = -b
+        T(1,3) = -sin_beta
+        T(1,4) = 0.0d0
+    
+        ! 第2行
+        T(2,1) = sin_i21t
+        T(2,2) = cos_i21t
+        T(2,3) = 0.0d0
+        T(2,4) = 0.0d0
+    
+        ! 第3行
+        T(3,1) = cos_i21t * sin_beta
+        T(3,2) = -c
+        T(3,3) = cos_beta
+        T(3,4) = 0.0d0
+    
+        ! 第4行
+        T(4,1) = 0.0d0
+        T(4,2) = 0.0d0
+        T(4,3) = 0.0d0
+        T(4,4) = 1.0d0
+    return
+    end subroutine FaceGear_M02_Matrix
+    
     
     
     !第二部分,未修形面齿轮曲面方程
@@ -1108,6 +1201,59 @@ module TAN_FaceGear
     end subroutine CalTheta1AndRRHHByFaceToothCorrect_TAN
     
     !第四部分,基于渐开线插值方程求齿面方程
+    !基本坐标变换方程FaceGearSurfForInterp
+    subroutine FaceGearSurfForInterp(InTheta1, Inh, beta, i21, x, y, vector_result,InOptIsOut4DCoor)
+        implicit none
+        real, intent(in) :: x, y, Inh, beta, InTheta1, i21
+        real, intent(out) :: vector_result(:)
+        integer,optional::InOptIsOut4DCoor!是否输出齐次坐标
+    
+        real :: sin_beta, cos_beta, sin_InTheta1, cos_InTheta1
+        real :: sin_i21_InTheta1, cos_i21_InTheta1
+        real :: A, B, C, D, E, F, G, H
+    
+        ! 计算基本三角函数
+        sin_beta = sin(beta)
+        cos_beta = cos(beta)
+        sin_InTheta1 = sin(InTheta1)
+        cos_InTheta1 = cos(InTheta1)
+        sin_i21_InTheta1 = sin(i21 * InTheta1)
+        cos_i21_InTheta1 = cos(i21 * InTheta1)
+    
+        ! 计算常用子表达式
+        ! A = Inh * Sin[beta]
+        A = Inh * sin_beta
+    
+        ! B = Cos[beta] * (x * Cos[InTheta1] - y * Sin[InTheta1])
+        B = cos_beta * (x * cos_InTheta1 - y * sin_InTheta1)
+    
+        ! C = y * Cos[InTheta1] + x * Sin[InTheta1]
+        C = y * cos_InTheta1 + x * sin_InTheta1
+    
+        ! D = Inh * Sin[beta] + Cos[beta] * (x * Cos[InTheta1] - y * Sin[InTheta1])
+        D = A + B
+    
+        ! 计算向量分量1:
+        ! Cos[i21 InTheta1] * (Inh Sin[beta]+Cos[beta] (x Cos[InTheta1]-y Sin[InTheta1])) + 
+        ! (y Cos[InTheta1]+x Sin[InTheta1]) * Sin[i21 InTheta1]
+        vector_result(1) = cos_i21_InTheta1 * D + C * sin_i21_InTheta1
+    
+        ! 计算向量分量2:
+        ! Cos[i21 InTheta1] * (y Cos[InTheta1]+x Sin[InTheta1]) - 
+        ! (Inh Sin[beta]+Cos[beta] (x Cos[InTheta1]-y Sin[InTheta1])) * Sin[i21 InTheta1]
+        vector_result(2) = cos_i21_InTheta1 * C - D * sin_i21_InTheta1    
+        ! 计算向量分量3:
+        ! Inh Cos[beta] + Sin[beta] * (-x Cos[InTheta1] + y Sin[InTheta1])
+        E = Inh * cos_beta
+        F = sin_beta * (-x * cos_InTheta1 + y * sin_InTheta1)
+        vector_result(3) = E + F
+    
+        if(present(InOptIsOut4DCoor)) then
+            vector_result(4) = 1.0d0
+        end if
+        return
+    end subroutine FaceGearSurfForInterp
+
     !修形面齿轮的显示方程ExplicitFaceGearSurfForInterpBase，ExplicitFaceGearSurfForInterp
     subroutine ExplicitFaceGearSurfForInterp(this,theta1,InvT, result_vec,InOptIsOut4DCoor)
         implicit none
@@ -1408,8 +1554,10 @@ module TAN_FaceGear
         real,allocatable::OutRHTable(:,:,:)
         real,allocatable::OutRList(:),OutHList(:)
         integer::InMethod!0表示不含考虑过渡线和根切，1表示只在过渡线上方分配
-        real::TmpHMin,TmpRmin
+        real::TmpHMin,TmpRmin,TmpHIncre
+        integer::TmpHMinCount,TmpHlargeCount!用于过渡区点数控制保证在过渡线上有点
         real,allocatable::pTmpRList(:),pTmpHList(:)
+        real,allocatable::pTmpHCrit(:)
         integer::i,j
         if(allocated(OutRHTable)) then
             deallocate(OutRHTable)
@@ -1425,33 +1573,49 @@ module TAN_FaceGear
         allocate(OutHList(InHCount))
         allocate(pTmpRList(InRCount))
         allocate(pTmpHList(InHCount))
-        
-        call BuildArithmeticList_Tan(InHMin,InHMax,pTmpHList)!H有可能由于奇异值改变
+        call BuildArithmeticList_Tan(InHMin,InHMax,OutHList)!H有可能由于奇异值改变
         !构造插值曲面的原始R和H列表
-        call BuildArithmeticList_Tan(InRmin,InRMax,OutRList)
-        call BuildArithmeticList_Tan(InHMin,InHMax,OutHList)        
+        call BuildArithmeticList_Tan(InRmin,InRMax,OutRList)     
         !后续根据方法输出RH表格
         if(InMethod==0) then
             call BuildArithmeticList_Tan(InRMin,InRMax,pTmpRList)
+            call BuildArithmeticList_Tan(InHMin,InHMax,pTmpHList)
             do i=1,InRCount
                 do j=1,InHCount
                     OutRHTable(1,i,j)=pTmpRList(i)
                     OutRHTable(2,i,j)=pTmpHList(j)
                 end do
             end do
-        else 
-            !先确定R范围
-            if (InHMax>InFaceObj%RootLineRHByH%OriginPointPara(InFaceObj%RootLineRHByH%PointNum)) then
-                TmpRmin=InRmin
-            else
-                tmpRMin=CalCubicSplineVectorFor1D_Tan(InHMax,1,InFaceObj%RootLineRHByH)
-                if (tmpRMin<InRmin) then
-                    TmpRmin=InRmin
+        else if(InMethod==1) then !过渡曲线强制生成点
+            allocate(pTmpHCrit(1))
+            do i=1,InRCount
+                call CalCubicSplineInterpVector_Tan(pTmpRList(i),InFaceObj%TransitionRHLineByR,pTmpHCrit)
+                TmpHIncre=(InHMax-InHMin)/(InHCount-1)
+                TmpHMinCount=ceiling((pTmpHCrit(1)-InHMin)/TmpHIncre)+1
+                if((TmpHMinCount<2) .or.(TmpHMinCount>(InHCount-1)) ) then
+                    call BuildArithmeticList_Tan(InHMin,InHMax,pTmpHList)
+                else
+                    TmpHlargeCount=InHCount-TmpHMinCount+1
+                    call BuildArithmeticList_Tan(InHMin,pTmpHCrit(1),pTmpHList(1:TmpHMinCount))
+                    call BuildArithmeticList_Tan(pTmpHCrit(1),InHMax,pTmpHList(TmpHMinCount:))
                 end if
-            end if
-            call BuildArithmeticList_Tan(TmpRmin,InRMax,pTmpRList)
-            !只考虑根切，在根切范围完整分配
-            if(InMethod==1) then 
+                do j=1,InHCount
+                    OutRHTable(1,i,j)=pTmpRList(i)
+                    OutRHTable(2,i,j)=pTmpHList(j)
+                end do
+            end do
+            deallocate(pTmpHCrit)
+        else if(InMethod==2) then !只考虑根切，在根切范围完整分配
+                !先确定R范围
+                if (InHMax>InFaceObj%RootLineRHByH%OriginPointPara(InFaceObj%RootLineRHByH%PointNum)) then
+                    TmpRmin=InRmin
+                else
+                    tmpRMin=CalCubicSplineVectorFor1D_Tan(InHMax,1,InFaceObj%RootLineRHByH)
+                    if (tmpRMin<InRmin) then
+                        TmpRmin=InRmin
+                    end if
+                end if
+                call BuildArithmeticList_Tan(TmpRmin,InRMax,pTmpRList)
                 do i=1,InRCount
                     if(pTmpRList(i)<InFaceObj%RootLineByR%OriginPointPara(InFaceObj%RootLineByR%PointNum)) then
                         tmpHMin=CalCubicSplineVectorFor1D_Tan(pTmpRList(i),1,InFaceObj%RootLineByR)
@@ -1464,36 +1628,38 @@ module TAN_FaceGear
                         OutRHTable(2,i,j)=pTmpHList(j)
                     end do
                 end do
-            end if
         end if
         deallocate(pTmpRList)
         deallocate(pTmpHList)        
         return
     end subroutine GenModifyFaceRHTable
-    
     !根据RH网络生成面齿轮齿面，可以包含或不含误差,可以输出曲面对象或者点表,InOptRList和InOptHList是输出样条曲面时的UV参量表
-    subroutine GenModifyFaceSurfByRH_Tan(pTmpRHTable,InFaceObj,OutOptCubicSurf,OutOptPointTable,InOptMachineDev,InOptRList,InOptHList)
+    subroutine GenModifyFaceSurfByRH_Tan(InRHTable,InFaceObj,OutOptCubicSurf,OutOptPointTable,InOptMachineDev,InOptRList,InOptHList,InOptIsExportNormal)
         use TAN_BasicFunction
         use TAN_NumericAlgebra
         use TAN_InvGear
         use TAN_CubicSpline
         implicit none
-        real::pTmpRHTable(:,:,:)
+        real::InRHTable(:,:,:)
         real,optional::InOptRList(:),InOptHList(:)!可选R和H列表输入，如果没有输入，则按默认RHTable的尺寸生成
         integer::tmpRCount,tmpHCount
         type(FaceGear_Tan)::InFaceObj
         type(CubicSurf_Tan),intent(out),optional::OutOptCubicSurf
         real,allocatable,intent(out),optional::OutOptPointTable(:,:,:)
-        type(FaceMachineDev_TAN),optional::InOptMachineDev!        
+        type(FaceMachineDev_TAN),optional::InOptMachineDev!
+        integer,optional::InOptIsExportNormal!是否输出法向量
         integer:: tmpSingularNotation
         real,allocatable::pTmpPoint(:,:,:),pTmpRList(:),pTmpHList(:)!,pTmpFydTable(:,:)
+        real,allocatable::pTmpHCrit(:)
         real::tmpTheta1,tmpT,tmpRotAng
         integer::i,j
         !生成可用的RH表格
-        !call GenModifyFaceHTable(InRmin,InRMax,tmpRCount,InHMin,InHMax,tmpHCount,InFaceObj,InOptRList,InOptHList,pTmpRHTable,1)
-        tmpRCount=size(pTmpRHTable,2)
-        tmpHCount=size(pTmpRHTable,3)
+        !call GenModifyFaceHTable(InRmin,InRMax,tmpRCount,InHMin,InHMax,tmpHCount,InFaceObj,InOptRList,InOptHList,InRHTable,1)
+        tmpRCount=size(InRHTable,2)
+        tmpHCount=size(InRHTable,3)
         allocate(pTmpPoint(3,tmpRCount,tmpHCount))
+        allocate(pTmpHCrit(1))
+        !齿面点的生成
         !含机床误差的求解
         if(present(InOptMachineDev)) then
             !先得到误差曲面节点转动到Y轴原点的坐标
@@ -1503,7 +1669,7 @@ module TAN_FaceGear
             !含机床误差的求解
             do i=1,tmpRCount
                 do j=1,tmpHCount 
-                    call FaceGearTheta1AndTEquByRHForInterp(InFaceObj,pTmpRHTable(1,i,j),pTmpRHTable(2,i,j),tmpTheta1,tmpT, InOptMachineDev=InOptMachineDev)
+                    call FaceGearTheta1AndTEquByRHForInterp(InFaceObj,InRHTable(1,i,j),InRHTable(2,i,j),tmpTheta1,tmpT, InOptMachineDev=InOptMachineDev)
                     call ExplicitFaceGearSurfCorrect2Interp(InFaceObj,tmpTheta1,tmpT,InOptMachineDev,pTmpPoint(:,i,j))
                     !转动到节点重合
                     call RotVectorByAxisAtXY_Tan(tmpRotAng,pTmpPoint(:,i,j),pTmpPoint(:,i,j))
@@ -1514,11 +1680,21 @@ module TAN_FaceGear
             !不含机床误差的求解
             do i=1,tmpRCount
                 do j=1,tmpHCount
-                    call FaceGearTheta1AndTEquByRHForInterp(InFaceObj,pTmpRHTable(1,i,j),pTmpRHTable(2,i,j),tmpTheta1,tmpT)
-                    call ExplicitFaceGearSurfForInterp(InFaceObj,tmpTheta1,tmpT, pTmpPoint(:,i,j))
+                    !call FaceGearTheta1AndTEquByRHForInterp(InFaceObj,InRHTable(1,i,j),InRHTable(2,i,j),tmpTheta1,tmpT)
+                    !call ExplicitFaceGearSurfForInterp(InFaceObj,tmpTheta1,tmpT, pTmpPoint(:,i,j))                    
+                    call CalCubicSplineInterpVector_Tan(InRHTable(1,i,j),InFaceObj%TransitionRHLineByR,pTmpHCrit)
+                    !不在过渡区
+                    if(InRHTable(2,i,j)>pTmpHCrit(1)) then       
+                        !啮合齿面点
+                        call FaceGearTheta1AndTEquByRHForInterp(InFaceObj,InRHTable(1,i,j),InRHTable(2,i,j),tmpTheta1,tmpT)
+                        call ExplicitFaceGearSurfForInterp(InFaceObj,tmpTheta1,tmpT, pTmpPoint(:,i,j))
+                    else!在过渡区
+                        call FaceGearTransitionSurfForRH(InFaceObj,InRHTable(1,i,j), InRHTable(2,i,j),pTmpPoint(:,i,j))
+                    end if                    
                 end do
             end do
         end if
+        !call ExportUGSurfPoint(pTmpPoint,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestTransitionSurf.dat')
         !输出曲面对象或者点表
         if(present(OutOptCubicSurf)) then
             allocate(pTmpRList(tmpRCount))
@@ -1526,12 +1702,12 @@ module TAN_FaceGear
             if (present(InOptRList)) then
                 pTmpRList=InOptRList
             else
-                call BuildArithmeticList_Tan(pTmpRHTable(1,1,tmpHCount),pTmpRHTable(1,tmpRCount,tmpHCount),pTmpRList)
+                call BuildArithmeticList_Tan(InRHTable(1,1,tmpHCount),InRHTable(1,tmpRCount,tmpHCount),pTmpRList)
             end if
             if(present(InOptHList)) then
                 pTmpHList=InOptHList
             else
-                call BuildArithmeticList_Tan(pTmpRHTable(2,tmpRCount,1),pTmpRHTable(2,tmpRCount,tmpHCount),pTmpHList)
+                call BuildArithmeticList_Tan(InRHTable(2,tmpRCount,1),InRHTable(2,tmpRCount,tmpHCount),pTmpHList)
             end if
             call BuildCubicSurfObject_Tan(pTmpRList,pTmpHList,pTmpPoint,OutOptCubicSurf)
             deallocate(pTmpRList)
@@ -1541,9 +1717,24 @@ module TAN_FaceGear
             if(allocated(OutOptPointTable)) then
                 deallocate(OutOptPointTable)
             end if
-            allocate(OutOptPointTable(3,tmpRCount,tmpHCount))
-            OutOptPointTable=pTmpPoint
+            if(present(InOptIsExportNormal)) then
+                allocate(OutOptPointTable(6,tmpRCount,tmpHCount))
+                OutOptPointTable(1:3,:,:) = pTmpPoint(1:3,:,:)
+                !计算法向量
+                do i=1,tmpRCount
+                    do j=1,tmpHCount
+                        call InFaceObj%Surf%CalNormal(InRHTable(1,i,j),InRHTable(2,i,j),OutOptPointTable(4:6,i,j))
+                    end do
+                end do                    
+                if(InFaceObj%SideNotation==-1) then
+                    OutOptPointTable(4:6,:,:)=-OutOptPointTable(4:6,:,:)
+                end if
+            else
+                allocate(OutOptPointTable(3,tmpRCount,tmpHCount))
+                OutOptPointTable=pTmpPoint
+            end if
         end if
+        deallocate(pTmpHCrit)
         deallocate(pTmpPoint)
     return
     end subroutine GenModifyFaceSurfByRH_Tan
@@ -1564,7 +1755,7 @@ module TAN_FaceGear
         real,allocatable::pTmpRList(:),pTmpHList(:)
         integer::tmpRCount,tmpHCount
         call FGetRootCutLine(IOFaceObj, IOFaceObj%RMin, IOFaceObj%HMin, IOFaceObj%HMax, 0.2)  !得到根切线  
-        call GenModifyFaceRHTable(IOFaceObj%RMin, IOFaceObj%RMax, InRCount, IOFaceObj%HMin, IOFaceObj%HMax, InHCount, IOFaceObj,pTmpRList, pTmpHList,pTmpRHTable, 1)!得到RH列表 
+        call GenModifyFaceRHTable(IOFaceObj%RMin, IOFaceObj%RMax, InRCount, IOFaceObj%HMin, IOFaceObj%HMax, InHCount, IOFaceObj,pTmpRList, pTmpHList,pTmpRHTable, 0)!得到RH列表 
         call GenModifyFaceSurfByRH_Tan(pTmpRHTable, IOFaceObj, IOFaceObj%ModifySurf)!生成修形状曲面，也可以直接输出点
         deallocate(pTmpRHTable)
         deallocate(pTmpRList)
@@ -1898,7 +2089,7 @@ module TAN_FaceGear
     !!插值曲面的误差反调
     !    !生成误差敏感矩阵
     !  !生成误差曲面
-    !生成误差测量的RH列表
+    !生成误差测量的RH列表,注意，目前还没更新过渡曲线版本
     subroutine GenInterpDevMeasureRH_TAN(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount, InFaceGearObj,OutRHTable)
         use TAN_BasicFunction
         use TAN_GeometryLine
@@ -2045,6 +2236,57 @@ module TAN_FaceGear
     deallocate(pTmpFFuncObjPrtList)
     deallocate(pTmpDevVar)
     end subroutine GenSensitiveMatrixForOneSideInterp_TAN
+    
+    
+    !!根据条形偏差量生成误差曲面
+    !subroutine GenFaceGearDevSurfObjByDevVectorForModify_Tan(InRHTable, InBarDevList,InFaceGearObj,OutOptDevSurf)
+    !    implicit none        
+    !    type(FaceGear_TAN),target::InFaceGearObj
+    !    real,intent(in)::InRHTable(:,:,:), InBarDevList(:)
+    !    type(CubicSurf_TAN),optional,target::OutOptDevSurf
+    !    real,allocatable::pTmpPointDevTable(:,:,:),pTmpMeasureSurf(:,:,:)
+    !    integer::tmpRCount,tmpHCount
+    !    !real::TestDistTable(9,5)
+    !    integer::i,j,k
+    !    real::tmpR,tmpH,tmpL,tmpAlpha
+    !    !if(size(InBarDevList)/2/=size(OutPointDevTable,1)) then
+    !    !    print*, "Error in MapBarDevToMeasurePoint_Tan: size of InBarDevList and OutPointDevTable do not match!"
+    !    !    stop
+    !    !end if
+    !    
+    !    !if(present(OutOptPointDevTable)) then
+    !    !    TmpPointDevTable=>OutOptPointDevTable
+    !    !else
+    !    !    if(allocated(InFaceGearObj%DevPointTable)) then
+    !    !        deallocate(InFaceGearObj%DevPointTable)
+    !    !    end if
+    !    !    allocate(InFaceGearObj%DevPointTable(3,InFaceGearObj%MeasureSurfRCount,InFaceGearObj%MeasureSurfHCount))
+    !    !    TmpPointDevTable=>InFaceGearObj%DevPointTable
+    !    !end if        
+    !    !tmpColumnCount=size(InFaceGearObj%MeasurePointTable,3)
+    !    tmpRCount=size(InRHTable,2)
+    !    tmpHCount=size(InRHTable,3)
+    !    !call GenInterpDevMeasureRH_TAN(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount,InFaceGearObj,pTmpRHTable)
+    !    call GenModifyFaceSurfByRH_Tan(InRHTable,InFaceGearObj,OutOptPointTable=pTmpMeasureSurf,InOptIsExportNormal=1)
+    !    allocate(pTmpPointDevTable(3,tmpRCount,tmpHCount))
+    !    do k=1,size(InBarDevList)
+    !        i=(k-1)/tmpHCount+1
+    !        j=mod(k-1,tmpHCount)+1
+    !        if(j==0) then
+    !            j=tmpHCount
+    !        end if
+    !        pTmpPointDevTable(1:3,i,j)=InBarDevList(k)*InFaceGearObj%MeasurePointTable(4:6,i,j)+InFaceGearObj%MeasurePointTable(1:3,i,j)
+    !    end do
+    !    if(present(OutOptDevSurf)) then
+    !        call BuildCubicSurfObject_Tan(InFaceGearObj%MeasurePointTable(7,:,1),InFaceGearObj%MeasurePointTable(8,1,:),pTmpPointDevTable,OutOptDevSurf)
+    !    else
+    !        call BuildCubicSurfObject_Tan(InFaceGearObj%MeasurePointTable(7,:,1),InFaceGearObj%MeasurePointTable(8,1,:),pTmpPointDevTable,InFaceGearObj%DevSurf)
+    !    end if        
+    !    deallocate(pTmpPointDevTable)
+    !    return
+    !end subroutine
+    
+    
     !!!生成测量齿面点
     !subroutine GenFaceGearMeasurePointByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceGearObj,OutOptPointTable)
     !    use TAN_BasicFunction
@@ -2853,6 +3095,9 @@ module TAN_FaceGear
     return
     end subroutine GetTheoryThetaG2RangeByTAndR_TAN
 
+    
+    
+
     !计算文本4，根据机床反调量进一步求渐开线齿轮偏差
     !对应MeshEquFaceToothCorrect[theta1, RR, HH]
     !啮合方程
@@ -2956,7 +3201,41 @@ module TAN_FaceGear
     !deallocate(Vec,NVec)
     !return
     !end function MesheEquFaceToothCorrect
+    
+    !输出克林贝格齿轮测量基本文件
+    subroutine ExportKLGearMeasureBasicGeometryFile_TAN(InFaceGearObj,InFileName)
+    use TAN_BasicFunction
+    implicit none
+    type(FaceGear_TAN),intent(in)::InFaceGearObj
+    character(len=*),intent(in)::InFileName
+        open(unit=510,file=InFileName,status='replace',ENCODING='UTF-8')
+        WRITE(510,*) 'GLEASON  EINGABESCHNITTSTELLE'
+        WRITE(510,*) 'S10C.66.1020-508'
+        WRITE(510,*) 'DATUM / ZEIT         :', trim(get_datetime_string())
+        WRITE(510,*) ''
+        WRITE(510,*) 'ZEICHNUNGSNUMMER     :         0'
+        WRITE(510,*) 'Z嶩NEZAHL            :   ', num_to_str(NINT(InFaceGearObj%z2))!齿数
+        WRITE(510,*)'MODUL (nur Info)     : ', num_to_str(NINT(InFaceGearObj%mmn))!模数（仅供参考）
+        WRITE(510,*)'SPIRALWINKEL(- links): ', num_to_str(0.,4)!螺旋角（左旋）
+        WRITE(510,*)'EINGRIFFSWINKEL KX   : ',num_to_str(abs(InFaceGearObj%alphan/degree),4)!齿轮轴向方向的啮合角（压力角）
+        WRITE(510,*)'EINGRIFFSWINKEL KV   : ',num_to_str(abs(InFaceGearObj%alphan/degree),4)!分度圆处的啮合角（通常为标准 20°）
+        WRITE(510,*)'KOPFKEGELWINKEL      : ',num_to_str(abs(InFaceGearObj%beta/degree),4)!顶锥角
+        WRITE(510,*)'TEILKEGELWINKEL      : ',num_to_str(abs(InFaceGearObj%beta/degree),4)!分锥角
+        WRITE(510,*)'FUSSKEGELWINKEL      : ',num_to_str(abs(InFaceGearObj%beta/degree),4)!根锥角
+        WRITE(510,*)'KOPFKREISDURCHMESSER : ',num_to_str(abs(InFaceGearObj%RMax*2),4)!齿轮齿顶圆的直径（外径）
+        WRITE(510,*)'KEGELKANTE INNEN     : ',num_to_str(abs(InFaceGearObj%RMin),4)!内锥距
+        WRITE(510,*)'KEGELKANTE AUSSEN    : ',num_to_str(abs(InFaceGearObj%RMax),4)!外锥距 
+        WRITE(510,*)'TEILKSP BIS X-PKT    : ',num_to_str(abs(0.),4)!分度点（节圆）到参考点 X 的距离
+        WRITE(510,*)'KOPFKSP BIS X-PKT    : ',num_to_str(abs(0.),4)!齿顶圆位置到参考点 X 的距离
+        WRITE(510,*)'FUSSKSP BIS X-PKT    : ',num_to_str(abs(0.),4)!齿根圆位置到参考点 X 的距离
+        WRITE(510,*)'ZAHNGESAMTH橦E       : ',num_to_str(abs(InFaceGearObj%HMax-InFaceGearObj%HMin),4)!分度点（节圆）到参考点 X 的距离
+        close(510)
+        !deallocate(tmpVec)
+        return
+    end subroutine ExportKLGearMeasureBasicGeometryFile_TAN
 
+
+    
     
     
     
@@ -3011,9 +3290,11 @@ module TAN_FaceGear
         deallocate(tmpVec)
         return
     end subroutine ExportKLGearMeasurePointCloudFile_TAN
-    !导入克林贝格齿轮测量偏差文件
-    subroutine ImportKLGearMeasurePointCloudFileObj_TAN(InFileName,InWidthCount,InHeightCount,OutDevVector,OutErrorNotation)
+    !导入克林贝格齿轮测量偏差文件,不直接输出齿面
+    !OutErrorNotation=1,测量文件点数与输入点数不符
+    subroutine ImportKLGearMeasurePointCloudFileObj_TAN(InFileName,InWidthCount,InHeightCount,OutDevVector,OutErrorNotation,OutOptDevSurf)
         use TAN_ImportData
+        use TAN_BasicFunction
         implicit none
         character(len=*),intent(in)::InFileName
         real,allocatable::OutDevVector(:)
@@ -3022,10 +3303,12 @@ module TAN_FaceGear
         integer::iUnit,i,j,iCount,jCount
         integer::TotalPointCount
         integer::OutErrorNotation
+        type(CubicSurf_TAN),optional::OutOptDevSurf
         character(len=256)::tmpReadLine
-        real,allocatable::tmpReadTable(:,:)
+        real,allocatable::pTmpReadTable(:,:,:),pTmpDevSurfTable(:,:,:),pTmpRList(:),pTmpHList(:),pTmpVector(:)
         integer::iIndex,jInDex
-        real :: a1, a2, a3, a4, a5, a6, a7, a8
+        real::a1,a2,a3,a4,a5,a6,a7
+        real :: tmpR,tmpH
         if(allocated(OutDevVector)) then
             deallocate(OutDevVector)
         end if
@@ -3033,33 +3316,415 @@ module TAN_FaceGear
         open (UNIT=tmpOpenFileIndexNum,FILE=InFileName,FORM='FORMATTED')
         OutErrorNotation=0
         TotalPointCount=CalDatFileRowNumByIndex(tmpOpenFileIndexNum)
-        if((InWidthCount*InHeightCount).ne.(TotalPointCount-7)) then
+        TotalPointCount=TotalPointCount-8
+        if((InWidthCount*InHeightCount).ne.(TotalPointCount)) then
             OutErrorNotation=1
             close(tmpOpenFileIndexNum)
             return
         end if
-        allocate(OutDevVector(TotalPointCount-7))        
-        allocate(tmpReadTable(InWidthCount,InHeightCount))
-        do i=1,7
+        allocate(OutDevVector(TotalPointCount))        
+        allocate(pTmpReadTable(7,InWidthCount,InHeightCount))
+        do i=1,8
             read(tmpOpenFileIndexNum,*)
         end do        
-        tmpReadTable=0d0
-        !tmpReadTable(i,InHeightCount-j+1)
+        pTmpReadTable=0d0
+        !pTmpReadTable(i,InHeightCount-j+1)
         do i=1,InWidthCount
             do j=1,InHeightCount
-                read(tmpOpenFileIndexNum, *) iIndex, jInDex, a3, a4, a5, a6, a7,a8, tmpReadTable(InWidthCount-i+1,j)
-                !read(trim(tmpReadLine), *) tmpReadTable(i,InHeightCount-j+1)
+                !read(tmpOpenFileIndexNum, *) iIndex, jInDex,a1,a2,a3,a4,a5,a6,a7
+                read(tmpOpenFileIndexNum, *) iIndex, jInDex, pTmpReadTable(1,InWidthCount-i+1,j), pTmpReadTable(2,InWidthCount-i+1,j), pTmpReadTable(3,InWidthCount-i+1,j), pTmpReadTable(4,InWidthCount-i+1,j), pTmpReadTable(5,InWidthCount-i+1,j),pTmpReadTable(6,InWidthCount-i+1,j), pTmpReadTable(7,InWidthCount-i+1,j)
+                !read(trim(tmpReadLine), *) pTmpReadTable(i,InHeightCount-j+1)
             end do
         end do
         do i=1,InWidthCount
             do j=1,InHeightCount
-                OutDevVector(j+(i-1)*InHeightCount)=tmpReadTable(i,j)
-                !read(trim(tmpReadLine), *) tmpReadTable(i,InHeightCount-j+1)
+                OutDevVector(j+(i-1)*InHeightCount)=pTmpReadTable(7,i,j)
             end do
         end do
+        if(present(OutOptDevSurf)) then
+            allocate(pTmpDevSurfTable(3,InWidthCount,InHeightCount))
+            allocate(pTmpRList(InWidthCount))
+            allocate(pTmpHList(InHeightCount))
+            allocate(pTmpVector(6))
+            pTmpRList(1)=sqrt(pTmpReadTable(1,1,1)**2+pTmpReadTable(2,1,1)**2)
+            pTmpHList(1)=pTmpReadTable(3,1,1)
+            pTmpRList(InWidthCount)=sqrt(pTmpReadTable(1,1,1)**2+pTmpReadTable(2,1,1)**2)
+            pTmpHList(InHeightCount)=pTmpReadTable(3,1,1)
+            do i=1,InWidthCount
+                do j=1,InHeightCount
+                    !进行坐标变换，将测量坐标转换到理论坐标系
+                    pTmpVector=-pTmpReadTable([2,1,3,5,4,6],i,j)
+                    pTmpDevSurfTable(1:3,i,j)=pTmpReadTable(7,i,j)*pTmpVector(4:6)+pTmpVector(1:3)                
+                    !!TmpPointDevTable(1:3,i,j)=InBarDevList(k)*InFaceGearObj%MeasurePointTable(4:6,i,j)+InFaceGearObj%MeasurePointTable(1:3,i,j)                
+                    tmpR=sqrt(pTmpVector(1)**2+pTmpVector(2)**2)
+                    tmpH=pTmpVector(3)
+                    if(tmpR < pTmpRList(1)) then
+                        pTmpRList(1)=tmpR
+                    end if
+                    if(tmpR > pTmpRList(InWidthCount)) then
+                        pTmpRList(InWidthCount)=tmpR
+                    end if
+                    if(tmpH < pTmpHList(1)) then
+                        pTmpHList(1)=tmpH
+                    end if
+                    if(tmpH > pTmpHList(InHeightCount)) then
+                        pTmpHList(InHeightCount)=tmpH
+                    end if
+                end do
+            end do
+            call BuildArithmeticList_Tan(pTmpRList(1),pTmpRList(InWidthCount),pTmpRList)
+            call BuildArithmeticList_Tan(pTmpHList(1),pTmpHList(InHeightCount),pTmpHList)
+            !生成差曲面对象
+            call BuildCubicSurfObject_Tan(pTmpRList,pTmpHList,pTmpDevSurfTable,OutOptDevSurf)
+            deallocate(pTmpDevSurfTable)
+            deallocate(pTmpRList)
+            deallocate(pTmpHList)
+            deallocate(pTmpVector)            
+        end if
+        !生成差曲面        
+        deallocate(pTmpReadTable)
         close(tmpOpenFileIndexNum)
         return
     end subroutine
+    !生成修形状齿面克林贝格测量点
+    subroutine GenAndExportKLGearMeasurePointCloudFileForModify_TAN(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount, InFaceGearObj,InFileName)
+        use TAN_BasicFunction
+        use TAN_GeometryLine
+        implicit none
+        real::InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2
+        integer::InRCount,InHCount
+        type(FaceGear_TAN)::InFaceGearObj
+        character(len=*),intent(in)::InFileName
+        real,allocatable::pTmpRHTable(:,:,:),pTmpMeasureSurf(:,:,:)
+        call GenInterpDevMeasureRH_TAN(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount,InFaceGearObj,pTmpRHTable)
+        call GenModifyFaceSurfByRH_Tan(pTmpRHTable,InFaceGearObj,OutOptPointTable=pTmpMeasureSurf,InOptIsExportNormal=1)
+        call ExportKLGearMeasurePointCloudFile_TAN(pTmpMeasureSurf,InFileName)        
+        deallocate(pTmpRHTable)
+        deallocate(pTmpMeasureSurf)
+        return
+    end subroutine GenAndExportKLGearMeasurePointCloudFileForModify_TAN
+    
+    !过渡曲线对应mathematica的TestTransitionLineTheta1
+    !求解过渡曲线的辅助函数
+    !InVarList(1),theta1
+    real function AuxiliaryGenTransitionCurve_TAN(InVarList, InFFuncObjPrtList) result(ans)
+        implicit none
+        real :: InVarList(:)!
+        type(c_ptr),optional:: InFFuncObjPrtList(:)
+        type(FaceGear_TAN),pointer::FaceObjPtr
+        real,pointer::InvT,TmpFaceR
+        call c_f_pointer(InFFuncObjPrtList(1), FaceObjPtr)
+        call c_f_pointer(InFFuncObjPrtList(2), InvT)
+        call c_f_pointer(InFFuncObjPrtList(3), TmpFaceR)
+        ! 求解过渡曲线的辅助函数
+        ! Additional code goes here to implement the function logic
+        ans=FaceGearREquForInterp(FaceObjPtr,InVarList(1),InvT) -TmpFaceR        
+        return
+    end function AuxiliaryGenTransitionCurve_TAN
+    !生成过渡曲线
+    !生成过渡曲线,TestTransitionLine,TestTransitionLine
+    subroutine GenTransitionCurvePoint_TAN(InFaceGearObj,OutCurvePointList,OutOptRList)
+        use TAN_BasicFunction
+        use TAN_NumericSolveEqu
+        implicit none
+        type(FaceGear_TAN),intent(in),target::InFaceGearObj
+        real :: OutCurvePointList(:,:)
+        real,optional,target::OutOptRList(:)
+        real,allocatable,target::pTmpRList(:)
+        type(c_ptr),allocatable:: pTmpFFuncObjPrtList(:)
+        integer :: i, pointCount
+        real,allocatable::pTmpTheta1(:)
+        real,target::tmpTheta1,tmpThetaG
+        pointCount=size(OutCurvePointList,2)
+        allocate(pTmpFFuncObjPrtList(3))
+        allocate(pTmpTheta1(2))
+        !通过解方程求得theta1
+        tmpThetaG=InFaceGearObj%InvGearPtr%TipTheta1
+        pTmpTheta1(1)=InFaceGearObj%SideNotation*0.3
+        pTmpFFuncObjPrtList(1)=c_loc(InFaceGearObj)
+        pTmpFFuncObjPrtList(2)=c_loc(tmpThetaG)
+        if(present(OutOptRList)) then
+            call BuildArithmeticList_Tan(InFaceGearObj%RMin,InFaceGearObj%RMax,OutOptRList)
+            do i=1,pointCount
+                pTmpFFuncObjPrtList(3)=c_loc(OutOptRList(i))
+                call FindScalarEquRootByIteration_Tan(AuxiliaryGenTransitionCurve_TAN,pTmpTheta1,pTmpFFuncObjPrtList)
+                call ExplicitFaceGearSurfForInterp(InFaceGearObj,pTmpTheta1(1),tmpThetaG, OutCurvePointList(:,i))
+            end do            
+        else
+            allocate(pTmpRList(pointCount))
+            call BuildArithmeticList_Tan(InFaceGearObj%RMin,InFaceGearObj%RMax,pTmpRList)
+            do i=1,pointCount
+                pTmpFFuncObjPrtList(3)=c_loc(pTmpRList(i))
+                call FindScalarEquRootByIteration_Tan(AuxiliaryGenTransitionCurve_TAN,pTmpTheta1,pTmpFFuncObjPrtList)
+                call ExplicitFaceGearSurfForInterp(InFaceGearObj,pTmpTheta1(1),tmpThetaG, OutCurvePointList(:,i))
+            end do
+            deallocate(pTmpRList)
+        end if
+        deallocate(pTmpTheta1)
+        deallocate(pTmpFFuncObjPrtList)
+        return
+    end subroutine GenTransitionCurvePoint_TAN
+    !生成过渡曲线
+    subroutine GenTransitionCurve_TAN(InFaceGearObj,InPointCount,OutCurve,OutOptRHCurve) 
+        implicit none
+        type(FaceGear_TAN),intent(in)::InFaceGearObj
+        type(Spline_Tan)::OutCurve
+        type(Spline_Tan),optional::OutOptRHCurve
+        integer::InPointCount
+        real,allocatable::pTmpCurvePointList(:,:),pTmpRList(:)
+        allocate(pTmpCurvePointList(3,InPointCount))
+        allocate(pTmpRList(InPointCount))
+        call GenTransitionCurvePoint_TAN(InFaceGearObj,pTmpCurvePointList,pTmpRList)
+        call BuildCubicSplineObject_Tan(pTmpRList,pTmpCurvePointList,OutCurve)      
+        if(present(OutOptRHCurve)) then
+            call BuildCubicSplineObject_Tan(pTmpRList,pTmpCurvePointList(3:3,:),OutOptRHCurve)        
+        end if        
+        deallocate(pTmpRList)
+        deallocate(pTmpCurvePointList)        
+        return
+    end subroutine GenTransitionCurve_TAN
 
-  
+    !过渡曲面点
+    ! Ftheta1ByFaceHForTransitionSurf第一个解,已验证
+    function Ftheta1ByFaceHForTransitionSurfSolve1(InHH, h, beta, x, y) result(theta)
+        implicit none
+        real, intent(in) :: x, y, h, beta, InHH
+        real :: theta
+        real :: sin_beta, cos_beta, csc_beta, cot_beta
+        real :: term1, term2, sqrt_term, denominator    
+        ! 计算三角函数
+        sin_beta = sin(beta)
+        cos_beta = cos(beta)
+        csc_beta = 1.0_8 / sin_beta
+        cot_beta = cos_beta / sin_beta
+        sqrt_term = y**2 * (x**2 + y**2 - (h * cot_beta - InHH * csc_beta)**2) * sin_beta**4
+        sqrt_term = sqrt(sqrt_term)    
+        ! 计算分母
+        denominator = x**2 + y**2
+        ! 计算ArcTan的第一个参数
+        term1 = -csc_beta * (InHH * x - h * x * cos_beta + csc_beta * sqrt_term) / denominator
+        term2 = csc_beta * (y**2 * (InHH - h * cos_beta) - x * csc_beta * sqrt_term) / (y * denominator)    
+        ! 计算反正切（注意Fortran的ATAN2参数顺序是y, x）
+        theta = ATAN2(term2, term1)
+        return
+    end function Ftheta1ByFaceHForTransitionSurfSolve1
+    ! Ftheta1ByFaceHForTransitionSurf第二个解,已验
+    function Ftheta1ByFaceHForTransitionSurfSolve2(InHH,h, beta, x, y) result(theta)
+        real, intent(in) :: x, y, h, beta, InHH
+        real :: theta        
+        real :: sin_beta, cos_beta, csc_beta, cot_beta
+        real :: h_cot_beta, InHH_csc_beta, denom, sqrt_arg
+        real :: sqrt_term, x_arg, y_arg
+        ! 1. 计算基本三角函数
+        sin_beta = sin(beta)
+        cos_beta = cos(beta)
+        ! 计算余割和余切
+        csc_beta = 1.0d0 / sin_beta
+        cot_beta = cos_beta / sin_beta        
+        ! 2. 计算常用组合项
+        h_cot_beta = h * cot_beta
+        InHH_csc_beta = InHH * csc_beta        
+        ! 3. 计算平方根内的参数
+        ! 原始Mathematica表达式: y^2 (x^2+y^2-(h Cot[beta]-InHH Csc[beta])^2) Sin[beta]^4
+        sqrt_arg = y**2 * (x**2 + y**2 - (h_cot_beta - InHH_csc_beta)**2) * sin_beta**4        
+        sqrt_term = sqrt(sqrt_arg)
+        ! 4. 计算公共分母
+        denom = x**2 + y**2
+        ! 5. 计算ArcTan的第一个参数 (x分量)
+        ! 原始Mathematica表达式: (h x Cot[beta]+Csc[beta] (-InHH x+Csc[beta] Sqrt[...]))/(x^2+y^2)
+        x_arg = (h * x * cot_beta + csc_beta * (-InHH * x + csc_beta * sqrt_term)) / denom        
+        ! 6. 计算ArcTan的第二个参数 (y分量)
+        ! 原始Mathematica表达式: (Csc[beta] (y^2 (InHH-h Cos[beta])+x Csc[beta] Sqrt[...]))/(y (x^2+y^2))
+        y_arg = csc_beta * (y**2 * (InHH - h * cos_beta) + x * csc_beta * sqrt_term) / (y * denom)        
+        ! 7. 计算反正切值
+        ! Fortran的ATAN2参数顺序是(y, x)，对应Mathematica的ArcTan[x, y]
+        theta = ATAN2(y_arg, x_arg)
+        return
+    end function Ftheta1ByFaceHForTransitionSurfSolve2
+    !
+    real function Ftheta1ByFaceHForTransitionSurfSolve(InHH,h, beta, x, y,InSideNotation) result(ans)
+        implicit none
+        real, intent(in) :: x, y, h, beta, InHH
+        integer::InSideNotation
+        ans=Ftheta1ByFaceHForTransitionSurfSolve1(InHH, h, beta, x, y) !不管怎样都只用第一个解
+        !if(InSideNotation==1) then
+        !    ans=Ftheta1ByFaceHForTransitionSurfSolve1(InHH, h, beta, x, y) 
+        !else
+        !    ans=Ftheta1ByFaceHForTransitionSurfSolve2(InHH, h, beta, x, y) 
+        !end if
+        return
+    end function Ftheta1ByFaceHForTransitionSurfSolve
+    
+    !半径方程，FaceGearSurfForInterpForTransitionLineR,已经验证
+    function FaceGearSurfForInterpForTransitionLineR(theta1, h, beta, x, y) result(sqrt_val)
+        implicit none
+        real, intent(in) :: x, y, h, beta, theta1
+        real :: sqrt_val    
+        real :: sin_beta, cos_beta, sin_theta1, cos_theta1
+        real :: inner_expr    
+        ! 计算三角函数
+        sin_beta = sin(beta)
+        cos_beta = cos(beta)
+        sin_theta1 = sin(theta1)
+        cos_theta1 = cos(theta1)    
+        ! 直接计算完整的平方根内表达式
+        inner_expr = (y**2 + x**2 * cos_beta**2) * cos_theta1**2 + &
+                     h**2 * sin_beta**2 - &
+                     2.0d0 * h * y * cos_beta * sin_beta * sin_theta1 + &
+                     (x**2 + y**2 * cos_beta**2) * sin_theta1**2 + &
+                     2.0d0 * x * cos_theta1 * sin_beta * &
+                     (h * cos_beta + y * sin_beta * sin_theta1)    
+        ! 计算平方根
+        sqrt_val = sqrt(inner_expr)
+        return
+    end function FaceGearSurfForInterpForTransitionLineR
+    !求过渡曲面点的辅助函数，FaceGearTransitionSurfhEqu
+    real function AuxiliaryFaceGearTransitionSurfhEqu(InVarList, InFFuncObjPrtList) result(ans)
+        implicit none
+        real::InVarList(:)
+        type(c_ptr),optional:: InFFuncObjPrtList(:)
+        real,pointer::Tmpbeta,tmpX,tmpY,tmpHH,tmpRR
+        integer,pointer::tmpSideNotation
+        real::tmpTheta1
+        call c_f_pointer(InFFuncObjPrtList(1), Tmpbeta)
+        call c_f_pointer(InFFuncObjPrtList(2), tmpX)
+        call c_f_pointer(InFFuncObjPrtList(3), tmpY)
+        call c_f_pointer(InFFuncObjPrtList(4), tmpHH)
+        call c_f_pointer(InFFuncObjPrtList(5), tmpRR)
+        call c_f_pointer(InFFuncObjPrtList(6), tmpSideNotation)
+        tmpTheta1=Ftheta1ByFaceHForTransitionSurfSolve(tmpHH, InVarList(1), tmpbeta, tmpX, tmpY,tmpSideNotation)!注意，这里可能针对不同面要选择Ftheta1ByFaceHForTransitionSurfSolve1或Ftheta1ByFaceHForTransitionSurfSolve2函数。经检验，只有Ftheta1ByFaceHForTransitionSurfSolve1符合要求
+        ans=FaceGearSurfForInterpForTransitionLineR(tmpTheta1, InVarList(1), tmpbeta, tmpX, tmpY)-tmpRR   
+        return
+    end function AuxiliaryFaceGearTransitionSurfhEqu
+    !在过渡曲面区根据RH求Theta1和h，FaceGearTransitionSurfForRH
+    subroutine FaceGearGetTheta1AndhbyRH(this,InRR, InHH,OutTheta1,Outh)
+        use TAN_NumericSolveEqu
+        implicit none
+        type(FaceGear_TAN),intent(in),target::this
+        real,target::InRR, InHH
+        real::OutTheta1,Outh
+        type(c_ptr),allocatable:: pTmpFFuncObjPrtList(:)
+        real::TmpTheta1
+        real,allocatable::pTmphList(:)
+        allocate(pTmpFFuncObjPrtList(6))
+        pTmpFFuncObjPrtList(1)=c_loc(this%beta)
+        pTmpFFuncObjPrtList(2)=c_loc(this%InvGearPtr%TipX)!x
+        pTmpFFuncObjPrtList(3)=c_loc(this%InvGearPtr%TipY)!y
+        pTmpFFuncObjPrtList(4)=c_loc(InHH)
+        pTmpFFuncObjPrtList(5)=c_loc(InRR)
+        pTmpFFuncObjPrtList(6)=c_loc(this%SideNotation)
+        allocate(pTmphList(2))
+        pTmphList(1)=InRR
+        call  FindScalarEquRootByIteration_Tan(AuxiliaryFaceGearTransitionSurfhEqu,pTmphList,pTmpFFuncObjPrtList)
+        OutTheta1=Ftheta1ByFaceHForTransitionSurfSolve(InHH, pTmphList(1), this%beta, this%InvGearPtr%TipX, this%InvGearPtr%TipY,this%SideNotation)!注意，这里可能针对不同面要选择Ftheta1ByFaceHForTransitionSurfSolve1或Ftheta1ByFaceHForTransitionSurfSolve2函数。经检验，只有Ftheta1ByFaceHForTransitionSurfSolve1符合要求
+        Outh=pTmphList(1)
+        !call FaceGearSurfForInterp(TmpTheta1,pTmphList(1),this%beta,this%i21, this%InvGearPtr%TipX, this%InvGearPtr%TipY,OutVector)        
+        deallocate(pTmphList)
+        deallocate(pTmpFFuncObjPrtList)
+        return
+    end subroutine FaceGearGetTheta1AndhbyRH
+    !求过渡曲面点，FaceGearTransitionSurfForRH
+    subroutine FaceGearTransitionSurfForRH(this,InRR, InHH,OutVector)
+        use TAN_NumericSolveEqu
+        implicit none
+        type(FaceGear_TAN),intent(in),target::this
+        real,target::InRR, InHH
+        real::OutVector(:)
+        real::TmpTheta1,Tmph
+        call FaceGearGetTheta1AndhbyRH(this,InRR, InHH,TmpTheta1,Tmph)
+        call FaceGearSurfForInterp(TmpTheta1,Tmph,this%beta,this%i21, this%InvGearPtr%TipX, this%InvGearPtr%TipY,OutVector)        
+        !deallocate(pTmphList)
+        !deallocate(pTmpFFuncObjPrtList)
+        return
+    end subroutine
+    !!判定一个H是否在过渡区
+    !logical IsPointInTheTransitionRegion(this,InRR,InHH) result(ans)
+    !implicit none
+    
+    !求取啮合角度
+    subroutine GetTheoryThetaG2RangeInterp_TAN(InFaceGearObj,OutOptThetaG2Range,OutOptWormZRange)
+    use TAN_NumericOptimization
+    implicit none
+    type(FaceGear_TAN),target::InFaceGearObj
+    real,optional::OutOptThetaG2Range(:)    
+    real,optional::OutOptWormZRange(:)
+    type(c_ptr),allocatable,target:: pTmpFFuncObjPrtList(:)
+    real,allocatable::pTmpVarList(:),pTmpVector(:,:),pTmpMatrix(:,:)
+    real::TmpThetaG2,Tmph,tmpT
+    allocate(pTmpVarList(5))
+    allocate(pTmpVector(4,2))
+    allocate(pTmpMatrix(4,4))
+    !啮合齿面点,最大齿面点
+    call FaceGearTheta1AndTEquByRHForInterp(InFaceGearObj,InFaceGearObj%RMax,InFaceGearObj%HMax,tmpThetaG2,tmpT)    
+    if(present(OutOptWormZRange)) then
+        call ExplicitFaceGearSurfForInterp(InFaceGearObj,tmpThetaG2,tmpT, pTmpVector(:,2),1)
+        call FaceGear_M02_Matrix(tmpThetaG2,InFaceGearObj%beta,InFaceGearObj%i21,pTmpMatrix)
+        pTmpVector(:,1)=MatMul(pTmpMatrix,pTmpVector(:,2))
+        pTmpVarList(3)=pTmpVector(2,1)
+    end if
+    pTmpVarList(1)=tmpThetaG2
+    !第二个点
+    !必定在过渡区
+    call CalCubicSplineInterpVector_Tan(InFaceGearObj%RMin,InFaceGearObj%TransitionRHLineByR,pTmpVarList(5:5))
+    call FaceGearGetTheta1AndhbyRH(InFaceGearObj,InFaceGearObj%RMin, pTmpVarList(5),TmpThetaG2,Tmph)
+    if(present(OutOptWormZRange)) then
+        call FaceGearSurfForInterp(TmpThetaG2,Tmph,InFaceGearObj%beta,InFaceGearObj%i21, InFaceGearObj%InvGearPtr%TipX, InFaceGearObj%InvGearPtr%TipY,pTmpVector(:,2))
+        pTmpVector(:,1)=MatMul(pTmpMatrix,pTmpVector(:,2))
+        pTmpVarList(4)=pTmpVector(2,1)
+        OutOptWormZRange(1)=minval(pTmpVarList(3:4))
+        OutOptWormZRange(2)=maxval(pTmpVarList(3:4))
+    end if    
+    pTmpVarList(2)=tmpThetaG2
+    if(present(OutOptThetaG2Range)) then
+        OutOptThetaG2Range(1)=minval(pTmpVarList(1:2))
+        OutOptThetaG2Range(2)=maxval(pTmpVarList(1:2))
+    end if
+    deallocate(pTmpMatrix)
+    deallocate(pTmpVector)
+    deallocate(pTmpVarList)
+    return
+    end subroutine GetTheoryThetaG2RangeInterp_TAN
+    !输出端面曲线集
+    subroutine ExportFaceGearEndCurveSet(InFaceGearObj,InRowCount,InColCount,OutFileDirct)
+    use TAN_BasicFunction
+    use TAN_NumericAlgebra
+        implicit none
+        type(FaceGear_TAN),intent(in)::InFaceGearObj
+        integer::InRowCount,InColCount
+        character(len=*),intent(in)::OutFileDirct
+        real,allocatable::pTmpCurveYZPointList(:,:,:),pTmpPoint3D(:),pTmpRList(:),pTmpHList(:),pTmpRHTable(:,:,:)
+        integer::i,j
+        real::tmpRotAng
+        allocate(pTmpCurveYZPointList(2,InRowCount,InColCount))
+        allocate(pTmpPoint3D(3))
+        !allocate(pTmpRList(InRowCount))
+        !allocate(pTmpHList(InColCount))
+        tmpRotAng=sign(2*pi/2/InFaceGearObj%z2-abs(InFaceGearObj%ThetaGForFaceAddAngle),-InFaceGearObj%ThetaGForFaceAddAngle)
+        call GenModifyFaceRHTable(InFaceGearObj%RMin,InFaceGearObj%RMax,InRowCount,InFaceGearObj%HMin,InFaceGearObj%HMax,InColCount,InFaceGearObj,pTmpRList,pTmpHList,pTmpRHTable,0)
+        do i=1,InRowCount
+            do j=1,InColCount
+                call CalCubicSurfValueWithLinearExtend_Tan(pTmpRHTable(1,i,j),pTmpRHTable(2,i,j),InFaceGearObj%ModifySurf,pTmpPoint3D)
+                call RotVectorByAxis_Tan(tmpRotAng,pTmpPoint3D,[0.0,0.0,1.0],pTmpPoint3D)
+                pTmpCurveYZPointList(1:2,i,j)= pTmpPoint3D(2:3)
+                
+                !call InFaceGearObj%FaceGearTransitionSurfForRH(pTmpRList(j), pTmpHList(i),pTmpPoint3D)
+                !pTmpCurveYZPointList(1,i,j)=pTmpPoint3D(2)
+                !pTmpCurveYZPointList(2,i,j)=pTmpPoint3D(3)
+            end do
+        end do
+        do i=1,InRowCount
+            call ExportUGCurvePoint_Tan(pTmpCurveYZPointList(1:2,i,:),trim(OutFileDirct)//'FaceEndCurve'//trim(num_to_str(i))//'.dat')
+        end do
+        
+        deallocate(pTmpPoint3D)
+        deallocate(pTmpCurveYZPointList)
+        deallocate(pTmpRList)
+        deallocate(pTmpHList)
+        
+        return
+    end subroutine ExportFaceGearEndCurveSet
+    
+    
+    
+    
 end module TAN_FaceGear
