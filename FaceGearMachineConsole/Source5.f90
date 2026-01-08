@@ -94,7 +94,7 @@
     gear%HfX = 1.0d0
     gear%R1=162 !面齿轮内径
     gear%R2=182 !面齿轮外径
-    gear%InvNormalModify=0.01 !法向修理论修形量
+    gear%InvNormalModify=0.00 !法向修理论修形量
     ! 滚轮基本参数赋值
     gear%Dg = 160.0d0
     gear%AlphanTooth = 20.0*degree

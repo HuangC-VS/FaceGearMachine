@@ -280,19 +280,19 @@ contains
             
             ! If[InMoveAxisList[[1]]==1," X"<>ToString[InPointList[[i,1]]],""] 
             if (inMoveAxisList(1) == 1) then
-                write(xStr, '(F10.3)') tmpPoint(1)
+                write(xStr, '(F12.3)') tmpPoint(1)
                 outNCCodeList(i) = trim(outNCCodeList(i)) // " X" // trim(adjustl(xStr))
             end if
             
             ! If[InMoveAxisList[[2]]==1," Y"<>ToString[InPointList[[i,2]]],""]             
             if (inMoveAxisList(2) == 1) then
-                write(yStr, '(F10.3)') tmpPoint(2)
+                write(yStr, '(F12.3)') tmpPoint(2)
                 outNCCodeList(i) = trim(outNCCodeList(i)) // " Y" // trim(adjustl(yStr))
             end if
             
             ! If[InMoveAxisList[[3]]==1," Z"<>ToString[InPointList[[i,3]]],""]           
             if (inMoveAxisList(3) == 1) then
-                write(zStr, '(F10.3)') tmpPoint(3)
+                write(zStr, '(F12.3)') tmpPoint(3)
                 outNCCodeList(i) = trim(outNCCodeList(i)) // " Z" // trim(adjustl(zStr))
             end if
         end do
@@ -313,37 +313,37 @@ contains
         
         ! X轴
         if (inMoveAxisList(1) == 1) then
-            write(xStr, '(F10.3)') inPoint(1)
+            write(xStr, '(F12.3)') inPoint(1)
             tmpString = trim(tmpString) // " X" // trim(adjustl(xStr))
         end if
         
         ! Y轴  
         if (inMoveAxisList(2) == 1) then
-            write(yStr, '(F10.3)') inPoint(2)
+            write(yStr, '(F12.3)') inPoint(2)
             tmpString = trim(tmpString) // " Y" // trim(adjustl(yStr))
         end if
         
         ! Z轴
         if (inMoveAxisList(3) == 1) then
-            write(zStr, '(F10.3)') inPoint(3)
+            write(zStr, '(F12.3)') inPoint(3)
             tmpString = trim(tmpString) // " Z" // trim(adjustl(zStr))
         end if
         
         ! A轴 (弧度转度数，精度0.0001)
         if (inMoveAxisList(4) == 1) then
-            write(aStr, '(F10.4)') inPoint(4) * Rad2Deg
+            write(aStr, '(F12.4)') inPoint(4) * Rad2Deg
             tmpString = trim(tmpString) // " A" // trim(adjustl(aStr))
         end if
         
         ! B轴 (弧度转度数，精度0.0001)
         if (inMoveAxisList(5) == 1) then
-            write(bStr, '(F10.4)') inPoint(5) * Rad2Deg
+            write(bStr, '(F12.4)') inPoint(5) * Rad2Deg
             tmpString = trim(tmpString) // " B" // trim(adjustl(bStr))
         end if
         
         ! C轴 (弧度转度数，精度0.0001)
         if (inMoveAxisList(6) == 1) then
-            write(cStr, '(F10.4)') inPoint(6) * Rad2Deg
+            write(cStr, '(F12.4)') inPoint(6) * Rad2Deg
             tmpString = trim(tmpString) // " C" // trim(adjustl(cStr))
         end if
         

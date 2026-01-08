@@ -2090,18 +2090,21 @@ module TAN_FaceGear
     !    !生成误差敏感矩阵
     !  !生成误差曲面
     !生成误差测量的RH列表,注意，目前还没更新过渡曲线版本
-    subroutine GenInterpDevMeasureRH_TAN(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount, InFaceGearObj,OutRHTable)
+    subroutine GenInterpDevMeasureRH_TAN(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount, InFaceGearObj,OutRHTable,InOptIsRegardTrasition)
         use TAN_BasicFunction
         use TAN_GeometryLine
         implicit none
         real::InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2
         integer::InRCount,InHCount
         type(FaceGear_TAN)::InFaceGearObj
+        integer,optional::InOptIsRegardTrasition!是否考虑过渡区，默认不考虑
         real,allocatable::OutRHTable(:,:,:),pTmpRList(:),pTmpHList(:)
-        real:: tmpRMin,tmpRMax,tmpHMin,tmpHMax,tmpHMaxForChamfer
+        real:: tmpRMin,tmpRMax,tmpHMin,tmpHMin2,tmpHMax,tmpHMaxForChamfer
         real,allocatable::pTmpChamferXY(:)!倒角的4个点，从内到外
+        real,allocatable::pTmpHVec(:)
         integer::i,j
-        allocate(pTmpChamferXY(8))     
+        allocate(pTmpChamferXY(8))
+        allocate(pTmpHVec(1))
         tmpRMin=InFaceGearObj%RMin+InDeltaRIn
         tmpRMax=InFaceGearObj%RMax-InDeltaROut
         tmpHMin=InFaceGearObj%HMin+InHDeltaGen        
@@ -2135,13 +2138,25 @@ module TAN_FaceGear
                     tmpHMax=tmpHMaxForChamfer
                 end if
             end if
+            if(present(InOptIsRegardTrasition)) then
+                call CalCubicSplineInterpVector_Tan(pTmpRList(i),InFaceGearObj%TransitionRHLineByR,pTmpHVec)
+                pTmpHVec(1)=pTmpHVec(1)+InHDeltaGen
+                if(pTmpHVec(1)>tmpHMin) then
+                    tmpHMin2=pTmpHVec(1)
+                else
+                    tmpHMin2=tmpHMin
+                end if
+            else
+                tmpHMin2=tmpHMin
+            end if
             !生成高度列表,后续应该补充Hmin的判断，主要考虑过渡线
-            call BuildArithmeticList_TAN(tmpHMin,tmpHMax,pTmpHList)            
+            call BuildArithmeticList_TAN(tmpHMin2,tmpHMax,pTmpHList)            
             do j=1,InHCount
                 OutRHTable(1,i,j)=pTmpRList(i)
                 OutRHTable(2,i,j)=pTmpHList(j)                
             end do
         end do
+        deallocate(pTmpHVec)
         deallocate(pTmpRList)
         deallocate(pTmpHList)
         return
@@ -3396,7 +3411,7 @@ module TAN_FaceGear
         type(FaceGear_TAN)::InFaceGearObj
         character(len=*),intent(in)::InFileName
         real,allocatable::pTmpRHTable(:,:,:),pTmpMeasureSurf(:,:,:)
-        call GenInterpDevMeasureRH_TAN(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount,InFaceGearObj,pTmpRHTable)
+        call GenInterpDevMeasureRH_TAN(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount,InFaceGearObj,pTmpRHTable,1)
         call GenModifyFaceSurfByRH_Tan(pTmpRHTable,InFaceGearObj,OutOptPointTable=pTmpMeasureSurf,InOptIsExportNormal=1)
         call ExportKLGearMeasurePointCloudFile_TAN(pTmpMeasureSurf,InFileName)        
         deallocate(pTmpRHTable)

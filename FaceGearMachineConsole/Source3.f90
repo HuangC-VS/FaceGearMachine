@@ -130,6 +130,12 @@ program main
     !后台设定
     gear%OverCutLengthForCylinda=2d0  !蜗杆外圆两端超切量，目前先不用前端输入    
     gear%RoughCutCount=3 !粗切角度分割数,为奇数，保证有0的点,这个参数不用用户输入
+    gear%TheoryInvGearRowCount=21  !齿宽方向点量
+    gear%TheoryInvGearColCount=11  !齿方向点量
+    gear%TheoryFaceGearRowCount=21  !齿宽方向点量
+    gear%TheoryFaceGearColCount=41  !齿高方向点量
+    gear%TheoryWormRowCount=201  !齿宽方向点量
+    gear%TheoryWormColCount=31  !齿高方向点量
     
     !gear%SideNotation=1  !对应齿轮面，1-Z正向面，-1-Z反向面
     !gear%beta=-90*degree  !面齿轮轴线与蜗杆轴线夹角，单位度
@@ -168,18 +174,18 @@ program main
     !gear%deltaab = -0.5d0         ! AB方向偏差         
         
     !机床误差测试参数
-    TestMachineDev%CUX=0.5
-    TestMachineDev%CUY=-0.2
-    TestMachineDev%betaCorrect=0.1*degree
+    TestMachineDev%CUX=0.0
+    TestMachineDev%CUY=-0.0
+    TestMachineDev%betaCorrect=0.0*degree
     !初始测试，计算出蜗杆的修整参数
     call testCutPara%init(1.0)
     call TestMachine%GearSideP%DefinePara(gear)
-    TestMachine%GearSideP%Worm%CutPara%ItgCoef(3)=-0.0931527
-    call TestMachine%GearSideP%GenBasicFace()
+    !TestMachine%GearSideP%Worm%CutPara%ItgCoef(3)=0
+    call TestMachine%GearSideP%GenBasicFace(gear%TheoryFaceGearRowCount,gear%TheoryFaceGearColCount,gear%TheoryWormRowCount,gear%TheoryWormColCount)
     call ExportFaceGearPairBasicFaceToFile_Tan(TestMachine%GearSideP,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\')
     gear%SideNotation=-1
     call TestMachine%GearSideN%DefinePara(gear)
-    call TestMachine%GearSideN%GenBasicFace()
+    call TestMachine%GearSideN%GenBasicFace(gear%TheoryFaceGearRowCount,gear%TheoryFaceGearColCount,gear%TheoryWormRowCount,gear%TheoryWormColCount)
     !call testCutParaP%Init(1.0)
     !call testCutParaN%Init(1.0)
     !write(6,*)'第一面齿廓偏差测试'
@@ -190,58 +196,58 @@ program main
     write(6,*) testCutParaN%ItgCoef
     !allocate(TestOutPointTable(1:45))
     !!测量曲面生成
-    call GenDevVarVector_TAN(162.,182.,9,-51.,-42.,5,TestMachine%GearSideP%FaceGear,TestMachineDev,TestvectorMachine(1:45))    
-    call GenSensitiveMatrixForOneSide_TAN(162.,182.,9,-51.,-42.,5,TestMachine%GearSideP%FaceGear,TestMatrix(1:45,1:3))
-    !测量偏差面读取
-    call ImportKLGearMeasurePointCloudFileObj_TAN('D:\WorkSpace\HengXiang\120\CADModel\TestPoint\PointData\istmess3.dat',9,5,testVector,testerrorcode)
-    write(6,*)'测量曲面生成'
-    call GenFaceGearMeasurePointByRH_Tan(162.,182.,9,-51.,-42.,5,TestMachine%GearSideP%FaceGear)
-    
-    
-    call GenFaceGearDevSurfObjByDevVector_Tan(TestvectorMachine(1:45),TestMachine%GearSideP%FaceGear)
-    !call ExportUGSurfPoint(TestMachine%GearSideP%FaceGear%DevSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FDevFaceSurf2.dat')
-    call ExportUGSurfPoint(TestMachine%GearSideP%FaceGear%MeasurePointTable(1:3,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FaceMeasureSurfP.dat')
-    call ExportKLGearMeasurePointCloudFile_TAN(TestMachine%GearSideP%FaceGear%MeasurePointTable(1:6,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\X-sollmes3.dat')
-    call GenFaceGearMeasurePointByRH_Tan(162.,182.,9,-51.,-42.,5,TestMachine%GearSideN%FaceGear)
-    call ExportUGSurfPoint(TestMachine%GearSideN%FaceGear%MeasurePointTable(1:3,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FaceMeasureSurfN.dat')
-    call ExportKLGearMeasurePointCloudFile_TAN(TestMachine%GearSideN%FaceGear%MeasurePointTable(1:6,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\X-sollmes4.dat')
-    !!机床加工代码，参数初始化
-    !call TestMachineWorm%init(gear%Dwa0, gear%DaWorm, gear%Tw, gear%S, gear%DeltaDepthForCylinda, gear%OverCutLengthForCylinda, abs(TestMachine%GearSideP%Worm%XOffset))
-    !!call TestMachineWorm%init(250.16, 250.0, 42.0, 41.0, 0.02, 2.0,abs(TestMachine%GearSideP%Worm%XOffset))    
-    !call TestMachineBase%init(gear%ypw, gear%ycw, gear%zbd, gear%transsp, gear%xbc, gear%t, gear%tf, gear%deltaac, gear%deltaab)
-    !!基础蜗杆参数计算
-    !call machineWormCalculateTMeanToW(TestMachineWorm,TestMachineBase%Tf,TestMachineBase%T)
-    !!call TestMachineBase%init(-247.5, -196.165, 1068.443, 0.0, 0.068, 60.0, 57.0, 0.48, -0.5)
-    !!蜗杆砂轮修整测试,修整基础运动模型初始化
-    !call TestMachineModify%init(TestMachineBase,TestMachineWorm,TestMachine%GearSideP%Worm%Roller)
-    !! 更新：使用新的初始化方法，现在只需要一个滚轮对象
-    !call TestMachineFineRoller%Init(TestMachine%GearSideP%Worm%Roller,gear%Hg)
-    !call TestMachineWormModifyP%init(TestMachine%GearSideP,TestMachineModify,TestMachineFineRoller,TestMachineWorm)
-    !call TestMachineFineRoller%Init(TestMachine%GearSideN%Worm%Roller,gear%Hg)
-    !call TestMachineWormModifyN%init(TestMachine%GearSideN,TestMachineModify,TestMachineFineRoller,TestMachineWorm)
+    !call GenDevVarVector_TAN(162.,182.,9,-51.,-42.,5,TestMachine%GearSideP%FaceGear,TestMachineDev,TestvectorMachine(1:45))    
+    !call GenSensitiveMatrixForOneSide_TAN(162.,182.,9,-51.,-42.,5,TestMachine%GearSideP%FaceGear,TestMatrix(1:45,1:3))
+    !!测量偏差面读取
+    !call ImportKLGearMeasurePointCloudFileObj_TAN('D:\WorkSpace\HengXiang\120\CADModel\TestPoint\PointData\istmess3.dat',9,5,testVector,testerrorcode)
+    !write(6,*)'测量曲面生成'
+    !call GenFaceGearMeasurePointByRH_Tan(162.,182.,9,-51.,-42.,5,TestMachine%GearSideP%FaceGear)
     !
-    !!生成加工代码
-    !!粗切代码生成
-    !call GenRoughModifyNCCoor_TAN(3,TestMachineWormModifyP,TestMachineWormModifyN,TestNCOutPointList)
-    !call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\RoughCut.dat')
     !
-    !!精切代码
-    !!正面
-    !call GenFineModifyNCCoorForOneSide_TAN(TestMachineWormModifyP, gear%Niap, TestNCOutPointList)
-    !call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\FineCutPSide.dat')
-    !!负面
-    !call GenFineModifyNCCoorForOneSide_TAN(TestMachineWormModifyN, 41, TestNCOutPointList)
-    !call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\FineCutNSide.dat')
-    !!外圆修整代码
-    !call FGenExCircleModifyCoor_TAN(Gear%ExCircleThetaIncr, TestMachineWormModifyP%RollerRough, TestMachineWormModifyP%MachineWormObj,TestMachineWormModifyP%MachineModifyObj, TestNCOutPointList)
-    !call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\ExCircleCut.dat')
+    !call GenFaceGearDevSurfObjByDevVector_Tan(TestvectorMachine(1:45),TestMachine%GearSideP%FaceGear)
+    !!call ExportUGSurfPoint(TestMachine%GearSideP%FaceGear%DevSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FDevFaceSurf2.dat')
+    !call ExportUGSurfPoint(TestMachine%GearSideP%FaceGear%MeasurePointTable(1:3,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FaceMeasureSurfP.dat')
+    !call ExportKLGearMeasurePointCloudFile_TAN(TestMachine%GearSideP%FaceGear%MeasurePointTable(1:6,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\X-sollmes3.dat')
+    !call GenFaceGearMeasurePointByRH_Tan(162.,182.,9,-51.,-42.,5,TestMachine%GearSideN%FaceGear)
+    !call ExportUGSurfPoint(TestMachine%GearSideN%FaceGear%MeasurePointTable(1:3,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FaceMeasureSurfN.dat')
+    !call ExportKLGearMeasurePointCloudFile_TAN(TestMachine%GearSideN%FaceGear%MeasurePointTable(1:6,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\X-sollmes4.dat')
+    !!!机床加工代码，参数初始化
+    !!call TestMachineWorm%init(gear%Dwa0, gear%DaWorm, gear%Tw, gear%S, gear%DeltaDepthForCylinda, gear%OverCutLengthForCylinda, abs(TestMachine%GearSideP%Worm%XOffset))
+    !!!call TestMachineWorm%init(250.16, 250.0, 42.0, 41.0, 0.02, 2.0,abs(TestMachine%GearSideP%Worm%XOffset))    
+    !!call TestMachineBase%init(gear%ypw, gear%ycw, gear%zbd, gear%transsp, gear%xbc, gear%t, gear%tf, gear%deltaac, gear%deltaab)
+    !!!基础蜗杆参数计算
+    !!call machineWormCalculateTMeanToW(TestMachineWorm,TestMachineBase%Tf,TestMachineBase%T)
+    !!!call TestMachineBase%init(-247.5, -196.165, 1068.443, 0.0, 0.068, 60.0, 57.0, 0.48, -0.5)
+    !!!蜗杆砂轮修整测试,修整基础运动模型初始化
+    !!call TestMachineModify%init(TestMachineBase,TestMachineWorm,TestMachine%GearSideP%Worm%Roller)
+    !!! 更新：使用新的初始化方法，现在只需要一个滚轮对象
+    !!call TestMachineFineRoller%Init(TestMachine%GearSideP%Worm%Roller,gear%Hg)
+    !!call TestMachineWormModifyP%init(TestMachine%GearSideP,TestMachineModify,TestMachineFineRoller,TestMachineWorm)
+    !!call TestMachineFineRoller%Init(TestMachine%GearSideN%Worm%Roller,gear%Hg)
+    !!call TestMachineWormModifyN%init(TestMachine%GearSideN,TestMachineModify,TestMachineFineRoller,TestMachineWorm)
+    !!
+    !!!生成加工代码
+    !!!粗切代码生成
+    !!call GenRoughModifyNCCoor_TAN(3,TestMachineWormModifyP,TestMachineWormModifyN,TestNCOutPointList)
+    !!call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\RoughCut.dat')
+    !!
+    !!!精切代码
+    !!!正面
+    !!call GenFineModifyNCCoorForOneSide_TAN(TestMachineWormModifyP, gear%Niap, TestNCOutPointList)
+    !!call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\FineCutPSide.dat')
+    !!!负面
+    !!call GenFineModifyNCCoorForOneSide_TAN(TestMachineWormModifyN, 41, TestNCOutPointList)
+    !!call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\FineCutNSide.dat')
+    !!!外圆修整代码
+    !!call FGenExCircleModifyCoor_TAN(Gear%ExCircleThetaIncr, TestMachineWormModifyP%RollerRough, TestMachineWormModifyP%MachineWormObj,TestMachineWormModifyP%MachineModifyObj, TestNCOutPointList)
+    !!call ExportNCCode6AxisToFile_TAN(TestNCOutPointList,[1,1,1,1,1,0],'D:\WorkSpace\HengXiang\120\NCCode\ExCircleCut.dat')
+    !!
+    !!!磨齿轮
+    !!call MachineFaceGrind_Init_TAN(TestFaceGrindMachine, TestMachineWormModifyP, Gear%Z0, 1.0)!可选是否加入误差参数
+    !!call GenGearGrindNCCoor_TAN(TestFaceGrindMachine, 9.0, TestNCOutPointList)   
     !
-    !!磨齿轮
-    !call MachineFaceGrind_Init_TAN(TestFaceGrindMachine, TestMachineWormModifyP, Gear%Z0, 1.0)!可选是否加入误差参数
-    !call GenGearGrindNCCoor_TAN(TestFaceGrindMachine, 9.0, TestNCOutPointList)   
-
-    !TmpPointTable(1)=TestNCOutPointList
-    
-    !call GenGearPairMachiningNCCode_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\NCCode\')
+    !!TmpPointTable(1)=TestNCOutPointList
+    !
+    !!call GenGearPairMachiningNCCode_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\NCCode\')
     
     end program main

@@ -32,10 +32,12 @@
         tmpSideNotation=InGearPairPara%SideNotation
         InGearPairPara%SideNotation=1
         call this%GearSideP%DefinePara(InGearPairPara)
-        call GenFaceGearPairBasicFace_Tan(this%GearSideP,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount)
+        !write(6,*)  this%GearSideP%Worm%CutPara%ItgCoef
+        
         !call this%GearSideP%GenBasicFace(InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount)
         InGearPairPara%SideNotation=-1
         call this%GearSideN%DefinePara(InGearPairPara)
+        !write(6,*)  this%GearSideP%Worm%CutPara%ItgCoef
         !是否手动设定蜗杆修整参数
         if (InGearPairPara%IsSetWormModifyPara==1) then
             this%GearSideP%Worm%CutPara%ItgCoef(1)=InGearPairPara%A0P
@@ -44,10 +46,14 @@
             this%GearSideN%Worm%CutPara%ItgCoef(1)=InGearPairPara%A0N
             this%GearSideN%Worm%CutPara%ItgCoef(2)=InGearPairPara%A1N
             this%GearSideN%Worm%CutPara%ItgCoef(3)=InGearPairPara%A2N
-            call GenFaceGearPairBasicFace_Tan(this%GearSideN,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,1)
+            call GenFaceGearPairBasicFace_Tan(this%GearSideP,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount,1)
+            call GenFaceGearPairBasicFace_Tan(this%GearSideN,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount,1)
         else
-            call GenFaceGearPairBasicFace_Tan(this%GearSideN,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount)
+            call GenFaceGearPairBasicFace_Tan(this%GearSideP,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount)
+            call GenFaceGearPairBasicFace_Tan(this%GearSideN,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount)
         end if
+        !write(6,*)  this%GearSideP%Worm%CutPara%ItgCoef
+        !write(6,*)  this%GearSideN%Worm%CutPara%ItgCoef
         !蜗杆最小厚度
         allocate(pTmpWormZLimit(4))
         call GetTheoryThetaG2RangeInterp_TAN(this%GearSideP%FaceGear,OutOptWormZRange=pTmpWormZLimit(1:2))
@@ -181,7 +187,7 @@
     allocate(pTmpRoot(5+DevCount))
     pTmpRoot(1:5)=0d0
     !先生成RH表格
-    call GenInterpDevMeasureRH_TAN(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount, InObj%GearSideP%FaceGear,pTmpRHTable)!生成插值测量表格，也在这里分配RH内存
+    call GenInterpDevMeasureRH_TAN(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount, InObj%GearSideP%FaceGear,pTmpRHTable,1)!生成插值测量表格，也在这里分配RH内存
     !分别生成两侧的误差敏感矩阵
     call GenSensitiveMatrixForOneSideInterp_TAN(pTmpRHTable,InObj%GearSideP%FaceGear,pTmpMatrix(1:Count1Side,:))
     call GenSensitiveMatrixForOneSideInterp_TAN(pTmpRHTable,InObj%GearSideN%FaceGear,pTmpMatrix((Count1Side+1):(2*Count1Side),:))
@@ -266,6 +272,8 @@
         filePath//'FaceGrind.dat')
     !生成机床对刀坐标
     call GenMachineReferPointCoor_TAN(this,gear,gear%ReferPointX,gear%ReferPointY)
+    
+
     return
     end subroutine
     ! 用手动输入调整量生成齿轮副精修代码，未编写
@@ -293,7 +301,7 @@
         end if
         !基本几何参数导出
         call ExportKLGearMeasureBasicGeometryFile_TAN(this%GearSideP%FaceGear,filePath//'geomgear.dat')
-        call  GenAndExportKLGearMeasurePointCloudFileForModify_TAN(gear%DeltaRIn,gear%DeltaROut,gear%HDeltaGen,gear%HDeltaDing,gear%B1,gear%H1,gear%B2,gear%H2,gear%MeasureRCount,gear%MeasureHCount, this%GearSideP%FaceGear,filePath//'sollmes3.dat')
+        call GenAndExportKLGearMeasurePointCloudFileForModify_TAN(gear%DeltaRIn,gear%DeltaROut,gear%HDeltaGen,gear%HDeltaDing,gear%B1,gear%H1,gear%B2,gear%H2,gear%MeasureRCount,gear%MeasureHCount, this%GearSideP%FaceGear,filePath//'sollmes3.dat')
         call  GenAndExportKLGearMeasurePointCloudFileForModify_TAN(gear%DeltaRIn,gear%DeltaROut,gear%HDeltaGen,gear%HDeltaDing,gear%B1,gear%H1,gear%B2,gear%H2,gear%MeasureRCount,gear%MeasureHCount, this%GearSideN%FaceGear,filePath//'sollmes4.dat')
         return
     end subroutine GenGearPairMachiningMeasureCode_TAN

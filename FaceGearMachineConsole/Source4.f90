@@ -92,7 +92,7 @@
     gear%HfX = 1.0d0
     gear%R1=162 !面齿轮内径
     gear%R2=182 !面齿轮外径
-    gear%InvNormalModify=0.01
+    gear%InvNormalModify=0.00
     ! 滚轮基本参数赋值
     gear%Dg = 160.0d0
     gear%AlphanTooth = 20.0*degree
@@ -138,7 +138,9 @@
     gear%TheoryInvGearRowCount=21  !齿宽方向点量
     gear%TheoryInvGearColCount=11  !齿方向点量
     gear%TheoryFaceGearRowCount=21  !齿宽方向点量
-    gear%TheoryFaceGearColCount=11  !齿宽方向点量
+    gear%TheoryFaceGearColCount=41  !齿高方向点量
+    gear%TheoryWormRowCount=201  !齿宽方向点量
+    gear%TheoryWormColCount=31  !齿高方向点量
 
     
     !gear%SideNotation=1  !对应齿轮面，1-Z正向面，-1-Z反向面
@@ -187,16 +189,20 @@
     !初始测试，计算出蜗杆的修整参数
     !基本测试
     call testCutPara%init(1.0)
+    call FaceGearPairMachine_ThoeryInit_TAN(TestMachine,gear)
+    
     call TestMachine%GearSideP%DefinePara(gear)
-    TestMachine%GearSideP%InvGear%ModifyCutPara%ItgCoef(2)=TestMachine%GearSideP%InvGear%ModifyCutPara%ItgCoef(2)+0.3
+    !TestMachine%GearSideP%InvGear%ModifyCutPara%ItgCoef(2)=TestMachine%GearSideP%InvGear%ModifyCutPara%ItgCoef(2)
     !TestMachine%GearSideP%InvGear%ModifyCutPara%ItgCoef(3)=-0.0931527
-    write(6,*) FGetA2ByObj(TestMachine%GearSideP%InvGear, -0.01)
-    call TestMachine%GearSideP%GenBasicFace()!生成修形渐开线和标准面齿轮和标准蜗杆
+    !write(6,*) FGetA2ByObj(TestMachine%GearSideP%InvGear, -0.00)
+    call GenFaceGearPairBasicFace_Tan(TestMachine%GearSideP,gear%TheoryFaceGearRowCount,gear%TheoryFaceGearColCount,gear%TheoryWormRowCount,gear%TheoryWormColCount)!生成修形渐开线和标准面齿轮和标准蜗杆
+    write(6,*) TestMachine%GearSideP%Worm%CutPara%ItgCoef
     !!负向面
     gear%SideNotation=-1
     call TestMachine%GearSideN%DefinePara(gear)
     !TestMachine%GearSideN%InvGear%ModifyCutPara%ItgCoef(3)=0.0931527
-    call TestMachine%GearSideN%GenBasicFace()
+    call GenFaceGearPairBasicFace_Tan( TestMachine%GearSideN,gear%TheoryFaceGearRowCount,gear%TheoryFaceGearColCount,gear%TheoryWormRowCount,gear%TheoryWormColCount)
+    write(6,*) TestMachine%GearSideN%Worm%CutPara%ItgCoef
     !write(6,*) FGetA2ByObj(TestMachine%GearSideN%InvGear, 0.01)
     !生成理论面齿轮修形面，调整CutPara逼近他
     call FGetRootCutLine(TestMachine%GearSideP%FaceGear, 162., -51.,-42., 0.2)  !得到根切线  
