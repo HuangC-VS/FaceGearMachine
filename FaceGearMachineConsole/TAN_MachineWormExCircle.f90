@@ -298,9 +298,10 @@ contains
         TmpRotBZRatio = (2d0 * PI) / (2d0 / 3d0 * InRollerObj%Sa)
         
         ! Segment 1: Starting position
-        call TmpExCircleMachineCoorTable(1)%init(5, 1)
+        call TmpExCircleMachineCoorTable(1)%init(5, 2)
         call TmpExCircleMachineCoorTable(1)%push_back(InMachineModifyObj%RetractCoor)
-        
+        call TmpExCircleMachineCoorTable(1)%push_back(InMachineModifyObj%RetractCoor)
+        TmpExCircleMachineCoorTable(1)%data(1:3,2)=[AAxisClampSign,AAxisClampSign,AAxisClampSign]
         ! Segment 2: External cylinder points
         call FGenMachineCoorPointBySw0PointList_TAN(TmpExCircleListInSw0, InRollerObj, &
                                                      InMachineModifyObj, TmpRotBZRatio, 1, &
@@ -328,10 +329,12 @@ contains
 
         
         ! Segment 6: Safe path after negative side
-        call TmpExCircleMachineCoorTable(6)%init(5, 2)
+        call TmpExCircleMachineCoorTable(6)%init(5, 3)
         TmpVector = TmpExCircleMachineCoorTable(5)%get(TmpExCircleMachineCoorTable(5)%size)
         TmpVector(3) = TmpExCircleMachineCoorTable(2)%data(3, 1)
         call TmpExCircleMachineCoorTable(6)%push_back(TmpVector)
+        call TmpExCircleMachineCoorTable(6)%push_back(TmpVector)
+        TmpExCircleMachineCoorTable(6)%data(1:3,TmpExCircleMachineCoorTable(6)%size)=[AAxisRelaxSign,AAxisRelaxSign,AAxisRelaxSign]
         call TmpExCircleMachineCoorTable(6)%push_back(InMachineModifyObj%RetractCoor)      
         ! Convert to one-way list
         call FConvertOneWayPointToOneWayList_TAN(TmpExCircleMachineCoorTable, ResultCoorList)

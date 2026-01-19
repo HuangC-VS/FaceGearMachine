@@ -30,7 +30,7 @@ module TAN_InvGear
         type(Spline_Tan)::Curve!2维曲线
         !为了和过渡区对应，最低点参数
         real::TipTheta1,TipX,TipY!过渡区对应渐开线的转角参数和点
-        real,pointer::Surf(:,:,:) => null()
+        real,pointer::Surf(:,:,:) => null()!该齿面是齿宽方向基准坐标为0
         integer::NormalPlus=1
         integer::CreatMethod=0
         

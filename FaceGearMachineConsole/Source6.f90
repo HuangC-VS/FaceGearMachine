@@ -27,7 +27,7 @@
     type(FaceMachineDev_TAN)::TestMachineDev,testMachineDev2
     type(c_ptr),pointer::testFunPtr(:)
     type(FaceCutPara_Tan)::testCutParaP,testCutParaN
-    type(FaceGearPairInput_Tan)::gear
+    type(FaceGearPairInput_Tan)::gear,tmpGearPara
     type(FaceCutPara_Tan)::testCutPara
     integer::FineThetaG3Count=41
     integer::i,j
@@ -62,7 +62,7 @@
     real,allocatable::TestMeasureSurf(:,:,:)
     real,allocatable::TestRHDevTable(:,:,:)
     real,allocatable::TestEaseOffSurf(:,:)
-    type(FaceGearTCA_Tan)::TestTCAObj
+    type(FaceGearTCA_Tan)::TestTCAObj,TestTCAObjWithOffset
     integer::testErrorCode,testRCount
     real,allocatable::TestRList(:),TestHList(:),TestRHTable(:,:,:)
     !type(TAN_FaceGearPairMachine)::TestMachineMain
@@ -89,7 +89,7 @@
     gear%beta = -90*degree
     gear%alphan = 25*degree
     gear%Mn = 4.0d0
-    gear%Z1 = 23.0d0!加工齿轮
+    gear%Z1 = 25.0d0!加工齿轮
     gear%Z12= 23.0d0!设计齿轮齿数
     gear%Z2 = 86.0d0
     gear%BB = 20.0d0
@@ -97,7 +97,7 @@
     gear%HfX = 1.0d0
     gear%R1=162 !面齿轮内径
     gear%R2=182 !面齿轮外径
-    gear%InvNormalModify=0.00 !法向修理论修形量
+    gear%InvNormalModify=0.02 !法向修理论修形量
     ! 滚轮基本参数赋值
     gear%Dg = 160.0d0
     gear%AlphanTooth = 20.0*degree
@@ -160,6 +160,9 @@
     gear%UZOffset=0.0 !机床原点Z方向补偿量，也要作为输出
     gear%ReferPointX=0.0 !参考点X坐标，输出
     gear%ReferPointY=0.0 !参考点X坐标，输出
+    !TCA分析参数
+    gear%HOffset=0d0!面齿轮轴向偏置量
+    gear%JOffset=0d0!小轮轴线方向偏置量    
     !输出参数
     gear%WormMinWidth=0.0 !蜗杆最小宽度
     !后台设定
@@ -266,15 +269,52 @@
     !误差向量测试
     !call ImportMeasureDataAndCalDev_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\Measure\TestPoint\PointData2 - Test\','D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\',tmpMidIndex,1)
     !修形齿面和TCA
-    call FaceGearTCA_Init_TAN(TestTCAObj,gear,TestMachine%GearSideP%FaceGear%ModifySurf)
+    call FaceGearTCA_GetFaceGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideP%FaceGear%ModifySurf,0d0)
+    call ExportUGSurfPoint(TestTCAObj%ModifyFaceSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\TCAFaceSurf.dat')
+    call FaceGearTCA_GetInvGearSurf_TAN(TestTCAObj,gear,0d0,TestMachine%GearSideP%FaceGear%RMean)
+    call ExportUGSurfPoint(TestTCAObj%InvFaceSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\TCAInvSurf.dat')
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    !call FaceGearTCA_GetStandardInvGearSurf_TAN(gear,TestOutPointTable)
+    !call ExportUGSurfPoint(TestOutPointTable,'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\TCAInvSurf.dat')
+    
     !call ExportUGSurfPoint(TestTCAObj%DesignGearPair%InvGear%Surf,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TCAInvSurf.dat')
     !call ExportUGSurfPoint(TestTCAObj%DesignGearPair%FaceGear%ModifySurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TCAFaceSurf.dat')
     !call ExportUGSurfPoint(TestTCAObj%ModifyFaceSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TCAModifySurf.dat')
     !差曲面
     !call GenFaceGearEaseOffSurf_TAN(TestTCAObj%DesignGearPair%FaceGear%ModifySurf,TestTCAObj%ModifyFaceSurf,41,21,TestTCAObj%DesignGearPair%FaceGear%MachineNormalNotation,TestEaseOffSurf)
     call GenAndExportFaceGearEaseOffSurfByObj_TAN(TestTCAObj,'D:\WorkSpace\HengXiang\120\TCAData\EaseOffFaceP\')    
+    call FaceGearTCA_GetFaceGearSurf_TAN(TestTCAObjWithOffset,gear,TestMachine%GearSideP%FaceGear%ModifySurf,gear%HOffset)
+    
+    
+    
+    
     gear%SideNotation=-1
-    call FaceGearTCA_Init_TAN(TestTCAObj,gear,TestMachine%GearSideN%FaceGear%ModifySurf)   
+    call FaceGearTCA_GetFaceGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideN%FaceGear%ModifySurf,0d0)   
+    
     call GenAndExportFaceGearEaseOffSurfByObj_TAN(TestTCAObj,'D:\WorkSpace\HengXiang\120\TCAData\EaseOffFaceN\')
     
     !call ExportMatrixToFile_Tan(TestEaseOffSurf,'D:\WorkSpace\HengXiang\120\TCAData\EaseOffFaceP.dat')

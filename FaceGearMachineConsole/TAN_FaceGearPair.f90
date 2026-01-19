@@ -85,6 +85,9 @@ module TAN_FaceGearPair
         real::UZOffset !4阶修整系数
         real::ReferPointX !参考点X坐标
         real::ReferPointY !参考点Y坐标
+        !TCA分析参数
+        real::HOffset=0d0!面齿轮轴向偏置量
+        real::JOffset=0d0!小轮轴线方向偏置量
         !输出部分
         real::WormMinWidth=0d0  !蜗杆最小宽度
         !不需要输入部分
@@ -106,7 +109,7 @@ module TAN_FaceGearPair
         !real::iw2
         !real::iwg2!第六步加工时虚拟齿轮与蜗杆传动比
         type(InvGear_Tan)::InvGear  ! 新的合并类替换原有的StandardInv和ThoeryModifyInvGear
-        type(InvGear_Tan)::StandardInvGear  ! 标准渐开线齿轮
+        !type(InvGear_Tan)::StandardInvGear  ! 标准渐开线齿轮
         type(FaceGear_Tan)::FaceGear
         !type(FaceCutPara_Tan)::CutPara
         !type(FaceRoller_Tan)::Roller

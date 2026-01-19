@@ -5,17 +5,23 @@ module TAN_FaceGearTCA
     type::FaceGearTCA_Tan
         type(FaceGearPair_Tan)::DesignGearPair!设计的标准齿轮
         type(CubicSurf_Tan)::ModifyFaceSurf!修形后的齿轮
+        type(CubicSurf_Tan)::InvFaceSurf!配对的渐开线齿轮，两者统一到统一坐标系下
+        !type(CubicSurf_Tan)::ModifyFaceSurfWithHOffset!带有H方向偏移的修形齿轮曲面
+        !type(CubicSurf_Tan)::InvFaceSurfWithJOffset
         integer::EaseOffRowCount=41,EaseOffColCount=21
         real::TransDistance=0d0!面齿轮平移距离
     end type FaceGearTCA_Tan
     contains 
     !初始化函数
-    subroutine FaceGearTCA_Init_TAN(this,InGearPairPara,InOriginalModifyFaceSurf)
+    !1齿面生成部分
+    !生成在统一坐标系下的安装位置面齿轮修形曲面,包括标准齿面和带有H方向偏移的齿面
+    subroutine FaceGearTCA_GetFaceGearSurf_TAN(this,InGearPairPara,InOriginalModifyFaceSurf,InHOffset)
         implicit none
         type(FaceGearTCA_Tan)::this
         type(FaceGearPairInput_Tan)::InGearPairPara
         type(CubicSurf_Tan)::InOriginalModifyFaceSurf
         type(FaceGearPairInput_Tan)::TmpGearInput
+        real::InHOffset
         real,allocatable::pTmpFacePoint(:,:,:)
         real,allocatable::pTmpOffsetVec(:)
         integer::TmpRCount,TmpHCount,i,j
@@ -35,15 +41,86 @@ module TAN_FaceGearTCA
         pTmpFacePoint=InOriginalModifyFaceSurf%SurfCoef(:,1::2,1::2)
         do i=1,size(pTmpFacePoint,2)
             do j=1,size(pTmpFacePoint,3)
-                pTmpFacePoint(:,i,j)=pTmpFacePoint(:,i,j)+pTmpOffsetVec
+                pTmpFacePoint(:,i,j)=pTmpFacePoint(:,i,j)+pTmpOffsetVec!HOffset为设定的VHJ方向偏移量
             end do
         end do
+        !带有H方向偏移的修形面
+        pTmpFacePoint(3,:,:)=pTmpFacePoint(3,:,:)+InHOffset
+        !原始的修形面
         call BuildCubicSurfObject_Tan(pTmpOffsetVec(1:0),pTmpOffsetVec(1:0),pTmpFacePoint,this%ModifyFaceSurf)
+        !call BuildCubicSurfObject_Tan(pTmpOffsetVec(1:0),pTmpOffsetVec(1:0),pTmpFacePoint,this%ModifyFaceSurfWithHOffset)
         !call BuildCubicSurfObject_Tan([],)
         deallocate(pTmpFacePoint)
         deallocate(pTmpOffsetVec)
         return
-    end subroutine FaceGearTCA_Init_TAN
+    end subroutine FaceGearTCA_GetFaceGearSurf_TAN
+    !生成在统一坐标系下的安装位置渐开线齿轮修形曲面
+    subroutine FaceGearTCA_GetInvGearSurf_TAN(this,InGearPairPara,InJOffset,InInvZOffset)
+        use TAN_FaceGear
+        implicit none
+        type(FaceGearTCA_Tan)::this
+        type(FaceGearPairInput_Tan)::InGearPairPara
+        type(CubicSurf_Tan)::InOriginalModifyFaceSurf
+        real::InJOffset,InInvZOffset!InInvZOffset是为了调整几个坐标系中对渐开线Z位置基准点的差异
+        real::tmpBeta,tmpI21,tmpThteta1
+        integer::i,j,tmpRowCount,tmpColCount
+        real,allocatable::tmpInvSurfPoint(:,:,:)
+        real,allocatable::pTmpFacePoint(:,:,:)
+        real,allocatable::pTmpTransMatrix(:,:)               
+        call FaceGearTCA_GetStandardInvGearSurf_TAN(InGearPairPara,tmpInvSurfPoint)
+        allocate(pTmpTransMatrix(4,4))
+        tmpBeta=-abs(InGearPairPara%beta)
+        tmpI21=0d0
+        tmpThteta1=0d0
+        tmpRowCount=size(tmpInvSurfPoint,2)
+        tmpColCount=size(tmpInvSurfPoint,3)
+        call FaceGear_M21_Matrix(tmpThteta1,tmpBeta,tmpI21,pTmpTransMatrix)
+        allocate(pTmpFacePoint(3,tmpRowCount,tmpColCount))        
+        do i=1,tmpRowCount
+            do j=1,tmpColCount                
+                pTmpFacePoint(:,i,j)=matmul(pTmpTransMatrix(1:3,1:3),tmpInvSurfPoint(1:3,i,j)+[0d0,0d0,InInvZOffset])
+            end do
+        end do
+        !带有J方向偏移的修形面
+        pTmpFacePoint(2,:,:)=pTmpFacePoint(2,:,:)+InJOffset
+        !原始的渐开线齿面,带有J方向偏移
+        call BuildCubicSurfObject_Tan(pTmpTransMatrix(1:0,1),pTmpTransMatrix(1:0,1),pTmpFacePoint,this%InvFaceSurf)
+        deallocate(pTmpTransMatrix)
+        deallocate(pTmpFacePoint)
+        return
+    end subroutine FaceGearTCA_GetInvGearSurf_TAN
+    
+    !生成在标准渐开线齿面
+    subroutine FaceGearTCA_GetStandardInvGearSurf_TAN(InGearPairPara,OutInvSurfPoint)
+        use TAN_FaceGear
+        implicit none
+        type(FaceGearPairInput_Tan)::InGearPairPara
+        real,allocatable::OutInvSurfPoint(:,:,:)
+        type(InvGear_Tan)::tmpInvGear
+        real::tmpFaceRmean,tmpWidth1,tmpWidth2
+        !定义齿轮副基本参数
+        call tmpInvGear%DefinePara(InGearPairPara%SideNotation,&
+            InGearPairPara%SideNotation*abs(InGearPairPara%alphan),&
+            InGearPairPara%Mn,&
+            InGearPairPara%Z12,&
+            InGearPairPara%HaX,&     
+            InGearPairPara%HfX,&       
+            InGearPairPara%BB)        
+        call tmpInvGear%CalcPara(InGearPairPara%Z2)
+        tmpFaceRmean=InGearPairPara%Z2*InGearPairPara%mn/2
+        tmpInvGear%NormalPlus=-SIGN(1d0,tmpInvGear%alphan)
+        tmpWidth1=-abs(InGearPairPara%R1-tmpFaceRmean)
+        tmpWidth2=abs(InGearPairPara%R2-tmpFaceRmean)
+        call GenTheroyModifyInvSurfByRW_Tan(tmpInvGear%ra1,tmpInvGear%rf1,11,tmpWidth1,tmpWidth2,21,tmpInvGear%ModifyCutPara,tmpInvGear)    
+        if(allocated(OutInvSurfPoint)) then
+            deallocate(OutInvSurfPoint)
+        end if
+        allocate(OutInvSurfPoint(3,21,11))
+        OutInvSurfPoint=tmpInvGear%Surf
+        return
+    end subroutine FaceGearTCA_GetStandardInvGearSurf_TAN
+    
+    
     !获取面齿轮的Z向偏置量
     subroutine GetModifyFaceOffsetVector(InZ1,InZ12,InMn,InBeta,OutVector)
         implicit none    
@@ -55,7 +132,7 @@ module TAN_FaceGearTCA
         return
     end subroutine GetModifyFaceOffsetVector
     
-    !生成差曲面
+    !2生成差曲面
     subroutine GenFaceGearEaseOffSurf_TAN(InStandardSurf,InModifySurf,InRowCount,InColCount,InNormalNotation,OutEaseOffSurfPoint)
         use TAN_BasicFunction
         implicit none
@@ -113,5 +190,6 @@ module TAN_FaceGearTCA
         deallocate(pTmpDistTable)        
         return
     end subroutine
+    !3
 end module
     

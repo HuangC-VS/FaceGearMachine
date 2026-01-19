@@ -292,7 +292,44 @@ module TAN_FaceGear
     return
     end subroutine FaceGear_M02_Matrix
     
-    
+    subroutine FaceGear_M21_Matrix(theta1, beta, i21, matrix)
+    implicit none
+    real, intent(in) :: beta, theta1
+    real, intent(in) :: i21
+    real, intent(out) :: matrix(4,4)    
+    real :: ct1, st1, cb, sb, ci21t1, si21t1
+    real :: i21t1    
+        ! 计算常用三角函数值
+        ct1 = cos(theta1)
+        st1 = sin(theta1)
+        cb = cos(beta)
+        sb = sin(beta)
+        i21t1 = real(i21, 8) * theta1
+        ci21t1 = cos(i21t1)
+        si21t1 = sin(i21t1)    
+        ! 填充矩阵元素
+        ! 第一行
+        matrix(1,1) = cb * ct1 * ci21t1 + st1 * si21t1
+        matrix(1,2) = -cb * ci21t1 * st1 + ct1 * si21t1
+        matrix(1,3) = ci21t1 * sb
+        matrix(1,4) = 0.0d0    
+        ! 第二行
+        matrix(2,1) = ci21t1 * st1 - cb * ct1 * si21t1
+        matrix(2,2) = ct1 * ci21t1 + cb * st1 * si21t1
+        matrix(2,3) = -sb * si21t1
+        matrix(2,4) = 0.0d0    
+        ! 第三行
+        matrix(3,1) = -ct1 * sb
+        matrix(3,2) = sb * st1
+        matrix(3,3) = cb
+        matrix(3,4) = 0.0d0    
+        ! 第四行
+        matrix(4,1) = 0.0d0
+        matrix(4,2) = 0.0d0
+        matrix(4,3) = 0.0d0
+        matrix(4,4) = 1.0d0
+        return        
+    end subroutine FaceGear_M21_Matrix
     
     !第二部分,未修形面齿轮曲面方程
     subroutine FaceGearSurf_Tan(theta1, t, h, rb, beta, i21,OutCoor)

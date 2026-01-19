@@ -435,9 +435,9 @@ contains
         !转到B轴为0
         write(600,*) 'G01 B0' !转到B轴为0
         write(600,*) 'EGDEF(C,B,0)'   !新建立C轴与B和A的同步    其中C为跟随轴，B和A为引导轴，数字1或0表示跟随轴额定值或实际值
-        write(600,*) 'EGON(C,"FINE",B,'//num_to_str(abs(InWormN),3)//','//num_to_str(abs(InFaceGearZ),3)
+        write(600,*) 'EGON(C,"FINE",B,'//num_to_str(abs(InWormN),3)//','//num_to_str(abs(InFaceGearZ),3)//')' !启动电子齿轮功能  FINE为精密同步模式
         !主轴旋转
-        write(600,*) "M3 S"//num_to_str(int(abs(InWormN)),3) !主轴正转
+        write(600,*) "M3 S"//num_to_str(int(abs(InGrindSpeed)),3) !主轴正转
         !进给速度        
         close(600)                
         ! 生成深度列表
@@ -445,13 +445,28 @@ contains
         if (tmpDepthCount<1) then
             tmpDepthCount=1
         end if
-        allocate(tmpNCPointTable(tmpDepthCount))
-        call BuildArithmeticListAndCreatSpace_Tan(InInitDepth,InTargeDepth,tmpDepthCount,tmpDepthList)
+        allocate(tmpNCPointTable(tmpDepthCount+2))
+        call BuildArithmeticListAndCreatSpace_Tan(InInitDepth,InTargeDepth,tmpDepthCount,tmpDepthList)        
         do i=1,tmpDepthCount
-            call GenGearGrindNCCoor_TAN(InMachineObj, tmpDepthList(i), tmpNCPointTable(i))
+            call GenGearGrindNCCoor_TAN(InMachineObj, tmpDepthList(i), tmpNCPointTable(i+1))
         end do
+        !A轴夹紧标识
+        call tmpNCPointTable(1)%init(5,2)
+        call tmpNCPointTable(1)%push_back(tmpNCPointTable(2)%data(:,1))!起刀位置
+        call tmpNCPointTable(1)%push_back(tmpNCPointTable(2)%data(:,1))
+        tmpNCPointTable(1)%data(1:3,tmpNCPointTable(1)%size)=[AAxisClampSign,AAxisClampSign,AAxisClampSign]
+        !A轴放松标识
+        call tmpNCPointTable(tmpDepthCount+2)%init(5,1)
+        call tmpNCPointTable(tmpDepthCount+2)%push_back(tmpNCPointTable(tmpDepthCount+1)%data(:,tmpNCPointTable(tmpDepthCount+1)%size))
         call FConvertOneWayPointToOneWayList_TAN(tmpNCPointTable, tmpNCPointList)
         call ExportNCCode6AxisToFile_TAN(tmpNCPointList,[1,1,1,0,0,0],filePath,1)
+        open(unit=600, file=filePath,position='append')
+        write(600,*) 'M5' !主轴停止
+        !设定电子齿轮，留白        
+        write(600,*) 'EGOFS(C)'!关闭电子齿轮功能
+        write(600,*) 'EDDEL(C)'!删除电子齿轮功能
+        write(600,*) 'M30'
+        close(600)
 
 
         !

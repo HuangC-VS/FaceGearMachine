@@ -42,7 +42,6 @@ module TAN_MachineWormModify
         real, allocatable :: ThetaG2ModifyRange(:)   ! ThetaG2展成加工范围（修改为可分配数组）
         real, allocatable :: ThetaG3ModifyRange(:)   ! ThetaG3修整加工范围（修改为可分配数组）        
         integer :: SideNotation = 0      ! 边标识，对应 FaceWorm_Tan%InvGearPtr%SideNotation
-        
         ! 新增的可分配数组成员
         real, allocatable :: TheoryTipPTForRough(:,:)   ! (4,2) 理论顶端点和切线
         real, allocatable :: TheoryRootPTForRough(:,:)  ! (4,2) 理论根部点和切线
@@ -55,7 +54,6 @@ module TAN_MachineWormModify
         ! 重构后的引用对象：用一个 FaceGearPair_Tan 成员替代原来的三个成员
         type(FaceGearPair_Tan), pointer :: GearPair => null()  ! 替代 WormObj、CutPara、FaceGearObj
         type(MachineModify_TAN), pointer :: MachineModifyObj => null()
-        
     contains
         procedure :: init => MachineWormModify_Init_TAN
         procedure :: destroy => MachineWormModify_Destroy_TAN
@@ -86,6 +84,7 @@ module TAN_MachineWormModify
         procedure :: FGetTheoryCutterPointInSw0 => FGetTheoryCutterPointInSw0_TAN
         final :: MachineWormModify_AutoDestroy_TAN
     end type MachineWormModify_TAN
+
 contains
 
     ! 初始化 MachineWormModify_TAN
@@ -1545,11 +1544,14 @@ contains
         !生成起刀路径
         call GenMachineCoorListFromRetractToCut_TAN(InMachineObjPositive%MachineModifyObj, tmpMachineCoorTable(1)%data(1:5,1), tmpStorageMatrix(1:5,1:4))
         !加上起刀点和退刀点，压平 
-        call ResultMachineCoorList%init(5, tmpMachineCoorTable(size(tmpMachineCoorTable))%size*size(tmpMachineCoorTable) + 9)
+        call ResultMachineCoorList%init(5, tmpMachineCoorTable(size(tmpMachineCoorTable))%size*size(tmpMachineCoorTable) + 11)
         !压入起刀部分
         do i=1,4
             call ResultMachineCoorList%push_back(tmpStorageMatrix(:,i))
         end do
+        !添加夹紧标识符号
+        call ResultMachineCoorList%push_back(tmpStorageMatrix(:,4))
+        ResultMachineCoorList%data(1:3,ResultMachineCoorList%size)=[AAxisClampSign,AAxisClampSign,AAxisClampSign]  ! 夹紧标识符号
         !压入加工路径部分
         do i = 1, tmpHCount
             do j=1, tmpMachineCoorTable(i)%size
@@ -1575,10 +1577,11 @@ contains
         !!write(6,*) tmpStorageMatrix(:,6)
         !退刀点
         
-        call GenReturnPointAfterCut_TAN(InMachineObjPositive%MachineModifyObj, ResultMachineCoorList%get(-1), TmpRotA, InMachineObjPositive%CutRealDepth, InMachineObjPositive%CutStartHeight, tmpStorageMatrix(1:5,5))
-        
-        
-        !压入退刀部分
+        call GenReturnPointAfterCut_TAN(InMachineObjPositive%MachineModifyObj, ResultMachineCoorList%get(-1), TmpRotA, InMachineObjPositive%CutRealDepth, InMachineObjPositive%CutStartHeight, tmpStorageMatrix(1:5,5))        
+        !压入放松标识符
+        call ResultMachineCoorList%push_back(tmpStorageMatrix(1:5,5)) 
+        ResultMachineCoorList%data(1:3,ResultMachineCoorList%size)=[AAxisRelaxSign,AAxisRelaxSign,AAxisRelaxSign]  ! 放松标识符号
+        !压入退刀部分        
         call ResultMachineCoorList%push_back(tmpStorageMatrix(1:5,5))        
         do i = 1,4
             call ResultMachineCoorList%push_back(tmpStorageMatrix(:,4-i+1))
@@ -1746,6 +1749,7 @@ contains
     ! 获取单个thetaG3的精修坐标(单刀修过去),已验证
     ! 对应 Mathematica FGetFineModifyCoorForSingleThetaG3ForOneSide,未验证
     subroutine FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(this, InThetaG3, ResultCoorList,OutOptRotA)
+        use TAN_MachineModify
         use TAN_BasicFunction, only: FGenDataByIncre_Tan
         implicit none
         type(MachineWormModify_TAN), intent(inout),target :: this
@@ -1827,12 +1831,18 @@ contains
             end do
         end do
         !添加起刀部分
-        call tmpMachineCoorTable(1)%init(5, 1) 
+        call tmpMachineCoorTable(1)%init(5, 2) 
         !tmpReturnCoor(:) = tmpMachineCoorTable(2)%data(:, 1)    
         !call FReturnDistanceAsAAngle_TAN(tmpReturnCoor(:), tmpReturnCoor(4),  this%RollerActive%Hg+2d0, tmpReturnCoor(1:3))
-        call GenReturnPointAfterCut_TAN(this%MachineModifyObj, ResultCoorList%data(:, 1), tmpRotA, this%hMax - this%hMin + this%RollerActive%Hg, 2.0d0, tmpReturnCoor)
+        call GenReturnPointAfterCut_TAN(this%MachineModifyObj, tmpMachineCoorTable(2)%data(:, 1), tmpRotA, this%hMax - this%hMin + this%RollerActive%Hg, 2.0d0, tmpReturnCoor)
         
         call tmpMachineCoorTable(1)%push_back(tmpReturnCoor)
+        !添加夹紧标识符号
+        tmpReturnCoor(1:3)=[AAxisClampSign,AAxisClampSign,AAxisClampSign]
+        call tmpMachineCoorTable(1)%push_back(tmpReturnCoor)
+        call tmpMachineCoorTable(1)%shrink_to_fit()
+        
+        
         !tmpReturnCoor(:) = ResultCoorList%data(:, ResultCoorList%size - 1)    
         !call FReturnDistanceAsAAngle_TAN(tmpReturnCoor(:), tmpReturnCoor(4),  (this%HMaxCut - this%HMinCut + this%RollerActive%Hg + 1.0d0) / cos(abs(tmpReturnCoor(4))), tmpReturnCoor(1:3))
         
@@ -1851,6 +1861,10 @@ contains
         !tmpReturnCoor(5,2) = tmpReturnCoor(5,1)  ! B轴角度不变    
         ! 将回退点添加到结果列表
         call ResultCoorList%push_back(tmpReturnCoor)
+        !添加放松标识符号
+        tmpReturnCoor(1:3)=[AAxisRelaxSign,AAxisRelaxSign,AAxisRelaxSign]
+        call ResultCoorList%push_back(tmpReturnCoor)
+        call ResultCoorList%shrink_to_fit()
         !call ResultCoorList%push_back(tmpReturnCoor(:,2))
         call ResultCoorList%shrink_to_fit()
         !write(6,*) tmpReturnCoor(:,1)  
@@ -1914,6 +1928,7 @@ contains
     
         ! 补充起刀代码
         call GenMachineCoorListFromRetractToCut_TAN(InMachineObj%MachineModifyObj, FineModifyNCCoor(2)%data(1:5, 1), FineModifyStorageCoorList(1:5, 1:4))
+        
         call FineModifyNCCoor(1)%init(5, 4)
         do i = 1, 4
             call FineModifyNCCoor(1)%push_back(FineModifyStorageCoorList(:, i))

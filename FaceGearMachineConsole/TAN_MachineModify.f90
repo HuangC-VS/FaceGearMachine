@@ -2,6 +2,12 @@ module TAN_MachineModify
     use vector_array_module
     use TAN_BasicCoef  ! 添加使用TAN_BasicCoef模块
     implicit none    
+        !辅组参数
+    !A轴夹紧标识
+    real:: AAxisClampSign=888888d0
+    !A轴放松标识
+    real:: AAxisRelaxSign=999999d0
+    
     ! 机床基本参数结构体 (原MachineBase_TAN)
     type :: MachineBase_TAN
         real :: ypw = -247.5d0           ! 滚轮基准位置
@@ -309,44 +315,53 @@ contains
         
         character(len=20) :: xStr, yStr, zStr, aStr, bStr, cStr
         
-        tmpString = "G01"
         
-        ! X轴
-        if (inMoveAxisList(1) == 1) then
-            write(xStr, '(F12.3)') inPoint(1)
-            tmpString = trim(tmpString) // " X" // trim(adjustl(xStr))
+        if (abs(abs(inPoint(1))-abs(AAxisClampSign)) < 0.01) then
+            write(xStr, *) 'G04 F1'!// new_line('a') //'G05 F1'注释程序为换行代码
+            tmpString = trim(adjustl(xStr))
+        else if (abs(abs(inPoint(1))-abs(AAxisRelaxSign)) < 0.01) then
+            write(xStr, *) 'G04 F2'
+            tmpString =trim(adjustl(xStr))
+        else
+            tmpString = "G01"
+            ! X轴
+            if (inMoveAxisList(1) == 1) then
+                write(xStr, '(F12.3)') inPoint(1)
+                tmpString = trim(tmpString) // " X" // trim(adjustl(xStr))
+            end if
+        
+            ! Y轴  
+            if (inMoveAxisList(2) == 1) then
+                write(yStr, '(F12.3)') inPoint(2)
+                tmpString = trim(tmpString) // " Y" // trim(adjustl(yStr))
+            end if
+        
+            ! Z轴
+            if (inMoveAxisList(3) == 1) then
+                write(zStr, '(F12.3)') inPoint(3)
+                tmpString = trim(tmpString) // " Z" // trim(adjustl(zStr))
+            end if
+        
+            ! A轴 (弧度转度数，精度0.0001)
+            if (inMoveAxisList(4) == 1) then
+                write(aStr, '(F12.4)') inPoint(4) * Rad2Deg
+                tmpString = trim(tmpString) // " A" // trim(adjustl(aStr))
+            end if
+        
+            ! B轴 (弧度转度数，精度0.0001)
+            if (inMoveAxisList(5) == 1) then
+                write(bStr, '(F12.4)') inPoint(5) * Rad2Deg
+                tmpString = trim(tmpString) // " B" // trim(adjustl(bStr))
+            end if
+        
+            ! C轴 (弧度转度数，精度0.0001)
+            if (inMoveAxisList(6) == 1) then
+                write(cStr, '(F12.4)') inPoint(6) * Rad2Deg
+                tmpString = trim(tmpString) // " C" // trim(adjustl(cStr))
+            end if
         end if
-        
-        ! Y轴  
-        if (inMoveAxisList(2) == 1) then
-            write(yStr, '(F12.3)') inPoint(2)
-            tmpString = trim(tmpString) // " Y" // trim(adjustl(yStr))
-        end if
-        
-        ! Z轴
-        if (inMoveAxisList(3) == 1) then
-            write(zStr, '(F12.3)') inPoint(3)
-            tmpString = trim(tmpString) // " Z" // trim(adjustl(zStr))
-        end if
-        
-        ! A轴 (弧度转度数，精度0.0001)
-        if (inMoveAxisList(4) == 1) then
-            write(aStr, '(F12.4)') inPoint(4) * Rad2Deg
-            tmpString = trim(tmpString) // " A" // trim(adjustl(aStr))
-        end if
-        
-        ! B轴 (弧度转度数，精度0.0001)
-        if (inMoveAxisList(5) == 1) then
-            write(bStr, '(F12.4)') inPoint(5) * Rad2Deg
-            tmpString = trim(tmpString) // " B" // trim(adjustl(bStr))
-        end if
-        
-        ! C轴 (弧度转度数，精度0.0001)
-        if (inMoveAxisList(6) == 1) then
-            write(cStr, '(F12.4)') inPoint(6) * Rad2Deg
-            tmpString = trim(tmpString) // " C" // trim(adjustl(cStr))
-        end if
-        
+
+    return
     end subroutine FGenNCCodeByPoint6Aixes_TAN
 
     ! FGenNCCodeByPointList6Aixes函数 - 对应Mathematica中的同名函数 (模块内函数)
@@ -356,7 +371,6 @@ contains
         type(vector_array_real), intent(in) :: inPointList      ! InPointList_ 输入点列表
         integer, intent(in) :: inMoveAxisList(6)                ! InMoveAxisList_ 运动轴标志(6轴)
         character(len=100), allocatable, intent(out) :: outNCCodeList(:)
-        
         integer :: numPoints, i,j
         character(len=20) :: xStr, yStr, zStr, aStr, bStr, cStr
         real, allocatable :: tmpPoint(:)
@@ -371,6 +385,7 @@ contains
         end if
         allocate(outNCCodeList(numPoints))
         call FGenNCCodeByPoint6Aixes_TAN(inPointList%data(:,1), inMoveAxisList,outNCCodeList(1)) 
+        
         do i= 2, numPoints
             !判断哪些轴需要输出            
             do j=1,inPointList%elem_len
@@ -381,55 +396,9 @@ contains
                 end if
                 tmpMoveAxis(j,2) = inMoveAxisList(j)* tmpMoveAxis(j,1)
             end do
-            
-            
             call FGenNCCodeByPoint6Aixes_TAN(inPointList%data(:,i), tmpMoveAxis(:,2),outNCCodeList(i)) 
         end do
         deallocate(tmpMoveAxis)
-        !
-        !
-        !do i = 1, numPoints
-        !    outNCCodeList(i) = "G01"
-        !    
-        !    ! 获取当前点
-        !    tmpPoint = inPointList%get(i)
-        !    
-        !    ! X轴
-        !    if (inMoveAxisList(1) == 1) then
-        !        write(xStr, '(F10.3)') tmpPoint(1)
-        !        outNCCodeList(i) = trim(outNCCodeList(i)) // " X" // trim(adjustl(xStr))
-        !    end if
-        !    
-        !    ! Y轴
-        !    if (inMoveAxisList(2) == 1) then
-        !        write(yStr, '(F10.3)') tmpPoint(2)
-        !        outNCCodeList(i) = trim(outNCCodeList(i)) // " Y" // trim(adjustl(yStr))
-        !    end if
-        !    
-        !    ! Z轴
-        !    if (inMoveAxisList(3) == 1) then
-        !        write(zStr, '(F10.3)') tmpPoint(3)
-        !        outNCCodeList(i) = trim(outNCCodeList(i)) // " Z" // trim(adjustl(zStr))
-        !    end if
-        !    
-        !    ! A轴 (弧度转度数，精度0.0001)
-        !    if (inMoveAxisList(4) == 1) then
-        !        write(aStr, '(F10.4)') tmpPoint(4) * Rad2Deg
-        !        outNCCodeList(i) = trim(outNCCodeList(i)) // " A" // trim(adjustl(aStr))
-        !    end if
-        !    
-        !    ! B轴 (弧度转度数，精度0.0001)
-        !    if (inMoveAxisList(5) == 1) then
-        !        write(bStr, '(F10.4)') tmpPoint(5) * Rad2Deg
-        !        outNCCodeList(i) = trim(outNCCodeList(i)) // " B" // trim(adjustl(bStr))
-        !    end if
-        !    
-        !    ! C轴 (弧度转度数，精度0.0001)
-        !    if (inMoveAxisList(6) == 1) then
-        !        write(cStr, '(F10.4)') tmpPoint(6) * Rad2Deg
-        !        outNCCodeList(i) = trim(outNCCodeList(i)) // " C" // trim(adjustl(cStr))
-        !    end if
-        !end do
         return        
     end subroutine FGenNCCodeByPointList6Aixes_TAN
 
