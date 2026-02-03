@@ -671,44 +671,51 @@
     integer::OutErrorCode
     type(CubicSurf_Tan)::InPinionSurfObj,InGearSurfObj
     allocate(pTempUVPointList(11))    
-    if(present(InOptIsReviseTarget)) then
-        pTempUVPointList(2:3) = IOInitialUVPointList(4:5)
-        pTempUVPointList(4:5) = IOInitialUVPointList(2:3)
-        IOInitialUVPointList(1) = FindSurfToSurfMinL2DirectedDistance_Tan(InGearSurfObj,&
-            InPinionSurfObj,&
-            -1,&
-            pTempUVPointList(2:),&
-            InGearRotAngAxisAndApex,&
-            InPinionRotAngAxisAndApex,&
-            OutErrorCode)
-        !if (OutErrorCode==0) then
-            IOInitialUVPointList(2:3)=pTempUVPointList(4:5)            
-            IOInitialUVPointList(4:5)=pTempUVPointList(2:3)
-            IOInitialUVPointList(6:8)=pTempUVPointList(9:11)
-            IOInitialUVPointList(9:11)=pTempUVPointList(6:8)        
-        !end if   
-    else
-        !pTempUVPointList(2:5) = IOInitialUVPointList(2:5)
-        !pTempUVPointList(1) = FindSurfToSurfMinL2DirectedDistance_Tan(InPinionSurfObj,&
-        !    InGearSurfObj,&
-        !    -1,&
-        !    pTempUVPointList(2:),&
-        !    InPinionRotAngAxisAndApex,&
-        !    InGearRotAngAxisAndApex,&
-        !    OutErrorCode)
-        !IOInitialUVPointList(1:11) = pTempUVPointList
-        IOInitialUVPointList(1) = FindSurfToSurfMinL2DirectedDistance_Tan(InPinionSurfObj,&
-            InGearSurfObj,&
-            -1,&
-            IOInitialUVPointList(2:),&
-            InPinionRotAngAxisAndApex,&
-            InGearRotAngAxisAndApex,&
-            OutErrorCode)
-        !!没有错误才赋值
-        !if (OutErrorCode==0) then
-        !    IOInitialUVPointList(1:11) = pTempUVPointList
-        !end if   
-    end if 
+    !if(present(InOptIsReviseTarget)) then
+    !    pTempUVPointList(2:3) = IOInitialUVPointList(4:5)
+    !    pTempUVPointList(4:5) = IOInitialUVPointList(2:3)
+    !    IOInitialUVPointList(1) = FindSurfToSurfMinL2DirectedDistance_Tan(InGearSurfObj,&
+    !        InPinionSurfObj,&
+    !        1,&
+    !        pTempUVPointList(2:),&
+    !        InGearRotAngAxisAndApex,&
+    !        InPinionRotAngAxisAndApex,&
+    !        OutErrorCode)
+    !    !if (OutErrorCode==0) then
+    !        IOInitialUVPointList(2:3)=pTempUVPointList(4:5)            
+    !        IOInitialUVPointList(4:5)=pTempUVPointList(2:3)
+    !        IOInitialUVPointList(6:8)=pTempUVPointList(9:11)
+    !        IOInitialUVPointList(9:11)=pTempUVPointList(6:8)        
+    !    !end if   
+    !else
+    !    !pTempUVPointList(2:5) = IOInitialUVPointList(2:5)
+    !    !pTempUVPointList(1) = FindSurfToSurfMinL2DirectedDistance_Tan(InPinionSurfObj,&
+    !    !    InGearSurfObj,&
+    !    !    -1,&
+    !    !    pTempUVPointList(2:),&
+    !    !    InPinionRotAngAxisAndApex,&
+    !    !    InGearRotAngAxisAndApex,&
+    !    !    OutErrorCode)
+    !    !IOInitialUVPointList(1:11) = pTempUVPointList
+    !    IOInitialUVPointList(1) = FindSurfToSurfMinL2DirectedDistance_Tan(InPinionSurfObj,&
+    !        InGearSurfObj,&
+    !        1,&
+    !        IOInitialUVPointList(2:),&
+    !        InPinionRotAngAxisAndApex,&
+    !        InGearRotAngAxisAndApex,&
+    !        OutErrorCode)
+    !    !!没有错误才赋值
+    !    !if (OutErrorCode==0) then
+    !    !    IOInitialUVPointList(1:11) = pTempUVPointList
+    !    !end if   
+    !end if    
+    IOInitialUVPointList(1) = FindSurfToSurfMinL2DirectedDistance_Tan(InPinionSurfObj,&
+    InGearSurfObj,&
+    1,&
+    IOInitialUVPointList(2:),&
+    InPinionRotAngAxisAndApex,&
+    InGearRotAngAxisAndApex,&
+    OutErrorCode)
     !write(6,*) pTempUVPointList(1:3)
     deallocate(pTempUVPointList)
     return
@@ -930,7 +937,7 @@
     real,pointer::pTempRotPara(:,:)!7x2，第1列-小轮，第2列-大轮
     real,pointer::pTempUVInitialValues(:,:)
     real,pointer::TempUVInitialValuesPtr1(:),TempUVInitialValuesPtr2(:)
-    real::TempUVInitialRotAng0,TempUVInitialRotAng1,I21!传动比
+    real::TempUVInitialRotAng0Init,TempUVInitialRotAng1Init,TempUVInitialRotAng0,TempUVInitialRotAng1,I21!传动比
     integer::TempStartIndex,TempError,TempEdgeNotation
     allocate(pTempRotPara(7,2))
     allocate(pTempUVInitialValues(11,2))
@@ -941,6 +948,7 @@
     !求初始点
     !计算迭代第一个基准点    
     I21=InGearRotAngList(1)/InPinionRotAngList(1)
+    TempUVInitialRotAng0Init=0d0
     TempUVInitialRotAng0=0d0
     pTempRotPara(1,1)=TempUVInitialRotAng0
     pTempRotPara(1,2)=TempUVInitialRotAng0*I21
@@ -961,10 +969,11 @@
     !write(6,*) '第二基准点计算'
     !第二个角度，不能和TempStartIndex所代表的角度一样，且应足够小,也不应该与0度一致，这里取小轮在0.1度的量级范围
     if(abs(InPinionRotAngList(TempStartIndex)-0.25*Degree)>0.000001) then
-        TempUVInitialRotAng1=0.25*Degree
+        TempUVInitialRotAng1Init=0.25*Degree
     else
-        TempUVInitialRotAng1=0.5*Degree
+        TempUVInitialRotAng1Init=0.5*Degree
     end if
+    TempUVInitialRotAng1=TempUVInitialRotAng1Init
     pTempRotPara(1,1)=TempUVInitialRotAng1
     pTempRotPara(1,2)=TempUVInitialRotAng1*I21
     pTempUVInitialValues(:,2)=pTempUVInitialValues(:,1)    
@@ -1036,10 +1045,10 @@
         TempUVInitialRotAng1=InPinionRotAngList(i)
         TempUVInitialValuesPtr1=>TempUVInitialValuesPtr2
         TempUVInitialValuesPtr2=>OutContDisUVPointList(:,i)
-
-        
     end do
     write(6,*)'后向迭代'
+    TempUVInitialRotAng0=TempUVInitialRotAng0Init
+    TempUVInitialRotAng1=TempUVInitialRotAng1Init
     TempUVInitialValuesPtr1=>pTempUVInitialValues(:,1)
     TempUVInitialValuesPtr2=>pTempUVInitialValues(:,2)
     !write(6,*) TempUVInitialValuesPtr1(2:5)
@@ -1089,7 +1098,7 @@
     deallocate(pTempRotPara)
     return
     end subroutine
-        
+    
     !!基于面与面最短距离的接触面计算,通过数据剔除及插值求解，应当从中点开始，大轮为目标面，小轮为源面
     !subroutine  CalContLineBySurfDist_TAN(InPinionRotAngList,&
     !    InPinionRotAxisAndApex,&

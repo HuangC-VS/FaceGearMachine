@@ -218,7 +218,7 @@ contains
             deallocate(this%ThetaG3ModifyRange)
         end if        
         ! 销毁FaceRoller对象
-        call this%RollerActive%destroy()        
+        this%RollerActive => null()  
         ! 置空指针
         this%GearPair => null()
         this%MachineModifyObj => null()

@@ -81,14 +81,17 @@ module TAN_InvGear
     return
     end subroutine InvGear_DefinePara_Tan
     !第一部分，理论渐开线齿轮参数计算
+
     !计算渐开线相关参数
-    subroutine InvGear_CalcPara_Tan(this,InZ2)
+    subroutine InvGear_CalcPara_Tan(this,InZ2,InBeta)
+    use TAN_GeometryCone,only:FGetPitchAng_TAN
     implicit none
     class(InvGear_Tan)::this
     real::InZ2
+    real::InBeta
     
     ! 计算渐开线相关参数
-    this%delta=ATAN(this%z1/InZ2)!面齿轮节锥角,目前只适用于90度的情况
+    this%delta=FGetPitchAng_TAN(this%z1,InZ2,InBeta)!面齿轮节锥角,目前只适用于90度的情况
     this%ha1=this%haX*this%mmn
     this%hf1=this%hfX*this%mmn
     this%dm1=this%z1 * this%mmn

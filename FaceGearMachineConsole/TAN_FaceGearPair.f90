@@ -86,6 +86,7 @@ module TAN_FaceGearPair
         real::ReferPointX !参考点X坐标
         real::ReferPointY !参考点Y坐标
         !TCA分析参数
+        real::VOffset=0d0!小齿轮轴向偏置量
         real::HOffset=0d0!面齿轮轴向偏置量
         real::JOffset=0d0!小轮轴线方向偏置量
         !输出部分
@@ -143,7 +144,7 @@ contains
     implicit none
     type(FaceGearPair_Tan)::OutFaceGear
     ! 调用各组件的计算方法
-    call OutFaceGear%InvGear%CalcPara(OutFaceGear%FaceGear%Z2)  ! 更新为使用新的合并类
+    call OutFaceGear%InvGear%CalcPara(OutFaceGear%FaceGear%Z2,pi-abs(OutFaceGear%FaceGear%beta))  ! 更新为使用新的合并类
     call OutFaceGear%FaceGear%CalcPara(OutFaceGear%InvGear)
     ! 设置其他参数
     OutFaceGear%InvGear%NormalPlus=-SIGN(1d0,OutFaceGear%InvGear%alphan)  ! 更新为使用新的合并类的NormalPlus属性 
@@ -172,6 +173,7 @@ contains
         InFaceGearPairInput%BB,&
         InFaceGearPairInput%R1,&
         InFaceGearPairInput%R2)
+    OutFaceGear%i21=real(OutFaceGear%InvGear%Z1)/real(OutFaceGear%FaceGear%Z2)
     call CalTheoryFaceToothParaWithoutPara_Tan(OutFaceGear)  
     !计算理论修形运动参数
     OutFaceGear%InvGear%ModifyCutPara%ItgCoef(3)=FGetA2ByObj(OutFaceGear%InvGear, -InFaceGearPairInput%InvNormalModify*InFaceGearPairInput%SideNotation)
@@ -201,13 +203,14 @@ contains
     end subroutine
 
     !生成齿轮对基本齿面,包括含修形渐开线状曲面形状和对应无修形标注面齿轮
-    subroutine GenFaceGearPairBasicFace_Tan(OutFaceGear,InFaceRowCount,InFaceColCount,InWormRowCount,InWormColCount,InOptIsSetCutPara)
+    subroutine GenFaceGearPairBasicFace_Tan(OutFaceGear,InFaceRowCount,InFaceColCount,InWormRowCount,InWormColCount,InOptIsNotSetCutPara,InOptCalSurfNotation)
     use TAN_BasicFunction    
     implicit none
     !type(FaceGearPairInput_Tan)::InFaceGearPairInput
     type(FaceGearPair_Tan)::OutFaceGear
     integer::InFaceRowCount,InFaceColCount,InWormRowCount,InWormColCount
-    integer,optional::InOptIsSetCutPara
+    integer,optional::InOptIsNotSetCutPara !有输入就不设置蜗杆加工参数
+    integer,optional::InOptCalSurfNotation !计算曲面类型标识符，无输入，全部计算，0-蜗杆面和修形面齿轮都不计算,1-只计算面齿轮，2-只计算蜗杆面
     real::tmpWidth1,tmpWidth2
     !real::tmpThetaG2Min,tmpThetaG2Max
     !real,allocatable::pTmpThetaG2(:)
@@ -222,17 +225,29 @@ contains
     call GenTheroyFaceSurfByRH_Tan(OutFaceGear%FaceGear%RMin,OutFaceGear%FaceGear%RMax,InFaceRowCount,-OutFaceGear%InvGear%ra1,-OutFaceGear%InvGear%rf1,InFaceColCount,OutFaceGear%InvGear,OutFaceGear%FaceGear)
     !生成过渡曲线
     call GenTransitionCurve_TAN(OutFaceGear%FaceGear,21,OutFaceGear%FaceGear%TransitionLineByR,OutFaceGear%FaceGear%TransitionRHLineByR)
-    !生成初步的蜗杆面
-    call GenFaceGearPairWormSurf_Tan(InWormRowCount,InWormColCount,OutFaceGear)  
-    !生成修形齿面
-    call GenModifyFaceSurfByInternalRH_Tan(InFaceRowCount,InFaceColCount,OutFaceGear%FaceGear)
+    if(present(InOptCalSurfNotation)) then
+        if(InOptCalSurfNotation==1) then
+            !生成修形齿面
+            call GenModifyFaceSurfByInternalRH_Tan(InFaceRowCount,InFaceColCount,OutFaceGear%FaceGear)
+        else if(InOptCalSurfNotation==2) then
+            !生成蜗杆面
+            call GenFaceGearPairWormSurf_Tan(InWormRowCount,InWormColCount,OutFaceGear)  
+        else
+        end if             
+    else
+        !生成初步的蜗杆面
+        call GenFaceGearPairWormSurf_Tan(InWormRowCount,InWormColCount,OutFaceGear)  
+        !生成修形齿面
+        call GenModifyFaceSurfByInternalRH_Tan(InFaceRowCount,InFaceColCount,OutFaceGear%FaceGear)
+    end if
+
     !生成对应修形面齿轮的蜗杆面加工参数
     !write(6,*) OutFaceGear%Worm%CutPara%ItgCoef
-    if(present(InOptIsSetCutPara)) then
+    if(present(InOptIsNotSetCutPara)) then
     else
         call GetWormProfileCutPara_Tan(OutFaceGear%InvGear,OutFaceGear%Worm,OutFaceGear%Worm%CutPara)    
     end if
-    call ExportUGCurvePoint_Tan(OutFaceGear%InvGear%Curve%Cscoef(:,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestInvSurf.dat')
+    !call ExportUGCurvePoint_Tan(OutFaceGear%InvGear%Curve%Cscoef(:,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestInvSurf.dat')
     !write(6,*) OutFaceGear%Worm%CutPara%ItgCoef
     return
     end subroutine

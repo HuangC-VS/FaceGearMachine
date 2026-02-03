@@ -10,6 +10,8 @@
     use TAN_MachineWormExCircle
     use TAN_FaceGearMain
     use TAN_FaceGearTCA
+    use TAN_TCAAlgorithmNew
+    use TAN_DifferentialGeometry
     !use TAN_FaceGearPairMachine
     !use TAN_MachineFaceGrind
     !use TAN_CutPara
@@ -33,7 +35,7 @@
     integer::i,j
     REAL::testCoor(10)
     real,pointer::ptestHList(:),ptestTList(:),pTestInvPoint(:,:,:),pTestPoint(:,:,:)
-    real,allocatable,target::testVector(:),testVector2(:),Testvector3(:)
+    real,allocatable,target::testVector(:),testVector2(:),Testvector3(:),tesNormalVec4(:)
     real,allocatable,target::TestMatrix(:,:),TestvectorMachine(:)
     real,allocatable::TestMatrixMachine(:,:)
     real,allocatable::TestCoorList(:,:)
@@ -64,13 +66,17 @@
     real,allocatable::TestEaseOffSurf(:,:)
     type(FaceGearTCA_Tan)::TestTCAObj,TestTCAObjWithOffset
     integer::testErrorCode,testRCount
-    real,allocatable::TestRList(:),TestHList(:),TestRHTable(:,:,:)
+    real,allocatable::TestRList(:),TestHList(:),TestRHTable(:,:,:),TestDistTable2(:,:,:)
+    real,pointer::TestPinRotAngList(:),TestGearRotAngList(:)
+    real,allocatable::TestContDisUVPointList(:,:),TestTransError(:)
+    real,allocatable::TestTCAPointTable(:,:),TestUVTable(:,:,:)
+    real,allocatable::TestOutCurvature(:),TestOutMetricCoor(:,:),TestContDataTable(:,:),TestTCADataTable(:,:)
     !type(TAN_FaceGearPairMachine)::TestMachineMain
     !type(MachineFaceGrind_TAN)::TestFaceGrindMachine
     real::tmpRotA
     TYPE(MachineFaceGrind_TAN)::TestFaceGrindMachine
     type(Spline_Tan)::TestSpline
-    integer::tmpMidIndex,tmpEndIndex
+    integer::tmpMidIndex,tmpEndIndex,testErrorCodeForTCA
     integer, allocatable :: hull(:)
         real :: points(2, 5)
     allocate(ptestHList(testHCount))
@@ -89,7 +95,7 @@
     gear%beta = -90*degree
     gear%alphan = 25*degree
     gear%Mn = 4.0d0
-    gear%Z1 = 25.0d0!加工齿轮
+    gear%Z1 = 24.0d0!加工齿轮
     gear%Z12= 23.0d0!设计齿轮齿数
     gear%Z2 = 86.0d0
     gear%BB = 20.0d0
@@ -161,6 +167,7 @@
     gear%ReferPointX=0.0 !参考点X坐标，输出
     gear%ReferPointY=0.0 !参考点X坐标，输出
     !TCA分析参数
+    gear%VOffset=0d0!小齿轮轴向偏置量
     gear%HOffset=0d0!面齿轮轴向偏置量
     gear%JOffset=0d0!小轮轴线方向偏置量    
     !输出参数
@@ -269,21 +276,134 @@
     !误差向量测试
     !call ImportMeasureDataAndCalDev_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\Measure\TestPoint\PointData2 - Test\','D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\',tmpMidIndex,1)
     !修形齿面和TCA
-    call FaceGearTCA_GetFaceGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideP%FaceGear%ModifySurf,0d0)
+    call TestTCAObj%init()
+    gear%HOffset=0.5
+    !gear%JOffset=1
+    write(6,*) FGetRotAngForAnyPointToOrigin([15., 3.5, 0.], [0., 0., 1.], [1.2, 0.4, 0.],2)
+    call FaceGearTCA_GetFaceGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideP%FaceGear%ModifySurf,gear%HOffset)
+    !call FaceGearTCA_SetInitRotAng_TAN(TestTCAObj)
+    call FaceGearTCA_GetInvGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideP%FaceGear%RMean)
+    call ExportUGSurfPoint(TestTCAObj%InvGearSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\TCAInvSurf.dat')
     call ExportUGSurfPoint(TestTCAObj%ModifyFaceSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\TCAFaceSurf.dat')
-    call FaceGearTCA_GetInvGearSurf_TAN(TestTCAObj,gear,0d0,TestMachine%GearSideP%FaceGear%RMean)
-    call ExportUGSurfPoint(TestTCAObj%InvFaceSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\TCAInvSurf.dat')
+    call GenMajorAxisAndTransErrorData_TAN(TestTCAObj,21,-1,TestTCADataTable)
+    call ExportMatrixToFile_Tan(TestTCADataTable,'D:\WorkSpace\HengXiang\120\TCAData\TCAAngTransErrorContPointMajorAxisPointP.dat',1)
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+    !call BuildArithmeticListAndCreatSpace_Tan(-0.2,0.2,11,TestPinRotAngList)
+    !call BuildArithmeticListAndCreatSpace_Tan(TestPinRotAngList(1)*gear%Z12/gear%Z2,TestPinRotAngList(size(TestPinRotAngList))*gear%Z12/gear%Z2,size(TestPinRotAngList),TestGearRotAngList)
+    !!TestPinRotAngList=TestPinRotAngList+0.1*Degree
+    !allocate(TestContDisUVPointList(11,size(TestPinRotAngList)))
+    !allocate(TestTransError(11))
+
+    !call CalContLineBySurfDist_TAN(TestPinRotAngList,&
+    !    TestTCAObj%InvRotAxisAndApex,&
+    !    TestGearRotAngList,&
+    !    TestTCAObj%FaceRotAxisAndApex,&
+    !    TestTCAObj%InvGearSurf,&
+    !    TestTCAObj%ModifyFaceSurf,&
+    !    TestContDisUVPointList,&
+    !    [0.5,0.5,0.5,0.5],&
+    !    1)
+    !allocate(tesNormalVec4(3))
+    !open(UNIT=600,File='D:\WorkSpace\HengXiang\120\TCAData\TransError.dat')
+    !do i=1,size(TestPinRotAngList)
+    !    call TestTCAObj%InvGearSurf%CalNormal(TestContDisUVPointList(2,i),TestContDisUVPointList(3,i),tesNormalVec4)
+    !    call RotVectorByAxisAndOrigin_Tan(TestContDisUVPointList(1,i),tesNormalVec4,TestTCAObj%InvRotAxisAndApex(1:3),TestTCAObj%InvRotAxisAndApex(4:6),tesNormalVec4)
+    !    TestTransError(i)=FCalRotAngByNormalUWithRotDirect_TAN(TestContDisUVPointList(1,i),TestContDisUVPointList(6:8,i),tesNormalVec4,TestTCAObj%InvRotAxisAndApex(1:3),TestTCAObj%InvRotAxisAndApex(4:6))
+    !    write(600,*)  TestTransError(i)
+    !end do
+    !
+    !allocate(TestOutCurvature(2))
+    !allocate(TestOutMetricCoor(4,4))
+    !allocate(TestContDataTable(10,1))
+    !do i=1,size(TestPinRotAngList)
+    !    call CalRotSurfRelativeCurvatureAndMetricCoor(TestContDisUVPointList(2:3,i), TestContDisUVPointList(4:5,i), &
+    !            TestPinRotAngList(i), TestGearRotAngList(i),&
+    !            TestTCAObj%InvRotAxisAndApex, TestTCAObj%FaceRotAxisAndApex,&
+    !            TestTCAObj%InvGearSurf,TestTCAObj%ModifyFaceSurf,&
+    !            -1,&
+    !            TestOutCurvature,TestOutMetricCoor,InOptIsExportNoRotlMetric=1)
+    !   call CalMajorAxisEndPointsByCurvatureAndMetricCoor(TestOutCurvature(1),TestOutMetricCoor(1:3,4),TestOutMetricCoor(1:3,1),TestContDataTable(1:3,1),TestContDataTable(4:6,1)) 
+    !   write(6,*) TestContDataTable(1:3,1)
+    !   write(6,*) TestContDataTable(4:6,1)
+    !   write(6,*) TestOutCurvature
+    !end do
+    !close(600)
+    !!TestContDisUVPointList(2:5,1)=[0.5,0.5,0.7,0.3]
+    !!call CalOneAngContBySurfDist_Tan([0.14,TestTCAObj%InvRotAxisAndApex],&
+    !!    [0.0374419,TestTCAObj%FaceRotAxisAndApex],&
+    !!    TestTCAObj%InvGearSurf,&
+    !!    TestTCAObj%ModifyFaceSurf,&
+    !!    TestContDisUVPointList(:,1),&!1-距离，2-5 小轮和大轮UV，6-11 小轮和大轮点
+    !!    testErrorCodeForTCA)
+    !!allocate(TestUVTable(2,11,11))
+    !!call GenSurfUVGrid_TAN(0.7,1.0,0.7,1.0,TestUVTable)
+    !
+    !!TestContDisUVPointList(2:3,2)=TestUVTable(:,1,1)
+    !!TestContDisUVPointList(4:5,2)=[0.5,0.5]
+    !!TestContDisUVPointList(1,1)=1000d0
+    !!
+    !!do i=1,size(TestUVTable,2)
+    !!    do j=1,size(TestUVTable,3)
+    !!        
+    !!        TestContDisUVPointList(2:3,2)=TestUVTable(:,i,j)
+    !!        TestContDisUVPointList(4:5,2)=[0.5,0.5]
+    !!        TestContDisUVPointList(1,2)=FindCubicSurfPointToCubicSurfMinL2DirectedDistanceByUV_Tan([TestPinRotAngList(1),TestTCAObj%InvRotAxisAndApex],&
+    !!            [TestGearRotAngList(1),TestTCAObj%FaceRotAxisAndApex],& 
+    !!            TestTCAObj%InvGearSurf,&
+    !!            TestTCAObj%ModifyFaceSurf,&
+    !!            1,&
+    !!            TestContDisUVPointList(2:,2))
+    !!        if(TestContDisUVPointList(1,1)>TestContDisUVPointList(1,2)) then
+    !!            TestContDisUVPointList(1:11,1)=TestContDisUVPointList(1:11,2)
+    !!        end if            
+    !!    end do
+    !!end do    
+    !allocate(TestUVTable(2,51,11))
+    !call GenSurfUVGrid_TAN(0.7,1.0,0.7,1.0,TestUVTable)
+    !allocate(TestDistTable2(11,size(TestUVTable,2),size(TestUVTable,3)))
+    !do i=1,size(TestUVTable,2)
+    !    do j=1,size(TestUVTable,3)            
+    !        TestDistTable2(2:3,i,j)=TestUVTable(:,i,j)
+    !        TestDistTable2(4:5,i,j)=[0.5,0.5]
+    !        TestDistTable2(1,i,j)=FindCubicSurfPointToCubicSurfMinL2DirectedDistanceByUV_Tan([TestPinRotAngList(1)+0.1*Degree,TestTCAObj%InvRotAxisAndApex],&
+    !            [TestGearRotAngList(1),TestTCAObj%FaceRotAxisAndApex],& 
+    !            TestTCAObj%InvGearSurf,&
+    !            TestTCAObj%ModifyFaceSurf,&
+    !            1,&
+    !            TestDistTable2(2:,i,j))    
+    !    end do
+    !end do
+    !call ExportMatrixToFile_Tan(TestDistTable2(1,:,:),'D:\WorkSpace\HengXiang\120\TCAData\DistTable.dat')
+    !!TestContDisUVPointList(1,1)=FindSurfToSurfMinL2DirectedDistance_Tan(TestTCAObj%InvGearSurf,TestTCAObj%ModifyFaceSurf,1,TestContDisUVPointList(2:,1),[TestPinRotAngList(1),TestTCAObj%InvRotAxisAndApex], [TestGearRotAngList(1),TestTCAObj%FaceRotAxisAndApex])
+    !
+    !
+    !write(6,*) TestContDisUVPointList(:,1)
+    !
+    !
+    !
+    !TestContDisUVPointList(1,1)=FindCubicSurfPointToCubicSurfMinL2DirectedDistanceByUV_Tan([TestPinRotAngList(1),TestTCAObj%InvRotAxisAndApex],&
+    !    [TestGearRotAngList(1),TestTCAObj%FaceRotAxisAndApex],& 
+    !    TestTCAObj%InvGearSurf,&
+    !    TestTCAObj%ModifyFaceSurf,&
+    !    -1,&
+    !    TestContDisUVPointList(2:,1))
+    !![-182.000000000000,11.7261617891395,-41.4533884380396]
+    !![-175.999999999999,12.6855397937319,-42.8621875085756]
+    !write(6,*) sqrt(FindPointToCubicSurfMinL2DistancePower_Tan([-182.000000000000,11.7261617891395,-41.4533884380396],&
+    !    TestTCAObj%ModifyFaceSurf,&
+    !    TestContDisUVPointList(4:5,1),&
+    !    [TestGearRotAngList(1),TestTCAObj%FaceRotAxisAndApex]))
+    !write(6,*) TestContDisUVPointList(6:8,1)
+    !allocate(TestTCAPointTable(20,size(TestPinRotAngList)))
+    !do i=1,size(TestPinRotAngList)
+    !    call TestTCAObj%InvGearSurf%CalPoint(TestContDisUVPointList(2,i),TestContDisUVPointList(3,i),TestTCAPointTable(1:3,i))
+    !    call TestTCAObj%ModifyFaceSurf%CalPoint(TestContDisUVPointList(4,i),TestContDisUVPointList(5,i),TestTCAPointTable(4:6,i))
+    !end do
+    !call ExportUGCurvePoint_Tan(TestTCAPointTable(1:3,:),'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\TCALinePinion.dat')
+    !call ExportUGCurvePoint_Tan(TestTCAPointTable(4:6,:),'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\TCALineGear.dat')
+    !
+    !
+    !
     
     
     
@@ -306,13 +426,18 @@
     !call ExportUGSurfPoint(TestTCAObj%ModifyFaceSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TCAModifySurf.dat')
     !差曲面
     !call GenFaceGearEaseOffSurf_TAN(TestTCAObj%DesignGearPair%FaceGear%ModifySurf,TestTCAObj%ModifyFaceSurf,41,21,TestTCAObj%DesignGearPair%FaceGear%MachineNormalNotation,TestEaseOffSurf)
+    
+    
+    
+    !
     call GenAndExportFaceGearEaseOffSurfByObj_TAN(TestTCAObj,'D:\WorkSpace\HengXiang\120\TCAData\EaseOffFaceP\')    
-    call FaceGearTCA_GetFaceGearSurf_TAN(TestTCAObjWithOffset,gear,TestMachine%GearSideP%FaceGear%ModifySurf,gear%HOffset)
+    call FaceGearTCA_GetFaceGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideP%FaceGear%ModifySurf,gear%HOffset)
     
     
     
     
     gear%SideNotation=-1
+    call TestTCAObj%init()
     call FaceGearTCA_GetFaceGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideN%FaceGear%ModifySurf,0d0)   
     
     call GenAndExportFaceGearEaseOffSurfByObj_TAN(TestTCAObj,'D:\WorkSpace\HengXiang\120\TCAData\EaseOffFaceN\')
