@@ -76,10 +76,10 @@
 			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicCoef.f90"/>
 			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicFunction.f90"/>
 			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_BasicMath.f90"/>
-			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_CDATA.f90"/>
-			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_CubicSpline.f90"/>
-			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_CubicSurf.f90">
+			<File RelativePath="..\..\..\MyNumeric\Fortran\MyNumeric\MyNumericCode\TAN_CDATA.f90">
 			</File>
+			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_CubicSpline.f90"/>
+			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_CubicSurf.f90"/>
 			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_DifferentialGeometry.f90"/>
 			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_GeometryCone.f90"/>
 			<File RelativePath="..\..\..\CAD\CubicSurf\v0.2\CoonsSurf\CoonsSurf\TAN_GeometryCurve.f90"/>
@@ -109,33 +109,37 @@
 				</FileConfiguration>
 			</File>
 			<File RelativePath=".\Source6.f90">
-			</File>
-			<File RelativePath=".\TAN_FaceCutPara.f90"/>
-			<File RelativePath=".\TAN_FaceGear.f90"/>
-			<File RelativePath=".\TAN_FaceGearMain.f90"/>
-			<File RelativePath=".\TAN_FaceGearPair.f90"/>
-			<File RelativePath=".\TAN_FaceGearTCA.f90">
-			</File>
-			<File RelativePath=".\TAN_FaceRoller.f90"/>
-			<File RelativePath=".\TAN_FaceWorm.f90"/>
-			<File RelativePath=".\TAN_InvGear.f90"/>
-			<File RelativePath=".\TAN_MachineFaceGrind.f90"/>
-			<File RelativePath=".\TAN_MachineModify.f90"/>
-			<File RelativePath=".\TAN_MachineWorm.f90"/>
-			<File RelativePath=".\TAN_MachineWormExCircle.f90"/>
-			<File RelativePath=".\TAN_MachineWormModify.f90"/>
-			<File RelativePath=".\TAN_TCAAlgorithm.f90">
 				<FileConfiguration Name="Debug|x64" ExcludedFromBuild="true">
 				</FileConfiguration>
 			</File>
-			<File RelativePath=".\TAN_TCAAlgorithmNew.f90">
+			<File RelativePath=".\Source7.f90">
 			</File>
+			<File RelativePath=".\TAN_FaceCutPara.f90"/>
+			<File RelativePath=".\TAN_FaceGear.f90"/>
+			<File RelativePath=".\TAN_FaceGearMain.f90">
+			</File>
+			<File RelativePath=".\TAN_FaceGearPair.f90">
+			</File>
+			<File RelativePath=".\TAN_FaceGearTCA.f90">
+			</File>
+			<File RelativePath=".\TAN_FaceRoller.f90">
+			</File>
+			<File RelativePath=".\TAN_FaceWorm.f90"/>
+			<File RelativePath=".\TAN_InvGear.f90"/>
+			<File RelativePath=".\TAN_MachineFaceGrind.f90">
+			</File>
+			<File RelativePath=".\TAN_MachineModify.f90">
+			</File>
+			<File RelativePath=".\TAN_MachineWorm.f90"/>
+			<File RelativePath=".\TAN_MachineWormExCircle.f90">
+			</File>
+			<File RelativePath=".\TAN_MachineWormModify.f90">
+			</File>
+			<File RelativePath=".\TAN_TCAAlgorithmNew.f90"/>
 		</Filter>
 		<Filter Name="对比测试"/>
-		<File RelativePath=".\IMPLEMENTATION_SUMMARY.md"/>
-		<File RelativePath=".\ROLLER_MIGRATION_GUIDE.md"/>
-		<File RelativePath=".\TAN_MachineWormExCircle_README.md"/>
-		<File RelativePath=".\备忘.txt"/>
+		<File RelativePath=".\备忘.txt">
+		</File>
 	</Files>
 	<Globals/>
 </VisualStudioProject>

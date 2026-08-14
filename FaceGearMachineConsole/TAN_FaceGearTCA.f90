@@ -107,12 +107,20 @@ module TAN_FaceGearTCA
         this%FaceRotAxisAndApex=0d0
         this%FaceRotAxisAndApex(3)=1d0!面齿轮的旋转轴为Z轴
         this%FaceRotAxisAndApex(6)=InHOffset
-        !计算面齿轮所需初始转角
-        call FaceGearTheta1AndTEquByRHForInterp(this%DesignGearPair%FaceGear,this%DesignGearPair%FaceGear%RMean,this%DesignGearPair%FaceGear%HMean-this%FaceRotAxisAndApex(6),tmpTheta1,tmpT)
-        !这里的pTmpOffsetVec用于临时存储偏置后的节点坐标
-        call ExplicitFaceGearSurfForInterp(this%DesignGearPair%FaceGear,tmpTheta1,tmpT, pTmpOffsetVec)
-        pTmpOffsetVec(3)=pTmpOffsetVec(3)+this%FaceRotAxisAndApex(6)
-        this%FaceInitRotAng=FGetRotAngForAnyPointToOrigin(pTmpOffsetVec, this%FaceRotAxisAndApex(1:3), this%FaceRotAxisAndApex(4:6),2)
+        !!计算面齿轮所需初始转角
+        !call FaceGearTheta1AndTEquByRHForInterp(this%DesignGearPair%FaceGear,this%DesignGearPair%FaceGear%RMean,this%DesignGearPair%FaceGear%HMean-this%FaceRotAxisAndApex(6),tmpTheta1,tmpT)
+        !!这里的pTmpOffsetVec用于临时存储偏置后的节点坐标
+        !call ExplicitFaceGearSurfForInterp(this%DesignGearPair%FaceGear,tmpTheta1,tmpT, pTmpOffsetVec)
+        !pTmpOffsetVec(3)=pTmpOffsetVec(3)+this%FaceRotAxisAndApex(6)
+        !this%FaceInitRotAng=FGetRotAngForAnyPointToOrigin(pTmpOffsetVec, this%FaceRotAxisAndApex(1:3), this%FaceRotAxisAndApex(4:6),2)
+        !!将原始面旋转到新位置
+        !do i=1,size(pTmpFacePoint,2)
+        !    do j=1,size(pTmpFacePoint,3)
+        !        call RotVectorByAxisAndOrigin_Tan(this%FaceInitRotAng,pTmpFacePoint(:,i,j), this%FaceRotAxisAndApex(1:3), this%FaceRotAxisAndApex(4:6),pTmpFacePoint(:,i,j))
+        !    end do
+        !end do
+        
+        
         !call BuildCubicSurfObject_Tan(pTmpOffsetVec(1:0),pTmpOffsetVec(1:0),pTmpFacePoint,this%ModifyFaceSurfWithHOffset)
         !call BuildCubicSurfObject_Tan([],)
         !原始的修形面
@@ -123,10 +131,18 @@ module TAN_FaceGearTCA
             call BuildCubicSurfObject_Tan(pTmpOffsetVec(1:0),pTmpOffsetVec(1:0),pTmpFacePoint,this%ModifyFaceSurf)  
             tmpRotSurf=>this%ModifyFaceSurf  
         end if
-        !计算面齿轮节点及初始转角        
+        !计算面齿轮节点       
         tmpPitchAng=FGetPitchAng_TAN(InGearPairPara%z2,InGearPairPara%z12,pi-abs(InGearPairPara%beta))
         tmpRR=InGearPairPara%mn*InGearPairPara%z2/2d0
         this%FacePitchCoor=[-tmpRR,0d0,-tmpRR/tan(tmpPitchAng)]
+        this%FaceInitRotAng=FindCubicSurfToPointRotAngInterp_Tan(tmpRotSurf,this%FacePitchCoor,this%FaceRotAxisAndApex(1:3), this%FaceRotAxisAndApex(4:6))
+        !将原始面旋转到新位置
+        do i=1,size(pTmpFacePoint,2)
+            do j=1,size(pTmpFacePoint,3)
+                call RotVectorByAxisAndOrigin_Tan(this%FaceInitRotAng,pTmpFacePoint(:,i,j), this%FaceRotAxisAndApex(1:3), this%FaceRotAxisAndApex(4:6),pTmpFacePoint(:,i,j))
+            end do
+        end do
+        call BuildCubicSurfObject_Tan(pTmpOffsetVec(1:0),pTmpOffsetVec(1:0),pTmpFacePoint,tmpRotSurf)
         !!求距离节点的最小距离点
         !allocate(pTmpRotPitchCoor(6))
         !pTmpRotPitchCoor(4:5)=0.5
@@ -152,7 +168,8 @@ module TAN_FaceGearTCA
         type(CubicSurf_Tan),pointer::tmpRotSurf
         real::tmpBeta,tmpI21,tmpThteta1,tmpPitchAng
         integer::i,j,tmpRowCount,tmpColCount
-        real::tmpRR
+        real::tmpRR,tmpInitRotAng
+        integer::k
         real,allocatable::tmpInvSurfPoint(:,:,:)
         real,allocatable::pTmpFacePoint(:,:,:)
         real,allocatable::pTmpTransMatrix(:,:)
@@ -198,13 +215,34 @@ module TAN_FaceGearTCA
         !tmpRR=InGearPairPara%mn*InGearPairPara%z2/2d0
         !this%FacePitchCoor=[-tmpRR,0d0,-tmpRR/tan(tmpPitchAng)]
         !求距离节点的最小距离点
-        allocate(pTmpRotPitchCoor(6))
-        pTmpRotPitchCoor(4:5)=0.5
-        pTmpRotPitchCoor(6)=FindPointToCubicSurfMinL2DistancePower_Tan(this%FacePitchCoor,tmpRotSurf, pTmpRotPitchCoor(4:5))
-        call tmpRotSurf%CalPoint(pTmpRotPitchCoor(4),pTmpRotPitchCoor(5),pTmpRotPitchCoor(1:3))
-        !求需要转角
-        this%InvInitRotAng=FGetRotAngForAnyPointToOrigin(pTmpRotPitchCoor(1:3), this%InvRotAxisAndApex(1:3), this%InvRotAxisAndApex(4:6),2)
+        !allocate(pTmpRotPitchCoor(6))
         
+        this%InvInitRotAng=FindCubicSurfToPointRotAngInterp_Tan(tmpRotSurf,this%FacePitchCoor,this%InvRotAxisAndApex(1:3), this%InvRotAxisAndApex(4:6))
+        !将原始面旋转到新位置
+            do i=1,size(pTmpFacePoint,2)
+                do j=1,size(pTmpFacePoint,3)
+                    call RotVectorByAxisAndOrigin_Tan(this%InvInitRotAng,pTmpFacePoint(:,i,j), this%InvRotAxisAndApex(1:3), this%InvRotAxisAndApex(4:6),pTmpFacePoint(:,i,j))
+                end do
+            end do
+        call BuildCubicSurfObject_Tan(pTmpTransMatrix(1:0,1),pTmpTransMatrix(1:0,1),pTmpFacePoint,tmpRotSurf)
+        !!循环两轮呢
+        !this%InvInitRotAng=0
+        !do k=1,5
+        !    pTmpRotPitchCoor(4:5)=0.5
+        !    pTmpRotPitchCoor(6)=FindPointToCubicSurfMinL2DistancePower_Tan(this%FacePitchCoor,tmpRotSurf, pTmpRotPitchCoor(4:5))
+        !    call tmpRotSurf%CalPoint(pTmpRotPitchCoor(4),pTmpRotPitchCoor(5),pTmpRotPitchCoor(1:3))
+        !    !求需要转角
+        !    tmpInitRotAng=FGetRotAngForAnyPointToOrigin(pTmpRotPitchCoor(1:3), this%InvRotAxisAndApex(1:3), this%InvRotAxisAndApex(4:6),2)
+        !    this%InvInitRotAng=tmpInitRotAng+this%InvInitRotAng        
+        !    !将原始面旋转到新位置
+        !    do i=1,size(pTmpFacePoint,2)
+        !        do j=1,size(pTmpFacePoint,3)
+        !            call RotVectorByAxisAndOrigin_Tan(tmpInitRotAng,pTmpFacePoint(:,i,j), this%InvRotAxisAndApex(1:3), this%InvRotAxisAndApex(4:6),pTmpFacePoint(:,i,j))
+        !        end do
+        !    end do
+        !    call BuildCubicSurfObject_Tan(pTmpTransMatrix(1:0,1),pTmpTransMatrix(1:0,1),pTmpFacePoint,tmpRotSurf)
+        !end do
+
         !!面齿轮节点
         !allocate(pTmpInvPitchCoor(9))
         !pTmpInvPitchCoor(7:8)=0.5
@@ -219,7 +257,7 @@ module TAN_FaceGearTCA
         deallocate(pTmpTransMatrix)
         deallocate(pTmpFacePoint)
         deallocate(tmpInvSurfPoint)
-        deallocate(pTmpRotPitchCoor)
+        !deallocate(pTmpRotPitchCoor)
         return
     end subroutine FaceGearTCA_GetInvGearSurf_TAN
     
@@ -353,8 +391,10 @@ module TAN_FaceGearTCA
         use TAN_DifferentialGeometry
         implicit none
         type(FaceGearTCA_Tan)::this
-        integer::InGearRotCount,InNormalReviseNotation!法向修正符号，以大轮法向为基准，指向大轮内部，1，不反向，-1，反向
+        integer::InGearRotCount
+        integer::InNormalReviseNotation(2)!法向修正符号，指向大轮内部，1，不反向，-1，反向;第1元素，以大轮法向为基准的法向修正符号；第2元素，换面后，以小轮法向为基准的法向修正符号
         real,allocatable::OutTCADataTable(:,:)
+        real,allocatable::pTmpTCADataList(:)
         real,optional::InOptGearRotAngMin,InOptGearRotAngMax
         real::AngScaleCoef!转角放大系数
         real::tmpGearAngMin,tmpGearAngMax,tmpPinionAngMin,tmpPinionAngMax
@@ -362,7 +402,7 @@ module TAN_FaceGearTCA
         real,allocatable::pTmpContDisUVPointAngList(:,:),pTmpMetricCoor(:,:),pTmpCurvature(:),pTmpTransError(:)
         
         integer::i
-        type(vector_array_real)::TmpContDisUVPointVector
+        type(vector_array_real)::TmpContDisUVPointVector,TmpContDisUVPointVector2
         AngScaleCoef=1.5
         if(present(InOptGearRotAngMin)) then
             tmpGearAngMin=InOptGearRotAngMin
@@ -383,12 +423,21 @@ module TAN_FaceGearTCA
         tmpPinionAngMin= tmpGearAngMin/this%DesignGearPair%i21
         tmpPinionAngMax= tmpGearAngMax/this%DesignGearPair%i21
         call BuildArithmeticList_Tan(tmpPinionAngMin,tmpPinionAngMax,pTmpContDisUVPointAngList(12,:))
-        pTmpContDisUVPointAngList(12,:)=pTmpContDisUVPointAngList(12,:)+this%InvInitRotAng
+        !pTmpContDisUVPointAngList(12,:)=pTmpContDisUVPointAngList(12,:)+this%InvInitRotAng
         call BuildArithmeticList_Tan(tmpGearAngMin,tmpGearAngMax,pTmpContDisUVPointAngList(13,:))
-        pTmpContDisUVPointAngList(13,:)=pTmpContDisUVPointAngList(13,:)+this%FaceInitRotAng
+        !pTmpContDisUVPointAngList(13,:)=pTmpContDisUVPointAngList(13,:)+this%FaceInitRotAng
         !计算接触坐标系和传动误差
         
-        call CalContLineBySurfDist_TAN(pTmpContDisUVPointAngList(12,:),&
+        !call CalContLineBySurfDist_TAN(pTmpContDisUVPointAngList(12,:),&
+        !    this%InvRotAxisAndApex,&
+        !    pTmpContDisUVPointAngList(13,:),&
+        !    this%FaceRotAxisAndApex,&
+        !    this%InvGearSurf,&
+        !    this%ModifyFaceSurf,&
+        !    pTmpContDisUVPointAngList(1:11,:),&
+        !    [0.5,0.5,0.5,0.5],&
+        !    InNormalReviseNotation)
+        call CalContLineBySurfDistByGridInit_TAN(pTmpContDisUVPointAngList(12,:),&
             this%InvRotAxisAndApex,&
             pTmpContDisUVPointAngList(13,:),&
             this%FaceRotAxisAndApex,&
@@ -396,14 +445,18 @@ module TAN_FaceGearTCA
             this%ModifyFaceSurf,&
             pTmpContDisUVPointAngList(1:11,:),&
             [0.5,0.5,0.5,0.5],&
-            -InNormalReviseNotation)
-        !剔除异常值
+            InNormalReviseNotation)
+        
+        !剔除异常值,第一次
         call GenVectorAfterFilter(pTmpContDisUVPointAngList, 1, TmpContDisUVPointVector)
         !计算传动误差
         allocate(pTmpMetricCoor(4,4))
-        allocate(OutTCADataTable(11,TmpContDisUVPointVector%size))
+
         allocate(pTmpCurvature(2))
         allocate(pTmpTransError(TmpContDisUVPointVector%size))
+        !剔除异常值,第2次
+        allocate(pTmpTCADataList(11))
+        call TmpContDisUVPointVector2%init(11,TmpContDisUVPointVector%size)
 
         do i=1,TmpContDisUVPointVector%size
             !!以小轮为基准计算的传动误差
@@ -414,25 +467,51 @@ module TAN_FaceGearTCA
             call this%ModifyFaceSurf%CalNormal(TmpContDisUVPointVector%data(4,i),TmpContDisUVPointVector%data(5,i),pTmpMetricCoor(1:3,3))
             call RotVectorByAxis_Tan(TmpContDisUVPointVector%data(13,i),pTmpMetricCoor(1:3,3),this%FaceRotAxisAndApex(1:3),pTmpMetricCoor(1:3,3))            
             pTmpTransError(i)=FCalRotAngByNormalUWithRotDirect_TAN(-TmpContDisUVPointVector%data(1,i),&!加了负号，是因为算距离时，是以大轮法线指向外部为基准算的
-                TmpContDisUVPointVector%data(9:11,i),pTmpMetricCoor(1:3,3),this%FaceRotAxisAndApex(1:3),this%FaceRotAxisAndApex(4:6))
+                TmpContDisUVPointVector%data(9:11,i),pTmpMetricCoor(1:3,3),this%FaceRotAxisAndApex(1:3),this%FaceRotAxisAndApex(4:6))!大轮传动误差
             !计算相对法曲率
             call CalRotSurfRelativeCurvatureAndMetricCoor(TmpContDisUVPointVector%data(2:3,i), TmpContDisUVPointVector%data(4:5,i), &
                 TmpContDisUVPointVector%data(12,i), TmpContDisUVPointVector%data(13,i),&
                 this%InvRotAxisAndApex, this%FaceRotAxisAndApex,&
                 this%InvGearSurf,this%ModifyFaceSurf,&
-                InNormalReviseNotation,&
-                pTmpCurvature,pTmpMetricCoor,InOptIsExportNoRotlMetric=1)
-            
-            OutTCADataTable(3:5,i)=pTmpMetricCoor(1:3,4)
-            call CalMajorAxisEndPointsByCurvatureAndMetricCoor(pTmpCurvature(1),pTmpMetricCoor(1:3,4),pTmpMetricCoor(1:3,1),OutTCADataTable(6:8,i),OutTCADataTable(9:11,i)) 
-            OutTCADataTable(1,i)=TmpContDisUVPointVector%data(12,i)!小轮转角
+                InNormalReviseNotation(1),&
+                pTmpCurvature,pTmpMetricCoor,InOptIsExportNoRotMetric=1)
+            !曲率干涉处理方案
+            !!第1种方案，直接剔除
+            !if(pTmpCurvature(1)>0) then !曲率不为负，为负说明有干涉了                
+            !    pTmpTCADataList(3:5)=pTmpMetricCoor(1:3,4)
+            !    call CalMajorAxisEndPointsByCurvatureAndMetricCoor(pTmpCurvature(1),pTmpMetricCoor(1:3,4),pTmpMetricCoor(1:3,1),pTmpTCADataList(6:8),pTmpTCADataList(9:11)) 
+            !    pTmpTCADataList(1)=TmpContDisUVPointVector%data(12,i)!小轮转角
+            !    pTmpTCADataList(2)=pTmpTransError(i)
+            !    call TmpContDisUVPointVector2%push_back(pTmpTCADataList)
+            !end if
+            !曲率干涉处理方案
+            !第2种方案，设定一个较大的正向曲率。
+            if(pTmpCurvature(1)>0) then !曲率不为负，为负说明有干涉了   
+            else
+                pTmpCurvature(1)=0.1
+                pTmpCurvature(2)=0.5
+
+            end if
+            pTmpTCADataList(3:5)=pTmpMetricCoor(1:3,4)
+            call CalMajorAxisEndPointsByCurvatureAndMetricCoor(pTmpCurvature(1),pTmpMetricCoor(1:3,4),pTmpMetricCoor(1:3,1),pTmpTCADataList(6:8),pTmpTCADataList(9:11)) 
+            pTmpTCADataList(1)=TmpContDisUVPointVector%data(12,i)!小轮转角
+            pTmpTCADataList(2)=pTmpTransError(i)
+            call TmpContDisUVPointVector2%push_back(pTmpTCADataList)
+            !第2种方案结束
+            !OutTCADataTable(3:5,i)=pTmpMetricCoor(1:3,4)
+            !call CalMajorAxisEndPointsByCurvatureAndMetricCoor(pTmpCurvature(1),pTmpMetricCoor(1:3,4),pTmpMetricCoor(1:3,1),OutTCADataTable(6:8,i),OutTCADataTable(9:11,i)) 
+            !OutTCADataTable(1,i)=TmpContDisUVPointVector%data(12,i)!小轮转角
         end do
-        OutTCADataTable(2,:)=pTmpTransError-maxval(pTmpTransError)        !传动误差
+        call TmpContDisUVPointVector2%shrink_to_fit()
+        allocate(OutTCADataTable(11,TmpContDisUVPointVector2%size))
+        OutTCADataTable=TmpContDisUVPointVector2%data        
+        OutTCADataTable(2,:)=TmpContDisUVPointVector2%data(2,:)-maxval(TmpContDisUVPointVector2%data(2,:))        !传动误差
         !call ExportMatrixToFile_Tan(OutTCADataTable(1:2,:),'D:\WorkSpace\HengXiang\120\TCAData\TransError.dat',1)
         !open(UNIT=600,File='D:\WorkSpace\HengXiang\120\TCAData\TransError.dat')
         !write(600,*)  OutTCADataTable(1:2,:)
         !close(600)
         !deallocate(pTmpPinGearRotAngList)
+        deallocate(pTmpTCADataList)
 
         deallocate(pTmpContDisUVPointAngList)
         deallocate(pTmpMetricCoor)  

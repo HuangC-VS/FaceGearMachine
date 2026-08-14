@@ -161,7 +161,7 @@ contains
     end subroutine FGetOAUXUZExternal_TAN
 
     ! FGetMachineCoorExternal函数 - 对应Mathematica中的同名函数
-    ! 获取机床坐标系中的坐标
+    ! 获取机床坐标系中的坐标，注意，所有滚轮点到机床点的对应坐标都是通过这个函数来实现的
     subroutine FGetMachineCoorExternal_TAN(this, wx, wz, rx, rz, rotA, machineCoordinates)
         implicit none
         class(MachineModify_TAN), intent(in) :: this
@@ -317,10 +317,10 @@ contains
         
         
         if (abs(abs(inPoint(1))-abs(AAxisClampSign)) < 0.01) then
-            write(xStr, *) 'G04 F1'!// new_line('a') //'G05 F1'注释程序为换行代码
+            write(xStr, *) 'G04 F1 //轴夹紧'!// new_line('a') //'G05 F1'注释程序为换行代码
             tmpString = trim(adjustl(xStr))
         else if (abs(abs(inPoint(1))-abs(AAxisRelaxSign)) < 0.01) then
-            write(xStr, *) 'G04 F2'
+            write(xStr, *) 'G04 F2//轴松开'
             tmpString =trim(adjustl(xStr))
         else
             tmpString = "G01"

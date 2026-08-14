@@ -1003,9 +1003,9 @@ contains
             ! 理论高度，从hMax到hMin
             call FGetPointByThoeryLineHightInSt_TAN(theoryH, this, outPointInSt)
         else
-            ! 否则，使用TheoryRootPTForRough计算
+            ! 否则，使用TheoryRootPTForRough计算,此时,刀具顶点是按照根部为基准点,沿滚轮齿形方向移动deltaH/cos(alphan)得到的
             outPointInSt = this%TheoryRootPTForRough(:,1) + &
-                          (theoryH - this%hMin) / cos(this%RollerActive%alphan) * &
+                          (theoryH - this%hMax) / cos(this%RollerActive%alphan) * &
                           this%TheoryRootPTForRough(:,2)
         end if
     end subroutine FGetToothTipInStForSingleSideRough_TAN
@@ -1273,6 +1273,8 @@ contains
         ! tmpToothTipInStPositive=FGetToothTipInStForSingleSideRough[InThetaG3,InTheoryH,InMachineObjPositive]
         ! tmpToothTipInStNegative=FGetToothTipInStForSingleSideRough[InThetaG3,InTheoryH,InMachineObjNegative]
         call InMachineObjPositive%FGetToothTipInStForSingleSideRough(InThetaG3, InTheoryH, tmpToothTipInStPositive)
+        !测试代码
+        write(6,*) tmpToothTipInStPositive
         call InMachineObjNegative%FGetToothTipInStForSingleSideRough(InThetaG3, InTheoryH, tmpToothTipInStNegative)    
         ! 求实际所需的ThetaG2 - 对应Mathematica代码：
         ! tmpThetaG2Table=FGetThetaG2RangeTable[InTheoryH,InThetaG3,InMachineObjPositive,InMachineObjNegative]
@@ -1917,18 +1919,19 @@ contains
         call FGetThetaG3RangeForOneSide_TAN(InMachineObj, ThetaG3Range)
         call BuildArithmeticList_Tan(ThetaG3Range(1), ThetaG3Range(2), ThetaG3List)
     
-        ! 生成走刀代码（不包括最后一个点）
+        ! 生成走刀代码（不包括最后一个点,第一行为起刀，最后一行为退刀，中间为走刀，走刀代码最后有松刀标记）
         do i = 1, InThetaG3Count - 1
             call FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(InMachineObj, ThetaG3List(i), FineModifyNCCoor(i + 1))
         end do
-    
         ! 生成最后一个走刀点并获取旋转角
         i = InThetaG3Count
         call FGetFineModifyCoorForSingleThetaG3ForOneSide_TAN(InMachineObj, ThetaG3List(i), FineModifyNCCoor(i + 1), OutOptRotA=tmpRotA)
-    
+        ! 删除最后走刀的松轴标记
+        i = InThetaG3Count+1 
+        FineModifyNCCoor(i)%data(:, FineModifyNCCoor(i)%size) = FineModifyNCCoor(i)%get(-2)  ! 放松标识位置设为最后一个点的坐标，取消方式标识符
+
         ! 补充起刀代码
-        call GenMachineCoorListFromRetractToCut_TAN(InMachineObj%MachineModifyObj, FineModifyNCCoor(2)%data(1:5, 1), FineModifyStorageCoorList(1:5, 1:4))
-        
+        call GenMachineCoorListFromRetractToCut_TAN(InMachineObj%MachineModifyObj, FineModifyNCCoor(2)%data(1:5, 1), FineModifyStorageCoorList(1:5, 1:4))        
         call FineModifyNCCoor(1)%init(5, 4)
         do i = 1, 4
             call FineModifyNCCoor(1)%push_back(FineModifyStorageCoorList(:, i))
@@ -1936,12 +1939,15 @@ contains
     
         ! 补充退刀代码
         call GenMachineCoorListFromRetractToCut_TAN(InMachineObj%MachineModifyObj, FineModifyNCCoor(InThetaG3Count + 1)%data(1:5, 1), FineModifyStorageCoorList(1:5, 1:4))
+        write(6,*) "退刀点坐标：", FineModifyNCCoor(InThetaG3Count + 1)%get(-1)
         call GenReturnPointAfterCut_TAN(InMachineObj%MachineModifyObj, FineModifyNCCoor(InThetaG3Count + 1)%get(-1), tmpRotA, InMachineObj%CutRealDepth, InMachineObj%CutStartHeight, FineModifyStorageCoorList(1:5, 5))
-        call FineModifyNCCoor(InThetaG3Count + 2)%init(5, 5)
+        call FineModifyNCCoor(InThetaG3Count + 2)%init(5, 6)
+        !call FineModifyNCCoor(InThetaG3Count + 2)%init(5, 5)
         do i = 1, 5
             call FineModifyNCCoor(InThetaG3Count + 2)%push_back(FineModifyStorageCoorList(:, 5 - i + 1))
         end do
-    
+        call FineModifyNCCoor(InThetaG3Count + 2)%push_back([AAxisRelaxSign, AAxisRelaxSign, AAxisRelaxSign,0d0,0d0])
+            
         ! 生成完整代码列表
         call FConvertOneWayPointToOneWayList_TAN(FineModifyNCCoor, OutNCPointList)
         call OutNCPointList%shrink_to_fit()

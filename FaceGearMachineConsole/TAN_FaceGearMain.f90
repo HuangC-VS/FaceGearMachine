@@ -7,6 +7,7 @@
     use TAN_MachineWormModify
     use TAN_MachineFaceGrind
     use TAn_MachineWormExCircle
+    use TAN_FaceGearTCA
     implicit none
     type::FaceGearMain_Tan
         type(FaceGearPair_TAN)::GearSideP!Z轴正面齿轮
@@ -17,6 +18,7 @@
         type(MachineModify_TAN)::MachineModify!机床修正基础模型
         type(MachineWormModify_TAN)::MachineWormModifyP,MachineWormModifyN!蜗杆修整模型
         TYPE(MachineFaceGrind_TAN)::FaceGrindMachine!面齿轮磨齿模型
+        type(FaceGearTCA_Tan)::TCAObject!齿轮副TCA实例对象
     end type FaceGearMain_Tan
     contains
     !对象初始化
@@ -244,6 +246,8 @@
     ! 初始化
     call FaceGearPairMachine_MachineInit_TAN(this,gear)
     !加工代码生成
+    !外圆修整代码    
+    call GenWormExCircleNCCodeToFile_TAN(Gear%ExCircleThetaIncr,Gear%WormModifySpeed, this%MachineWormModifyP%RollerRough, this%MachineWormModifyP%MachineWormObj,this%MachineWormModifyP%MachineModifyObj,filePath//'ECC.NC') 
     !粗切代码生成
     call GenWormRoughNCCodeToFile_TAN(3,this%MachineWormModifyP,this%MachineWormModifyN,filePath//'RC.NC')
     !精切代码
@@ -251,8 +255,7 @@
     call GenWormFineNCCodeToFile_TAN(this%MachineWormModifyP, gear%Niap,filePath//'FCP.NC')
     !负面
     call GenWormFineNCCodeToFile_TAN(this%MachineWormModifyN, gear%Niap,filePath//'FCN.NC')
-    !外圆修整代码    
-    call GenWormExCircleNCCodeToFile_TAN(Gear%ExCircleThetaIncr,Gear%WormModifySpeed, this%MachineWormModifyP%RollerRough, this%MachineWormModifyP%MachineWormObj,this%MachineWormModifyP%MachineModifyObj,filePath//'ECC.NC') 
+
     if(abs(gear%UYOffset)>0.001 .or. abs(gear%UZOffset)>0.001) then
         TmpMachineDev%ThetaCX=0
         TmpMachineDev%CUX=0
@@ -436,5 +439,98 @@
     end subroutine GenMachineReferPointCoor_TAN
     
     
+    
+    !TCA函数接口
+    !EaseOff曲面
+    subroutine GenGearPairEaseOffData_TAN(this,InGearPairPara,filePath)
+    implicit none
+        type(FaceGearMain_Tan),intent(inout)::this
+        type(FaceGearPairInput_Tan)::InGearPairPara
+        character(len=*), intent(in) :: filePath
+        integer::tmpSideNotation
+        real,allocatable::ptmpStorage(:)
+        !基本齿面
+        allocate(ptmpStorage(3))
+        ptmpStorage(1)=InGearPairPara%VOffset
+        ptmpStorage(2)=InGearPairPara%HOffset
+        ptmpStorage(3)=InGearPairPara%JOffset
+        InGearPairPara%VOffset =0d0
+        InGearPairPara%HOffset =0d0
+        InGearPairPara%JOffset =0d0
+        tmpSideNotation=InGearPairPara%SideNotation
+        InGearPairPara%SideNotation=1
+        !初始化原始齿面数据
+        call FaceGearPairMachine_ThoeryInit_TAN(this,InGearPairPara)
+        call this%TCAObject%init()
+        !生成TCA分析模型所需的两个齿面，注意这里是修形后的齿面
+        call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,InGearPairPara,this%GearSideP%FaceGear%ModifySurf,InGearPairPara%HOffset)
+        call GenAndExportFaceGearEaseOffSurfByObj_TAN(this%TCAObject,filePath//'EaseOffFaceP\')
+        InGearPairPara%SideNotation=-1
+        call FaceGearPairMachine_ThoeryInit_TAN(this,InGearPairPara)
+        call this%TCAObject%init()
+        call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,InGearPairPara,this%GearSideN%FaceGear%ModifySurf,InGearPairPara%HOffset)
+        call GenAndExportFaceGearEaseOffSurfByObj_TAN(this%TCAObject,filePath//'EaseOffFaceN\')
+        InGearPairPara%SideNotation=tmpSideNotation
+        InGearPairPara%VOffset =ptmpStorage(1)
+        InGearPairPara%HOffset =ptmpStorage(2)
+        InGearPairPara%JOffset =ptmpStorage(3)
+        deallocate(ptmpStorage)
+        !
+        !
+        !
+        !gear%SideNotation=tmpSideNotation
+        !
+        !!生成TCA分析模型所需的两个齿面，注意这里是修形后的齿面
+        !call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,gear,this%GearSideP%FaceGear%ModifySurf,gear%HOffset)
+        !
+        !!生成渐开线齿面，这里是标准齿面，后续要添加修形渐开线齿面
+        !call FaceGearTCA_GetInvGearSurf_TAN(this%TCAObject,gear,this%GearSideP%FaceGear%RMean)
+        !call ExportUGSurfPoint(this%TCAObject%InvGearSurf%SurfCoef(:,1::2,1::2),filePath//'TCAInvSurfP.dat')
+        !call ExportUGSurfPoint(this%TCAObject%ModifyFaceSurf%SurfCoef(:,1::2,1::2),filePath//'TCAFaceSurfP.dat')
+        
+
+    return
+    end subroutine GenGearPairEaseOffData_TAN
+    
+    subroutine GenGearPairTCAData_TAN(this,gear,filePath)
+    implicit none
+        type(FaceGearMain_Tan),intent(inout)::this
+        type(FaceGearPairInput_Tan)::gear
+        character(len=*), intent(in) :: filePath
+        integer::tmpSideNotation
+        real,allocatable::pTmpTCADataTable(:,:)
+        tmpSideNotation=gear%SideNotation
+        !初始化原始齿面数据
+        gear%SideNotation=1
+        call FaceGearPairMachine_ThoeryInit_TAN(this,gear)        
+        !第1面
+        call this%TCAObject%init()
+        !生成TCA分析模型所需的两个齿面，注意这里是修形后的齿面
+        call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,gear,this%GearSideP%FaceGear%ModifySurf,gear%HOffset)
+        !生成渐开线齿面，这里是标准齿面，后续要添加修形渐开线齿面
+        call FaceGearTCA_GetInvGearSurf_TAN(this%TCAObject,gear,this%GearSideP%FaceGear%RMean)
+        call ExportUGSurfPoint(this%TCAObject%InvGearSurf%SurfCoef(:,1::2,1::2),filePath//'TCAInvSurfP.dat')
+        call ExportUGSurfPoint(this%TCAObject%ModifyFaceSurf%SurfCoef(:,1::2,1::2),filePath//'TCAFaceSurfP.dat')
+        !传动误差和接触区综合函数
+        call GenMajorAxisAndTransErrorData_TAN(this%TCAObject,21,[1,1],pTmpTCADataTable)
+        call ExportMatrixToFile_Tan(pTmpTCADataTable,filePath//'TCAAngTransErrorContPointMajorAxisPointP.dat',1)
+        deallocate(pTmpTCADataTable)
+        !第2面
+        gear%SideNotation=-1
+        call this%TCAObject%init()
+        !生成TCA分析模型所需的两个齿面，注意这里是修形后的齿面
+        call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,gear,this%GearSideN%FaceGear%ModifySurf,gear%HOffset)
+        !生成渐开线齿面，这里是标准齿面，后续要添加修形渐开线齿面
+        call FaceGearTCA_GetInvGearSurf_TAN(this%TCAObject,gear,this%GearSideN%FaceGear%RMean)
+        call ExportUGSurfPoint(this%TCAObject%InvGearSurf%SurfCoef(:,1::2,1::2),filePath//'TCAInvSurfN.dat')
+        call ExportUGSurfPoint(this%TCAObject%ModifyFaceSurf%SurfCoef(:,1::2,1::2),filePath//'TCAFaceSurfN.dat')
+        !传动误差和接触区综合函数
+        call GenMajorAxisAndTransErrorData_TAN(this%TCAObject,21,[-1,-1],pTmpTCADataTable)
+        call ExportMatrixToFile_Tan(pTmpTCADataTable,filePath//'TCAAngTransErrorContPointMajorAxisPointN.dat',1)
+        deallocate(pTmpTCADataTable)
+        gear%SideNotation=tmpSideNotation
+
+    return
+    end subroutine GenGearPairTCAData_TAN
 
     end module TAN_FaceGearMain

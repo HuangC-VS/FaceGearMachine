@@ -200,7 +200,14 @@ contains
         end if
         
         call ResultCoorList%init(5, InSw0PointList%size)
-        
+        !!²âÊÔ´úÂë£¬ÐèÒªÉ¾³ý
+        !call InMachineModifyObj%FGetMachineCoorExternal( &
+        !    175.08, &
+        !    0d0, &
+        !    -InRollerObj%Da / 2d0, &
+        !    -TmpRollerZ, &
+        !    0d0, &
+        !    machineCoordinates)
         do i = 1, InSw0PointList%size
             call InMachineModifyObj%FGetMachineCoorExternal( &
                 InSw0PointList%data(1, i), &
@@ -274,7 +281,7 @@ contains
                 TmpInvXYLineListInSw0P(i), &
                 TmpInvXYLineListInSw0N(i))
         end do
-        
+        !write(6.*) TmpInvXYLineListInSw0P(1)%data
         ! Convert to one-way lists
         call FConvertOneWayPointToDoubleWayList_TAN(TmpInvXYLineListInSw0P, TmpInvXYLineListInSw0POneWay)
         call FConvertOneWayPointToDoubleWayList_TAN(TmpInvXYLineListInSw0N, TmpInvXYLineListInSw0NOneWay)
