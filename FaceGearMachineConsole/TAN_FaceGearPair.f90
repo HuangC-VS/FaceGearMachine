@@ -9,60 +9,61 @@ module TAN_FaceGearPair
     use TAN_FaceRoller
     use TAN_FaceWorm
     use TAN_FaceGear
+    use HC_NewAddedParam
     implicit none
     type::FaceGearPairInput_Tan
-        !³ÝÂÖ¸±»ù±¾²ÎÊý
-        integer:: SideNotation=1  !¶ÔÓ¦³ÝÂÖÃæ£¬1-ZÕýÏòÃæ£¬-1-Z·´ÏòÃæ
-        real:: beta=-90*degree  !Ãæ³ÝÂÖÖáÏßÓëÎÏ¸ËÖáÏß¼Ð½Ç£¬µ¥Î»¶È
-        real:: alphan=25*degree  !³ÝÂÖ·¨ÏòÑ¹Á¦½Ç£¬µ¥Î»¶È
-        real:: Mn=1.d0  !Ä£Êý
-        real:: Z1=23.d0  !Ð¡³ÝÂÖ³ÝÊý
-        real:: Z12= 23.0d0!Ô­Ê¼Ð¡ÂÖ³ÝÊý
-        real:: Z2=86.d0  !Ãæ³ÝÂÖ³ÝÊý
-        real:: BB=20.d0  !³Ý¿í
-        real:: HaX=1.25d0  !¶¥¸ßÏµÊý
-        real:: HfX=1.d0  !¸ù¸ßÏµÊý
-        real:: R1=162 !Ãæ³ÝÂÖÄÚ¾¶
-        real:: R2=182 !Ãæ³ÝÂÖÍâ¾¶
-        real:: InvNormalModify=0.0!·¨ÏòÐÞÐÎÁ¿
-        !¹öÂÖ»ù±¾²ÎÊý
-        real:: Dg=160.d0  !¹öÂÖÖ±¾¶
-        real:: AlphanTooth=20.0*degree  !¹öÂÖ·¨ÏòÑ¹Á¦½Ç
-        real:: Sg=1.3d0  !¹öÂÖ³Ý¶¥ºñ
-        real:: Hg=1.0d0  !¹öÂÖ³Ý¸ßÊÕËõÁ¿
-        real:: Tg=45.d0  !¹öÂÖ¿í¶È
+        !ï¿½ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        integer:: SideNotation=1  !ï¿½ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½ï¿½æ£¬1-Zï¿½ï¿½ï¿½ï¿½ï¿½æ£¬-1-Zï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        real:: beta=-90*degree  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸ï¿½ï¿½ï¿½ï¿½ß¼Ð½Ç£ï¿½ï¿½ï¿½Î»ï¿½ï¿½
+        real:: alphan=25*degree  !ï¿½ï¿½ï¿½Ö·ï¿½ï¿½ï¿½Ñ¹ï¿½ï¿½ï¿½Ç£ï¿½ï¿½ï¿½Î»ï¿½ï¿½
+        real:: Mn=1.d0  !Ä£ï¿½ï¿½
+        real:: Z1=23.d0  !Ð¡ï¿½ï¿½ï¿½Ö³ï¿½ï¿½ï¿½
+        real:: Z12= 23.0d0!Ô­Ê¼Ð¡ï¿½Ö³ï¿½ï¿½ï¿½
+        real:: Z2=86.d0  !ï¿½ï¿½ï¿½ï¿½Ö³ï¿½ï¿½ï¿½
+        real:: BB=20.d0  !ï¿½Ý¿ï¿½
+        real:: HaX=1.25d0  !ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½
+        real:: HfX=1.d0  !ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½
+        real:: R1=162 !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ú¾ï¿½
+        real:: R2=182 !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½â¾¶
+        real:: InvNormalModify=0.0!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        !ï¿½ï¿½ï¿½Ö»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        real:: Dg=160.d0  !ï¿½ï¿½ï¿½ï¿½Ö±ï¿½ï¿½
+        real:: AlphanTooth=20.0*degree  !ï¿½ï¿½ï¿½Ö·ï¿½ï¿½ï¿½Ñ¹ï¿½ï¿½ï¿½ï¿½
+        real:: Sg=1.3d0  !ï¿½ï¿½ï¿½Ö³Ý¶ï¿½ï¿½ï¿½
+        real:: Hg=1.0d0  !ï¿½ï¿½ï¿½Ö³Ý¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        real:: Tg=45.d0  !ï¿½ï¿½ï¿½Ö¿ï¿½ï¿½
         real:: Ypm=-247.5
-        !ÎÏ¸Ë»ù±¾²ÎÊý
-        real:: Dwa0=250.16d0  !ÎÏ¸Ë³õÊ¼´ó¾¶
-        real:: DaWorm=250d0  !ÎÏ¸Ë´ó¾¶
-        real:: Tw=42.d0  !ÎÏ¸ËÃ«Å÷ºñ¶È
-        real:: S=41.d0  !ÎÏ¸ËÈÐ¿í
-        real::deltaS=0.02!°ë¾¶·½ÏòµÄÐÞÕû½ø¸øÁ¿
-        real::SideTolerence=0.08!É°ÂÖµ±Ç°ÓàÁ¿RL£¬Í¼16
-        real:: DeltaDepthForCylinda=0.02d0  !ÎÏ¸ËÍâÔ²ÐÞÕû³Ôµ¶Á¿        
-        real:: WormN=1.d0  !ÎÏ¸Ë³ÝÊý
-        integer::SpiralNotation=-1!ÐýÏò±êÊ¶£¬-1ÓÒÐý£¬1×óÐý    
-        !»ú´²»ù±¾²ÎÊý,»ùÓÚMachineBase_TAN£¬»ú´²»ù±¾²ÎÊý½á¹¹Ìå
-        real :: ypw = -247.5d0           ! ¹öÂÖ»ù×¼Î»ÖÃ
-        real :: ycw = -196.165d0         ! É°ÂÖ»ù×¼Î»ÖÃ
-        real :: zbd = 1068.443d0         ! ÖáÏò»ù×¼Î»ÖÃ
-        real :: transsp = 0d0            ! ´«¶¯²ÎÊý
-        real :: xbc = 0.068d0            ! XÖáÆ«ÖÃ
-        real :: t = 60d0                 ! ºñ¶È²ÎÊýT
-        real :: tf = 57d0                ! ºñ¶È²ÎÊýTf
-        real :: deltaac = 0.48d0         ! AC·½ÏòÆ«²î
-        real :: deltaab = -0.5d0         ! AB·½ÏòÆ«²î         
-        !¼Ó¹¤²ÎÊýÉèÖÃ
-        integer::Niap=41!ÂÝÐýÏßÊý
-        real::z0=0d0!³õÊ¼¶Ôµ¶Ê±Z×ø±ê£¬Ó¦¶ÔÓ¦³Ý¶¥Î»ÖÃ
-        real::CInit=0d0!³õÊ¼¶Ôµ¶Ê±CÖáÎ»ÖÃ
-        real::StartDepth=7.7!Ä¥Ï÷Éî¶È
-        real::TargeDepth=9!Ä¥Ï÷Éî¶È
-        real::DepthIncr=0.01!Ä¥Ï÷Éî¶ÈÔöÁ¿
-        real::GrindSpeed=2000!É°ÂÖ×ªËÙ
-        real::GrindFeedSpeed=16!½øµ¶ËÙ¶È
-        real::WormModifySpeed=0d0!ÎÏ¸ËÐÞÕû×ªËÙ
-        !²âÁ¿²ÎÊýÉèÖÃ
+        !ï¿½Ï¸Ë»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        real:: Dwa0=250.16d0  !ï¿½Ï¸Ë³ï¿½Ê¼ï¿½ï¿½
+        real:: DaWorm=250d0  !ï¿½Ï¸Ë´ï¿½
+        real:: Tw=42.d0  !ï¿½Ï¸ï¿½Ã«ï¿½ï¿½ï¿½ï¿½ï¿½
+        real:: S=41.d0  !ï¿½Ï¸ï¿½ï¿½Ð¿ï¿½
+        real::deltaS=0.02!ï¿½ë¾¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        real::SideTolerence=0.08!É°ï¿½Öµï¿½Ç°ï¿½ï¿½ï¿½ï¿½RLï¿½ï¿½Í¼16
+        real:: DeltaDepthForCylinda=0.02d0  !ï¿½Ï¸ï¿½ï¿½ï¿½Ô²ï¿½ï¿½ï¿½ï¿½ï¿½Ôµï¿½ï¿½ï¿½        
+        real:: WormN=1.d0  !ï¿½Ï¸Ë³ï¿½ï¿½ï¿½
+        integer::SpiralNotation=-1!ï¿½ï¿½ï¿½ï¿½ï¿½Ê¶ï¿½ï¿½-1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½1ï¿½ï¿½ï¿½ï¿½    
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½MachineBase_TANï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á¹¹ï¿½ï¿½
+        real :: ypw = -247.5d0           ! ï¿½ï¿½ï¿½Ö»ï¿½×¼Î»ï¿½ï¿½
+        real :: ycw = -196.165d0         ! É°ï¿½Ö»ï¿½×¼Î»ï¿½ï¿½
+        real :: zbd = 1068.443d0         ! ï¿½ï¿½ï¿½ï¿½ï¿½×¼Î»ï¿½ï¿½
+        real :: transsp = 0d0            ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        real :: xbc = 0.068d0            ! Xï¿½ï¿½Æ«ï¿½ï¿½
+        real :: t = 60d0                 ! ï¿½ï¿½È²ï¿½ï¿½ï¿½T
+        real :: tf = 57d0                ! ï¿½ï¿½È²ï¿½ï¿½ï¿½Tf
+        real :: deltaac = 0.48d0         ! ACï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½
+        real :: deltaab = -0.5d0         ! ABï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½         
+        !ï¿½Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        integer::Niap=41!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        real::z0=0d0!ï¿½ï¿½Ê¼ï¿½Ôµï¿½Ê±Zï¿½ï¿½ï¿½ê£¬Ó¦ï¿½ï¿½Ó¦ï¿½Ý¶ï¿½Î»ï¿½ï¿½
+        real::CInit=0d0!ï¿½ï¿½Ê¼ï¿½Ôµï¿½Ê±Cï¿½ï¿½Î»ï¿½ï¿½
+        real::StartDepth=7.7!Ä¥ï¿½ï¿½ï¿½ï¿½ï¿½
+        real::TargeDepth=9!Ä¥ï¿½ï¿½ï¿½ï¿½ï¿½
+        real::DepthIncr=0.01!Ä¥ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        real::GrindSpeed=2000!É°ï¿½ï¿½×ªï¿½ï¿½
+        real::GrindFeedSpeed=16!ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶ï¿½
+        real::WormModifySpeed=0d0!ï¿½Ï¸ï¿½ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         real::DeltaRIn
         real::DeltaROut
         real::HDeltaGen
@@ -73,34 +74,34 @@ module TAN_FaceGearPair
         real::H2
         integer::MeasureRCount
         integer::MeasureHCount
-        !·´ËãÊ±Ô­Ê¼ÐÞÕû²ÎÊý
-        integer::IsSetWormModifyPara=1!ÊÇ·ñÉè¶¨Ô­Ê¼ÎÏ¸ËÐÞÕûÏµÊý,1-Éè¶¨£¬0-²»Éè¶¨
-        real::A0P !µÚÒ»Ãæ0½×ÐÞÕûÏµÊý£¬Ò²Òª×÷ÎªÊä³ö
-        real::A1P !µÚÒ»Ãæ1½×ÐÞÕûÏµÊý£¬Ò²Òª×÷ÎªÊä³ö
-        real::A2P !µÚÒ»Ãæ2½×ÐÞÕûÏµÊý£¬Ò²Òª×÷ÎªÊä³ö
-        real::A0N !µÚ¶þÃæ0½×ÐÞÕûÏµÊý£¬Ò²Òª×÷ÎªÊä³ö
-        real::A1N !µÚ¶þÃæ1½×ÐÞÕûÏµÊý£¬Ò²Òª×÷ÎªÊä³ö
-        real::A2N !µÚ¶þÃæ2½×ÐÞÕûÏµÊý£¬Ò²Òª×÷ÎªÊä³ö
-        real::UYOffset !3½×ÐÞÕûÏµÊý
-        real::UZOffset !4½×ÐÞÕûÏµÊý
-        real::ReferPointX !²Î¿¼µãX×ø±ê
-        real::ReferPointY !²Î¿¼µãY×ø±ê
-        !TCA·ÖÎö²ÎÊý
-        real::VOffset=0d0!Ð¡³ÝÂÖÖáÏòÆ«ÖÃÁ¿
-        real::HOffset=0d0!Ãæ³ÝÂÖÖáÏòÆ«ÖÃÁ¿
-        real::JOffset=0d0!Ð¡ÂÖÖáÏß·½ÏòÆ«ÖÃÁ¿
-        !Êä³ö²¿·Ö
-        real::WormMinWidth=0d0  !ÎÏ¸Ë×îÐ¡¿í¶È
-        !²»ÐèÒªÊäÈë²¿·Ö
-        real:: OverCutLengthForCylinda=2d0  !ÎÏ¸ËÍâÔ²Á½¶Ë³¬ÇÐÁ¿
-        real:: ExCircleThetaIncr=0.3d0  !³µÍâÔ²Ê±½Ç¶È·Ö¸î¶ÈÊý
-        integer::RoughCutCount=3  !´ÖÇÐ½Ç¶È·Ö¸îÊý
-        integer:: TheoryInvGearRowCount=21  !³Ý¿í·½ÏòµãÁ¿
-        integer:: TheoryInvGearColCount=11  !³Ý¸ß·½ÏòµãÁ¿
-        integer:: TheoryFaceGearRowCount=21  !³Ý¿í·½ÏòµãÁ¿
-        integer:: TheoryFaceGearColCount=11  !³Ý¸ß·½ÏòµãÁ¿
-        integer:: TheoryWormRowCount=101  !³Ý¿í·½ÏòµãÁ¿
-        integer:: TheoryWormColCount=61  !³Ý¸ß·½ÏòµãÁ¿
+        !ï¿½ï¿½ï¿½ï¿½Ê±Ô­Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        integer::IsSetWormModifyPara=1!ï¿½Ç·ï¿½ï¿½è¶¨Ô­Ê¼ï¿½Ï¸ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½,1-ï¿½è¶¨ï¿½ï¿½0-ï¿½ï¿½ï¿½è¶¨
+        real::A0P !ï¿½ï¿½Ò»ï¿½ï¿½0ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ï¿½Ò²Òªï¿½ï¿½Îªï¿½ï¿½ï¿½
+        real::A1P !ï¿½ï¿½Ò»ï¿½ï¿½1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ï¿½Ò²Òªï¿½ï¿½Îªï¿½ï¿½ï¿½
+        real::A2P !ï¿½ï¿½Ò»ï¿½ï¿½2ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ï¿½Ò²Òªï¿½ï¿½Îªï¿½ï¿½ï¿½
+        real::A0N !ï¿½Ú¶ï¿½ï¿½ï¿½0ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ï¿½Ò²Òªï¿½ï¿½Îªï¿½ï¿½ï¿½
+        real::A1N !ï¿½Ú¶ï¿½ï¿½ï¿½1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ï¿½Ò²Òªï¿½ï¿½Îªï¿½ï¿½ï¿½
+        real::A2N !ï¿½Ú¶ï¿½ï¿½ï¿½2ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ï¿½Ò²Òªï¿½ï¿½Îªï¿½ï¿½ï¿½
+        real::UYOffset !3ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½
+        real::UZOffset !4ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½
+        real::ReferPointX !ï¿½Î¿ï¿½ï¿½ï¿½Xï¿½ï¿½ï¿½ï¿½
+        real::ReferPointY !ï¿½Î¿ï¿½ï¿½ï¿½Yï¿½ï¿½ï¿½ï¿½
+        !TCAï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        real::VOffset=0d0!Ð¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½
+        real::HOffset=0d0!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½
+        real::JOffset=0d0!Ð¡ï¿½ï¿½ï¿½ï¿½ï¿½ß·ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        real::WormMinWidth=0d0  !ï¿½Ï¸ï¿½ï¿½ï¿½Ð¡ï¿½ï¿½ï¿½
+        !ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½ï¿½ë²¿ï¿½ï¿½
+        real:: OverCutLengthForCylinda=2d0  !ï¿½Ï¸ï¿½ï¿½ï¿½Ô²ï¿½ï¿½ï¿½Ë³ï¿½ï¿½ï¿½ï¿½ï¿½
+        real:: ExCircleThetaIncr=0.3d0  !ï¿½ï¿½ï¿½ï¿½Ô²Ê±ï¿½Ç¶È·Ö¸ï¿½ï¿½ï¿½ï¿½
+        integer::RoughCutCount=3  !ï¿½ï¿½ï¿½Ð½Ç¶È·Ö¸ï¿½ï¿½ï¿½
+        integer:: TheoryInvGearRowCount=21  !ï¿½Ý¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        integer:: TheoryInvGearColCount=11  !ï¿½Ý¸ß·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        integer:: TheoryFaceGearRowCount=21  !ï¿½Ý¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        integer:: TheoryFaceGearColCount=11  !ï¿½Ý¸ß·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        integer:: TheoryWormRowCount=101  !ï¿½Ý¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        integer:: TheoryWormColCount=61  !ï¿½Ý¸ß·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     end type
     type::FaceGearPair_Tan
         real::i21
@@ -108,14 +109,14 @@ module TAN_FaceGearPair
         !real::i2w
         !real::iw1
         !real::iw2
-        !real::iwg2!µÚÁù²½¼Ó¹¤Ê±ÐéÄâ³ÝÂÖÓëÎÏ¸Ë´«¶¯±È
-        type(InvGear_Tan)::InvGear  ! ÐÂµÄºÏ²¢ÀàÌæ»»Ô­ÓÐµÄStandardInvºÍThoeryModifyInvGear
-        !type(InvGear_Tan)::StandardInvGear  ! ±ê×¼½¥¿ªÏß³ÝÂÖ
+        !real::iwg2!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó¹ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸Ë´ï¿½ï¿½ï¿½ï¿½ï¿½
+        type(InvGear_Tan)::InvGear  ! ï¿½ÂµÄºÏ²ï¿½ï¿½ï¿½ï¿½æ»»Ô­ï¿½Ðµï¿½StandardInvï¿½ï¿½ThoeryModifyInvGear
+        !type(InvGear_Tan)::StandardInvGear  ! ï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½ï¿½
         type(FaceGear_Tan)::FaceGear
         !type(FaceCutPara_Tan)::CutPara
         !type(FaceRoller_Tan)::Roller
         type(FaceWorm_Tan)::Worm
-        !¸¨Öú¼ÆËãÏî
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         !real::cos_a
         !real::sin_a
         !real::cos2_a
@@ -128,12 +129,12 @@ module TAN_FaceGearPair
     end type FaceGearPair_Tan
 
 contains
-    !É¾³ý³ÝÂÖ¿Õ¼ä
+    !É¾ï¿½ï¿½ï¿½ï¿½ï¿½Ö¿Õ¼ï¿½
     subroutine DeleteTheorySurfSpace_Tan(FaceSurfName)    
     implicit none
     type(FaceGearPair_Tan)::FaceSurfName
     call DeleteTheoryFaceGearSurfSpace_Tan(FaceSurfName%FaceGear)    
-    call FaceSurfName%InvGear%DeleteSpace()  ! Ê¹ÓÃÐÂµÄºÏ²¢ÀàµÄÉ¾³ý·½·¨
+    call FaceSurfName%InvGear%DeleteSpace()  ! Ê¹ï¿½ï¿½ï¿½ÂµÄºÏ²ï¿½ï¿½ï¿½ï¿½É¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     call DeleteWormSpace_Tan(FaceSurfName%Worm) 
     FaceSurfName%CreatMethod=0
     return
@@ -143,20 +144,20 @@ contains
     use TAN_InvGear
     implicit none
     type(FaceGearPair_Tan)::OutFaceGear
-    ! µ÷ÓÃ¸÷×é¼þµÄ¼ÆËã·½·¨
-    call OutFaceGear%InvGear%CalcPara(OutFaceGear%FaceGear%Z2,pi-abs(OutFaceGear%FaceGear%beta))  ! ¸üÐÂÎªÊ¹ÓÃÐÂµÄºÏ²¢Àà
+    ! ï¿½ï¿½ï¿½Ã¸ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½ï¿½ã·½ï¿½ï¿½
+    call OutFaceGear%InvGear%CalcPara(OutFaceGear%FaceGear%Z2,pi-abs(OutFaceGear%FaceGear%beta))  ! ï¿½ï¿½ï¿½ï¿½ÎªÊ¹ï¿½ï¿½ï¿½ÂµÄºÏ²ï¿½ï¿½ï¿½
     call OutFaceGear%FaceGear%CalcPara(OutFaceGear%InvGear)
-    ! ÉèÖÃÆäËû²ÎÊý
-    OutFaceGear%InvGear%NormalPlus=-SIGN(1d0,OutFaceGear%InvGear%alphan)  ! ¸üÐÂÎªÊ¹ÓÃÐÂµÄºÏ²¢ÀàµÄNormalPlusÊôÐÔ 
+    ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    OutFaceGear%InvGear%NormalPlus=-SIGN(1d0,OutFaceGear%InvGear%alphan)  ! ï¿½ï¿½ï¿½ï¿½ÎªÊ¹ï¿½ï¿½ï¿½ÂµÄºÏ²ï¿½ï¿½ï¿½ï¿½NormalPlusï¿½ï¿½ï¿½ï¿½ 
     return
     end subroutine
-    !¸ù¾ÝFaceGearPairInput_Tan¶¨ÒåºÍ¼ÆËã³ÝÂÖ¸±»ù±¾²ÎÊý
+    !ï¿½ï¿½ï¿½ï¿½FaceGearPairInput_Tanï¿½ï¿½ï¿½ï¿½Í¼ï¿½ï¿½ï¿½ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine DefineFaceGearPairParaByObj_Tan(InFaceGearPairInput,OutFaceGear)
     implicit none
     type(FaceCutPara_Tan)::TestCut
     type(FaceGearPairInput_Tan)::InFaceGearPairInput
     class(FaceGearPair_Tan)::OutFaceGear
-    !¶¨Òå³ÝÂÖ¸±»ù±¾²ÎÊý
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     call OutFaceGear%InvGear%DefinePara(InFaceGearPairInput%SideNotation,&
         InFaceGearPairInput%SideNotation*abs(InFaceGearPairInput%alphan),&
         InFaceGearPairInput%Mn,&
@@ -175,25 +176,25 @@ contains
         InFaceGearPairInput%R2)
     OutFaceGear%i21=real(OutFaceGear%InvGear%Z1)/real(OutFaceGear%FaceGear%Z2)
     call CalTheoryFaceToothParaWithoutPara_Tan(OutFaceGear)  
-    !¼ÆËãÀíÂÛÐÞÐÎÔË¶¯²ÎÊý
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë¶ï¿½ï¿½ï¿½ï¿½ï¿½
     OutFaceGear%InvGear%ModifyCutPara%ItgCoef(3)=FGetA2ByObj(OutFaceGear%InvGear, -InFaceGearPairInput%InvNormalModify*InFaceGearPairInput%SideNotation)
-    !¶¨Òå¹öÂÖ²ÎÊý
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö²ï¿½ï¿½ï¿½
     call OutFaceGear%Worm%Roller%init(InFaceGearPairInput%Sg,InFaceGearPairInput%Dg,InFaceGearPairInput%SideNotation*abs(InFaceGearPairInput%AlphanTooth),InFaceGearPairInput%Hg,InFaceGearPairInput%Tg,inYpw=InFaceGearPairInput%Ypm)    
     call OutFaceGear%Worm%Roller%CalcPara(OutFaceGear%InvGear)
     OutFaceGear%Worm%Roller%rcm=OutFaceGear%Worm%Roller%GetRcm(OutFaceGear%InvGear%hf1)
-    !¶¨ÒåÎÏ¸Ë²ÎÊý
+    !ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸Ë²ï¿½ï¿½ï¿½
     call OutFaceGear%Worm%DefinePara(InFaceGearPairInput%WormN,InFaceGearPairInput%DaWorm,InFaceGearPairInput%SpiralNotation)
     call OutFaceGear%Worm%CutPara%init(OutFaceGear%InvGear%rm1)
     call OutFaceGear%Worm%CalcPara(OutFaceGear%InvGear,OutFaceGear%FaceGear%Z2)  
     return
     end subroutine
-    !Éú³ÉÎÏ¸ËÇúÃæ
+    !ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine GenFaceGearPairWormSurf_Tan(InRowCount,InColCount,OutFaceGear)
     implicit none
     integer::InRowCount,InColCount
     type(FaceGearPair_Tan)::OutFaceGear
     real,allocatable::pTmpThetaG2(:)
-    !µÃµ½ÎÏ¸Ë³ÝÃæ·¶Î§
+    !ï¿½Ãµï¿½ï¿½Ï¸Ë³ï¿½ï¿½æ·¶Î§
     allocate(pTmpThetaG2(4))
     call GetTheoryThetaG2RangeByTAndR_TAN(OutFaceGear%FaceGear,pTmpThetaG2(1:2))
     pTmpThetaG2(3)=minval(pTmpThetaG2(1:2))-0.02
@@ -202,46 +203,47 @@ contains
     return
     end subroutine
 
-    !Éú³É³ÝÂÖ¶Ô»ù±¾³ÝÃæ,°üÀ¨º¬ÐÞÐÎ½¥¿ªÏß×´ÇúÃæÐÎ×´ºÍ¶ÔÓ¦ÎÞÐÞÐÎ±ê×¢Ãæ³ÝÂÖ
-    subroutine GenFaceGearPairBasicFace_Tan(OutFaceGear,InFaceRowCount,InFaceColCount,InWormRowCount,InWormColCount,InOptIsNotSetCutPara,InOptCalSurfNotation)
+    !ï¿½ï¿½ï¿½É³ï¿½ï¿½Ö¶Ô»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î½ï¿½ï¿½ï¿½ï¿½ï¿½×´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×´ï¿½Í¶ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½ï¿½Î±ï¿½×¢ï¿½ï¿½ï¿½ï¿½ï¿½
+    subroutine GenFaceGearPairBasicFace_Tan(OutFaceGear,InFaceRowCount,InFaceColCount,InWormRowCount,InWormColCount,InNewParam,InOptIsNotSetCutPara,InOptCalSurfNotation)
     use TAN_BasicFunction    
     implicit none
     !type(FaceGearPairInput_Tan)::InFaceGearPairInput
     type(FaceGearPair_Tan)::OutFaceGear
     integer::InFaceRowCount,InFaceColCount,InWormRowCount,InWormColCount
-    integer,optional::InOptIsNotSetCutPara !ÓÐÊäÈë¾Í²»ÉèÖÃÎÏ¸Ë¼Ó¹¤²ÎÊý
-    integer,optional::InOptCalSurfNotation !¼ÆËãÇúÃæÀàÐÍ±êÊ¶·û£¬ÎÞÊäÈë£¬È«²¿¼ÆËã£¬0-ÎÏ¸ËÃæºÍÐÞÐÎÃæ³ÝÂÖ¶¼²»¼ÆËã,1-Ö»¼ÆËãÃæ³ÝÂÖ£¬2-Ö»¼ÆËãÎÏ¸ËÃæ
+    type(HC_NewParam_Tan),intent(in)::InNewParam
+    integer,optional::InOptIsNotSetCutPara !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸Ë¼Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½
+    integer,optional::InOptCalSurfNotation !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í±ï¿½Ê¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ë£¬È«ï¿½ï¿½ï¿½ï¿½ï¿½ã£¬0-ï¿½Ï¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,1-Ö»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö£ï¿½2-Ö»ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸ï¿½ï¿½ï¿½
     real::tmpWidth1,tmpWidth2
     !real::tmpThetaG2Min,tmpThetaG2Max
     !real,allocatable::pTmpThetaG2(:)
-    !µ÷ÓÃ¶¨Òå²ÎÊýµÄ×Ó³ÌÐò
+    !ï¿½ï¿½ï¿½Ã¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó³ï¿½ï¿½ï¿½
     !call DefineFaceGearPairParaByObj_Tan(InFaceGearPairInput,OutFaceGear)    
-    !Éú³ÉÐÞÐÎ½¥¿ªÏß³ÝÃæ  
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½ï¿½  
     tmpWidth1=-abs(OutFaceGear%FaceGear%RMin-OutFaceGear%FaceGear%RMean)
     tmpWidth2=abs(OutFaceGear%FaceGear%RMax-OutFaceGear%FaceGear%RMean)
     call GenTheroyModifyInvSurfByRW_Tan(OutFaceGear%InvGear%ra1,OutFaceGear%InvGear%rf1,11,tmpWidth1,tmpWidth2,21,OutFaceGear%InvGear%ModifyCutPara,OutFaceGear%InvGear)    
     
-    !Éú³ÉÀíÂÛÃæ³ÝÂÖ
-    call GenTheroyFaceSurfByRH_Tan(OutFaceGear%FaceGear%RMin,OutFaceGear%FaceGear%RMax,InFaceRowCount,-OutFaceGear%InvGear%ra1,-OutFaceGear%InvGear%rf1,InFaceColCount,OutFaceGear%InvGear,OutFaceGear%FaceGear)
-    !Éú³É¹ý¶ÉÇúÏß
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    call GenTheroyFaceSurfByRH_Tan(OutFaceGear%FaceGear%RMin,OutFaceGear%FaceGear%RMax,InFaceRowCount,-OutFaceGear%InvGear%ra1,-OutFaceGear%InvGear%rf1,InFaceColCount,OutFaceGear%InvGear,OutFaceGear%FaceGear,InNewParam)
+    !ï¿½ï¿½ï¿½É¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     call GenTransitionCurve_TAN(OutFaceGear%FaceGear,21,OutFaceGear%FaceGear%TransitionLineByR,OutFaceGear%FaceGear%TransitionRHLineByR)
     if(present(InOptCalSurfNotation)) then
         if(InOptCalSurfNotation==1) then
-            !Éú³ÉÐÞÐÎ³ÝÃæ
-            call GenModifyFaceSurfByInternalRH_Tan(InFaceRowCount,InFaceColCount,OutFaceGear%FaceGear)
+            !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î³ï¿½ï¿½ï¿½
+            call GenModifyFaceSurfByInternalRH_Tan(InFaceRowCount,InFaceColCount,OutFaceGear%FaceGear,InNewParam)
         else if(InOptCalSurfNotation==2) then
-            !Éú³ÉÎÏ¸ËÃæ
+            !ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸ï¿½ï¿½ï¿½
             call GenFaceGearPairWormSurf_Tan(InWormRowCount,InWormColCount,OutFaceGear)  
         else
         end if             
     else
-        !Éú³É³õ²½µÄÎÏ¸ËÃæ
+        !ï¿½ï¿½ï¿½É³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸ï¿½ï¿½ï¿½
         call GenFaceGearPairWormSurf_Tan(InWormRowCount,InWormColCount,OutFaceGear)  
-        !Éú³ÉÐÞÐÎ³ÝÃæ
-        call GenModifyFaceSurfByInternalRH_Tan(InFaceRowCount,InFaceColCount,OutFaceGear%FaceGear)
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î³ï¿½ï¿½ï¿½
+        call GenModifyFaceSurfByInternalRH_Tan(InFaceRowCount,InFaceColCount,OutFaceGear%FaceGear,InNewParam)
     end if
 
-    !Éú³É¶ÔÓ¦ÐÞÐÎÃæ³ÝÂÖµÄÎÏ¸ËÃæ¼Ó¹¤²ÎÊý
+    !ï¿½ï¿½ï¿½É¶ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµï¿½ï¿½Ï¸ï¿½ï¿½ï¿½Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½
     !write(6,*) OutFaceGear%Worm%CutPara%ItgCoef
     if(present(InOptIsNotSetCutPara)) then
     else
@@ -252,7 +254,7 @@ contains
     return
     end subroutine
     
-    !!Éú³É³ÝÂÖ¶ÔÃæ³ÝÂÖÐÞÐÎ³ÝÃæ
+    !!ï¿½ï¿½ï¿½É³ï¿½ï¿½Ö¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î³ï¿½ï¿½ï¿½
     !subroutine GenFaceGearPairModifyFace_Tan(InRowCount,InColCount,OutFaceGearPair)
     !use TAN_BasicFunction    
     !implicit none
@@ -261,18 +263,18 @@ contains
     !real::tmpWidth,tmpThetaG2Min,tmpThetaG2Max
     !real,allocatable::pTmpThetaG2(:)
     !
-    !!Éú³É½¥¿ªÏß³ÝÂÖ
+    !!ï¿½ï¿½ï¿½É½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½ï¿½
     !tmpWidth=abs(OutFaceGear%FaceGear%RMax-OutFaceGear%FaceGear%RMean)
     !call GenTheroyModifyInvSurfByRW_Tan(OutFaceGear%InvGear%ra1,OutFaceGear%InvGear%rf1,11,-tmpWidth,tmpWidth,21,OutFaceGear%Worm%CutPara,OutFaceGear%InvGear)
     !
     !
     !
-    !!µ÷ÓÃ¶¨Òå²ÎÊýµÄ×Ó³ÌÐò
+    !!ï¿½ï¿½ï¿½Ã¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó³ï¿½ï¿½ï¿½
     !!call DefineFaceGearPairParaByObj_Tan(InFaceGearPairInput,OutFaceGear)
-    !!Ãæ³ÝÂÖ
-    !!Éú³ÉRHÍø¸ñ
+    !!ï¿½ï¿½ï¿½ï¿½ï¿½
+    !!ï¿½ï¿½ï¿½ï¿½RHï¿½ï¿½ï¿½ï¿½
     !call GenTheroyFaceSurfByRH_Tan(OutFaceGear%FaceGear%RMin,OutFaceGear%FaceGear%RMax,21,-OutFaceGear%InvGear%ra1,-OutFaceGear%InvGear%rf1,11,OutFaceGear%InvGear,OutFaceGear%FaceGear)
-    !!,182.,21,-51.,-42.,11,testFaceGear%InvGear,OutFaceGear%FaceGear)
+    !!,182.,21,-51.,-42.,11,testFaceGear%InvGear,OutFaceGear%FaceGear
     !!call ExportUGSurfPoint(OutFaceGear%FaceGear%Surf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FFaceSurf.dat')
     !
     !!call ExportUGSurfPoint(OutFaceGear%InvGear%Surf,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FInvSurf.dat')
@@ -288,14 +290,14 @@ contains
     !end subroutine GenFaceGearPairModifyFace_Tan
     
 
-    !ÔÚÎÄ¼þÖÐÊä³ö³ÝÂÖ¶Ô»ù±¾³ÝÃæ
+    !ï¿½ï¿½ï¿½Ä¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¶Ô»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine ExportFaceGearPairBasicFaceToFile_Tan(InFaceGearPair,OutPath,InOptExportedFaceSurfType,InOptIsExportWorm)
     use TAN_BasicFunction    
     implicit none
     type(FaceGearPair_Tan), intent(in) :: InFaceGearPair
     character(len=*), intent(in) :: OutPath
-    integer,optional::InOptExportedFaceSurfType !²»ÊäÈë¾ÍÊä³öÐÞÐÎ³ÝÃæ£¬·ñÔòÊä³öÎÞÐÞÐÎ³ÝÃæ
-    integer,optional::InOptIsExportWorm !ÊÇ·ñÊä³öÎÏ¸Ë³ÝÃæ£¬ÓÐÊäÈë²ÎÁ¿²ÅÊä³ö
+    integer,optional::InOptExportedFaceSurfType !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î³ï¿½ï¿½æ£¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î³ï¿½ï¿½ï¿½
+    integer,optional::InOptIsExportWorm !ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸Ë³ï¿½ï¿½æ£¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     real,allocatable::pTmpTransitionLineRH(:,:)
     allocate(pTmpTransitionLineRH(2,size(InFaceGearPair%FaceGear%TransitionRHLineByR%Cscoef(:,1::2),2)))
     if(InFaceGearPair%FaceGear%SideNotation==1) then
@@ -311,7 +313,7 @@ contains
         call ExportUGCurvePoint_Tan(InFaceGearPair%FaceGear%TransitionLineByR%Cscoef(:,1::2),OutPath//'TransitionLineP.dat')    
         pTmpTransitionLineRH(1,:)=InFaceGearPair%FaceGear%TransitionRHLineByR%OriginPointPara
         pTmpTransitionLineRH(2,:)=InFaceGearPair%FaceGear%TransitionRHLineByR%Cscoef(1,1::2)
-        call ExportUGCurvePoint_Tan(pTmpTransitionLineRH,OutPath//'TransitionLineRHP.dat') !¹ý¶ÉÇúÏßRH×ø±êÁÐ±í
+        call ExportUGCurvePoint_Tan(pTmpTransitionLineRH,OutPath//'TransitionLineRHP.dat') !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½RHï¿½ï¿½ï¿½ï¿½ï¿½Ð±ï¿½
     else
         if(present(InOptExportedFaceSurfType)) then
             call ExportUGSurfPoint(InFaceGearPair%FaceGear%Surf%SurfCoef(:,1::2,1::2),OutPath//'FaceGearSurfN.dat')
@@ -325,7 +327,7 @@ contains
         call ExportUGCurvePoint_Tan(InFaceGearPair%FaceGear%TransitionLineByR%Cscoef(:,1::2),OutPath//'TransitionLineN.dat') 
         pTmpTransitionLineRH(1,:)=InFaceGearPair%FaceGear%TransitionRHLineByR%OriginPointPara
         pTmpTransitionLineRH(2,:)=InFaceGearPair%FaceGear%TransitionRHLineByR%Cscoef(1,1::2)
-        call ExportUGCurvePoint_Tan(pTmpTransitionLineRH,OutPath//'TransitionLineRHN.dat')  !¹ý¶ÉÇúÏßRH×ø±êÁÐ±í
+        call ExportUGCurvePoint_Tan(pTmpTransitionLineRH,OutPath//'TransitionLineRHN.dat')  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½RHï¿½ï¿½ï¿½ï¿½ï¿½Ð±ï¿½
     end if
     
     deallocate(pTmpTransitionLineRH)

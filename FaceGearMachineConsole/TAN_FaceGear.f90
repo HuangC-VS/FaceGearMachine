@@ -1,4 +1,4 @@
-module TAN_FaceGear
+ï»¿module TAN_FaceGear
     use TAN_CubicSurf
     use TAN_BasicCoef
     use TAN_FaceCutPara
@@ -6,8 +6,9 @@ module TAN_FaceGear
     use TAN_CubicSpline
     use TAN_NumericDiff
     use, intrinsic :: iso_c_binding
+    use HC_NewAddedParam
     implicit none
-    !»ú´²Æ«²îÁ¿
+    !ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½
     type::FaceMachineDev_TAN
         real::ThetaCX=0d0,CUX=0d0,CUY=0d0,CUZ=0d0,betaCorrect=0d0
     end type FaceMachineDev_TAN
@@ -25,35 +26,35 @@ module TAN_FaceGear
         real::delta=0                  ! delta2 -> delta
         real::TransDistance            ! TransDistance (moved from FaceGear_Tan)
         ! New properties moved from FaceGear_Tan
-        real::BB=25!³Ý¿í
-        real::beta=-90*Degree!ÂÝÐý½Ç
-        integer::SideNotation=1!Ãæ±êÊ¶,1¶ÔÓ¦ÕýÏò¼Ó¹¤Ãæ£¬-1¶ÔÓ¦¸ºÏò¼Ó¹¤Ãæ
+        real::BB=25!ï¿½Ý¿ï¿½
+        real::beta=-90*Degree!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        integer::SideNotation=1!ï¿½ï¿½ï¿½Ê¶,1ï¿½ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½Ó¹ï¿½ï¿½æ£¬-1ï¿½ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½Ó¹ï¿½ï¿½ï¿½
         ! Parameters consistent with Inv_Tan
-        real::mmn=4!Ä£Êý
-        real::alphan=25*Degree!Ñ¹Á¦½Ç
-        real::HMean=0!½Úµã¶ÔÓ¦µÄ³Ý¸ß²ÎÊý
-        real::ThetaGForFaceAddAngle=0.0!ÎªÁË´ïµ½³Ýºñ¸øµÄ×ª½Ç
-        type(InvGear_Tan),pointer::InvGearPtr => null()  ! ¹ØÁªµÄ³ÝÂÖ¶ÔÏó
-        !»ú´²×ø±êÆ«²î
+        real::mmn=4!Ä£ï¿½ï¿½
+        real::alphan=25*Degree!Ñ¹ï¿½ï¿½ï¿½ï¿½
+        real::HMean=0!ï¿½Úµï¿½ï¿½Ó¦ï¿½Ä³Ý¸ß²ï¿½ï¿½ï¿½
+        real::ThetaGForFaceAddAngle=0.0!Îªï¿½Ë´ïµ½ï¿½Ýºï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½
+        type(InvGear_Tan),pointer::InvGearPtr => null()  ! ï¿½ï¿½ï¿½ï¿½ï¿½Ä³ï¿½ï¿½Ö¶ï¿½ï¿½ï¿½
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½
         real::RotAngForMachine=0d0
         integer::MachineNormalNotation=1
-        !real,allocatable::DevPointTable(:,:,:)!Æ«²îÇúÃæµã
-        !integer::DevIndex(3)=[2,3,5]!»úÆ÷×ø±êÆ«²î¼ÆÊý
-        integer::DevIndex(2)=[2,3]!»úÆ÷×ø±êÆ«²î¼ÆÊý
-        !real::DevVar(3)=[0.1,0.1,0.02*Degree]!»úÆ÷×ø±ê²î·ÖÖµ
-        real::DevVar(2)=[0.1,0.1]!»úÆ÷×ø±ê²î·ÖÖµ
+        !real,allocatable::DevPointTable(:,:,:)!Æ«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        !integer::DevIndex(3)=[2,3,5]!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½
+        integer::DevIndex(2)=[2,3]!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½
+        !real::DevVar(3)=[0.1,0.1,0.02*Degree]!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµ
+        real::DevVar(2)=[0.1,0.1]!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµ
         integer::MeasureSurfRCount=9, MeasureSurfHCount=5
-        real,allocatable::MeasurePointTable(:,:,:)!²âÁ¿µã×ø±ê,×Ü¹²8Î¬£¬Ç°3Î¬×ø±ê£¬ºó3Î¬·¨Ïß,×îºó2Î¬ÎªRºÍHÖµ
-        type(CubicSurf_Tan)::DevSurf  !Îó²î³ÝÃæ        
-        type(CubicSurf_Tan)::ModifySurf  !ÐÞÐÎ³ÝÃæ
-        type(Spline_Tan)::RootLineByR  !»ùÓÚRµÄ¸ùÇÐÑùÌõÇúÏß
-        type(Spline_Tan)::RootLineRHByH  !»ùÓÚHµÄ¸ùÇÐRHÇúÏß
-        !¹ý¶ÉÇø
+        real,allocatable::MeasurePointTable(:,:,:)!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½Ü¹ï¿½8Î¬ï¿½ï¿½Ç°3Î¬ï¿½ï¿½ï¿½ê£¬ï¿½ï¿½3Î¬ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½2Î¬ÎªRï¿½ï¿½HÖµ
+        type(CubicSurf_Tan)::DevSurf  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½        
+        type(CubicSurf_Tan)::ModifySurf  !ï¿½ï¿½ï¿½Î³ï¿½ï¿½ï¿½
+        type(Spline_Tan)::RootLineByR  !ï¿½ï¿½ï¿½ï¿½Rï¿½Ä¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        type(Spline_Tan)::RootLineRHByH  !ï¿½ï¿½ï¿½ï¿½Hï¿½Ä¸ï¿½ï¿½ï¿½RHï¿½ï¿½ï¿½ï¿½
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         integer::TransitionLineCount=20
-        type(Spline_Tan)::TransitionLineByR  !»ùÓÚRµÄ¹ý¶ÉÇúÏß
-        type(Spline_Tan)::TransitionRHLineByR  !»ùÓÚRµÄ¹ý¶ÉÇúÏß,1Î¬ÇúÏß£¬Êä³öÎªH
-        ! FaceGearRect¾ØÐÎÇøÓò²ÎÊý
-        real,allocatable::FaceGearRect(:,:)  ! (2,2)Ãæ³ÝÂÖ¾ØÐÎÇøÓò²ÎÊý
+        type(Spline_Tan)::TransitionLineByR  !ï¿½ï¿½ï¿½ï¿½Rï¿½Ä¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        type(Spline_Tan)::TransitionRHLineByR  !ï¿½ï¿½ï¿½ï¿½Rï¿½Ä¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,1Î¬ï¿½ï¿½ï¿½ß£ï¿½ï¿½ï¿½ï¿½ÎªH
+        ! FaceGearRectï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        real,allocatable::FaceGearRect(:,:)  ! (2,2)ï¿½ï¿½ï¿½ï¿½Ö¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     contains
         procedure :: DefinePara=>TheoryFaceGearSurf_DefinePara_Tan
         procedure :: CalcParaWithoutInv=>TheoryFaceGearSurf_CalcPara_Tan
@@ -69,8 +70,8 @@ module TAN_FaceGear
     end type
 
     contains
-    !µÚÒ»²¿·Ö£¬»ù±¾²ÎÊý¶¨ÒåÓë¼ÆËã
-    !¶¨ÒåÃæ³ÝÂÖÇúÃæ²ÎÊý
+    !ï¿½ï¿½Ò»ï¿½ï¿½ï¿½Ö£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine TheoryFaceGearSurf_DefinePara_Tan(this,InSideNotation,Inalphan,InMmn,InZ2,Inbeta,InBB,InRMin,InRMax)
     implicit none
     class(FaceGear_Tan)::this
@@ -97,12 +98,12 @@ module TAN_FaceGear
     return
     end subroutine TheoryFaceGearSurf_DefinePara_Tan
 
-    !¼ÆËãÃæ³ÝÂÖÇúÃæ²ÎÊý
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine TheoryFaceGearSurf_CalcPara_Tan(this,InZ1,InStandardInvInitialAngle)
     implicit none
     class(FaceGear_Tan)::this
     real::InZ1,InStandardInvInitialAngle 
-    ! ¼ÆËãÃæ³ÝÂÖÏà¹Ø²ÎÊý
+    ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ø²ï¿½ï¿½ï¿½
     this%delta=ATAN(this%Z2/InZ1)    
     this%i21=InZ1/this%Z2
     this%InitialAngle=this%i21*InStandardInvInitialAngle  
@@ -113,7 +114,7 @@ module TAN_FaceGear
     implicit none
     class(FaceGear_Tan)::this
     type(InvGear_TAN),target::InInv 
-    ! ¼ÆËãÃæ³ÝÂÖÏà¹Ø²ÎÊý
+    ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ø²ï¿½ï¿½ï¿½
     call this%CalcParaWithoutInv(InInv%z1,InInv%InitialAngle)    
     this%HMean=-InInv%rm1
     THIS%InvGearPtr => InInv
@@ -125,7 +126,7 @@ module TAN_FaceGear
     !if(present(InRMax)) then
     !   
     !end if
-    ! ·ÖÅä²¢¼ÆËãFaceGearRect¸ù¾ÝMathematica¹«Ê½
+    ! ï¿½ï¿½ï¿½ä²¢ï¿½ï¿½ï¿½ï¿½FaceGearRectï¿½ï¿½ï¿½ï¿½Mathematicaï¿½ï¿½Ê½
     ! FaceGearRect = {{FaceGearRMin, FaceGearRMax}, {-(da1/2), -(df1/2)}}
     if (.not. allocated(this%FaceGearRect)) then
         allocate(this%FaceGearRect(2,2))
@@ -140,7 +141,7 @@ module TAN_FaceGear
     return
     end subroutine TheoryFaceGearSurf_CalcParaByInv_Tan
 
-    !É¾³ýÀíÂÛÃæ³ÝÂÖÇúÃæ¿Õ¼ä (now as class method)
+    !É¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Õ¼ï¿½ (now as class method)
     subroutine FaceGear_DeleteSpace_Tan(this)  
     implicit none
     class(FaceGear_Tan)::this
@@ -165,7 +166,7 @@ module TAN_FaceGear
     return
     end subroutine FaceGear_DeleteSpace_Tan
     
-    !´´½¨ÀíÂÛÃæ³ÝÂÖÇúÃæ¿Õ¼ä (now as class method)
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Õ¼ï¿½ (now as class method)
     subroutine FaceGear_CreateSpace_Tan(this,InRCount,InHCount)  
     implicit none
     class(FaceGear_Tan)::this
@@ -178,18 +179,18 @@ module TAN_FaceGear
     return
     end subroutine FaceGear_CreateSpace_Tan
 
-    !Îö¹¹º¯Êý
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine FaceGear_Destructor_Tan(this)
     implicit none
     type(FaceGear_Tan), intent(inout) :: this
     call this%DeleteSpace()
-        ! ÇåÀíFaceGearRectÄÚ´æ
+        ! ï¿½ï¿½ï¿½ï¿½FaceGearRectï¿½Ú´ï¿½
     if (ALLOCATED(this%FaceGearRect)) then
         deallocate(this%FaceGearRect)
     end if
     end subroutine FaceGear_Destructor_Tan
 
-    !ÀíÂÛÃæ³ÝÂÖ¿Õ¼ä´´½¨ (legacy wrapper functions for backward compatibility)
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¿Õ¼ä´´ï¿½ï¿½ (legacy wrapper functions for backward compatibility)
     subroutine DeleteTheoryFaceGearSurfSpace_Tan(ObjName)  
     implicit none
     type(FaceGear_Tan)::ObjName
@@ -204,7 +205,7 @@ module TAN_FaceGear
     call ObjName%CreateSpace(InRCount,InHCount)
     return
     end subroutine CreateTheoryFaceGearSurfSpace_Tan
-    !×ø±ê±ä»»¾ØÕó m12
+    !ï¿½ï¿½ï¿½ï¿½ä»»ï¿½ï¿½ï¿½ï¿½ m12
     subroutine FaceGear_M12_Matrix(theta1, beta, i21, matrix)
         implicit none
         real,intent(in) :: beta, theta1, i21
@@ -212,41 +213,41 @@ module TAN_FaceGear
         real:: sin_beta, cos_beta, sin_theta1, cos_theta1
         real:: sin_i21t, cos_i21t
         real:: t1, t2, t3, t4    
-        ! ¼ÆËã»ù±¾Èý½Çº¯Êý
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         sin_beta = sin(beta)
         cos_beta = cos(beta)
         sin_theta1 = sin(theta1)
         cos_theta1 = cos(theta1)
         sin_i21t = sin(i21 * theta1)
         cos_i21t = cos(i21 * theta1)    
-        ! Ô¤ÏÈ¼ÆËã³£ÓÃ×éºÏ
+        ! Ô¤ï¿½È¼ï¿½ï¿½ã³£ï¿½ï¿½ï¿½ï¿½ï¿½
         t1 = cos_beta * cos_theta1
         t2 = t1 * cos_i21t
         t3 = sin_theta1 * sin_i21t
         t4 = cos_i21t * sin_theta1    
-        ! µÚ1ÐÐ
+        ! ï¿½ï¿½1ï¿½ï¿½
         matrix(1,1) = t2 + t3
         matrix(1,2) = t4 - t1 * sin_i21t
         matrix(1,3) = -cos_theta1 * sin_beta
         matrix(1,4) = 0.0d0    
-        ! µÚ2ÐÐ
+        ! ï¿½ï¿½2ï¿½ï¿½
         matrix(2,1) = -cos_beta * t4 + cos_theta1 * sin_i21t
         matrix(2,2) = cos_theta1 * cos_i21t + cos_beta * sin_theta1 * sin_i21t
         matrix(2,3) = sin_beta * sin_theta1
         matrix(2,4) = 0.0d0    
-        ! µÚ3ÐÐ
+        ! ï¿½ï¿½3ï¿½ï¿½
         matrix(3,1) = cos_i21t * sin_beta
         matrix(3,2) = -sin_beta * sin_i21t
         matrix(3,3) = cos_beta
         matrix(3,4) = 0.0d0    
-        ! µÚ4ÐÐ
+        ! ï¿½ï¿½4ï¿½ï¿½
         matrix(4,1) = 0.0d0
         matrix(4,2) = 0.0d0
         matrix(4,3) = 0.0d0
         matrix(4,4) = 1.0d0
         return
     end subroutine FaceGear_M12_Matrix
-    !×ø±ê±ä»»¾ØÕó m02
+    !ï¿½ï¿½ï¿½ï¿½ä»»ï¿½ï¿½ï¿½ï¿½ m02
     subroutine FaceGear_M02_Matrix(theta1, beta, i21, T)
         implicit none
         real, intent(in) :: beta, theta1, i21
@@ -255,36 +256,36 @@ module TAN_FaceGear
         real :: sin_beta, cos_beta, sin_i21t, cos_i21t
         real :: a, b, c
     
-        ! ¼ÆËãÈý½Çº¯Êý
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         sin_beta = sin(beta)
         cos_beta = cos(beta)
         sin_i21t = sin(i21 * theta1)
         cos_i21t = cos(i21 * theta1)
     
-        ! Ô¤ÏÈ¼ÆËã³£ÓÃ×éºÏ
+        ! Ô¤ï¿½È¼ï¿½ï¿½ã³£ï¿½ï¿½ï¿½ï¿½ï¿½
         a = cos_beta * cos_i21t       ! Cos[beta] Cos[i21 theta1]
         b = cos_beta * sin_i21t       ! Cos[beta] Sin[i21 theta1]
         c = sin_beta * sin_i21t       ! Sin[beta] Sin[i21 theta1]
     
-        ! µÚ1ÐÐ
+        ! ï¿½ï¿½1ï¿½ï¿½
         T(1,1) = a
         T(1,2) = -b
         T(1,3) = -sin_beta
         T(1,4) = 0.0d0
     
-        ! µÚ2ÐÐ
+        ! ï¿½ï¿½2ï¿½ï¿½
         T(2,1) = sin_i21t
         T(2,2) = cos_i21t
         T(2,3) = 0.0d0
         T(2,4) = 0.0d0
     
-        ! µÚ3ÐÐ
+        ! ï¿½ï¿½3ï¿½ï¿½
         T(3,1) = cos_i21t * sin_beta
         T(3,2) = -c
         T(3,3) = cos_beta
         T(3,4) = 0.0d0
     
-        ! µÚ4ÐÐ
+        ! ï¿½ï¿½4ï¿½ï¿½
         T(4,1) = 0.0d0
         T(4,2) = 0.0d0
         T(4,3) = 0.0d0
@@ -299,7 +300,7 @@ module TAN_FaceGear
     real, intent(out) :: matrix(4,4)    
     real :: ct1, st1, cb, sb, ci21t1, si21t1
     real :: i21t1    
-        ! ¼ÆËã³£ÓÃÈý½Çº¯ÊýÖµ
+        ! ï¿½ï¿½ï¿½ã³£ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½Öµ
         ct1 = cos(theta1)
         st1 = sin(theta1)
         cb = cos(beta)
@@ -307,23 +308,23 @@ module TAN_FaceGear
         i21t1 = real(i21, 8) * theta1
         ci21t1 = cos(i21t1)
         si21t1 = sin(i21t1)    
-        ! Ìî³ä¾ØÕóÔªËØ
-        ! µÚÒ»ÐÐ
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ôªï¿½ï¿½
+        ! ï¿½ï¿½Ò»ï¿½ï¿½
         matrix(1,1) = cb * ct1 * ci21t1 + st1 * si21t1
         matrix(1,2) = -cb * ci21t1 * st1 + ct1 * si21t1
         matrix(1,3) = ci21t1 * sb
         matrix(1,4) = 0.0d0    
-        ! µÚ¶þÐÐ
+        ! ï¿½Ú¶ï¿½ï¿½ï¿½
         matrix(2,1) = ci21t1 * st1 - cb * ct1 * si21t1
         matrix(2,2) = ct1 * ci21t1 + cb * st1 * si21t1
         matrix(2,3) = -sb * si21t1
         matrix(2,4) = 0.0d0    
-        ! µÚÈýÐÐ
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         matrix(3,1) = -ct1 * sb
         matrix(3,2) = sb * st1
         matrix(3,3) = cb
         matrix(3,4) = 0.0d0    
-        ! µÚËÄÐÐ
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         matrix(4,1) = 0.0d0
         matrix(4,2) = 0.0d0
         matrix(4,3) = 0.0d0
@@ -331,7 +332,7 @@ module TAN_FaceGear
         return        
     end subroutine FaceGear_M21_Matrix
     
-    !µÚ¶þ²¿·Ö,Î´ÐÞÐÎÃæ³ÝÂÖÇúÃæ·½³Ì
+    !ï¿½Ú¶ï¿½ï¿½ï¿½ï¿½ï¿½,Î´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½æ·½ï¿½ï¿½
     subroutine FaceGearSurf_Tan(theta1, t, h, rb, beta, i21,OutCoor)
     implicit none
     real::theta1, t, h, rb, beta, i21
@@ -406,8 +407,8 @@ module TAN_FaceGear
         return
     end function
     
-    !Ãæ³ÝÂÖÄöºÏ
-    !Í¨¹ýÓÅ»¯Ëã·¨Çó½âfyd
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !Í¨ï¿½ï¿½ï¿½Å»ï¿½ï¿½ã·¨ï¿½ï¿½ï¿½fyd
     real function AuxiliaryGetFydByFaceR_Tan(InVar,InFuncObjPrtList) result (ans)
         implicit none
         real::InVar(:)
@@ -433,7 +434,7 @@ module TAN_FaceGear
         integer::InSideNotation
         allocate(pVar(1))
         allocate(pTempFuncObjPrtList(5))
-        !ÉèÖÃ
+        !ï¿½ï¿½ï¿½ï¿½
         pTempFuncObjPrtList(1)=c_loc(InRR)
         pTempFuncObjPrtList(2)=c_loc(InHH)
         pTempFuncObjPrtList(3)=c_loc(rb)
@@ -458,7 +459,7 @@ module TAN_FaceGear
 
     
     
-    !ÉèÖÃ²»ÆæÒìµÄHMinµã
+    !ï¿½ï¿½ï¿½Ã²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½HMinï¿½ï¿½
     real function GetNonSingularRMin_Tan(InRMin,InH, rb, beta, i21,InSideNotation) result(ans)
         implicit none
         real::InRMin, InH,rb, beta, i21
@@ -469,10 +470,10 @@ module TAN_FaceGear
         integer:: tmpSingularNotation
 
         TmpFyd=GetFydByRH_Tan(InRMin,InH,  rb, beta, i21,InSideNotation,tmpSingularNotation)
-        if (tmpSingularNotation .EQ. 0) then!×îµÍµã²»ÆæÒì
+        if (tmpSingularNotation .EQ. 0) then!ï¿½ï¿½Íµã²»ï¿½ï¿½ï¿½ï¿½
             ans=InRMin
             return
-        else!×îµÍµãÆæÒì£¬¾ÍÒª½øÐÐÇó½â¼ÆËã
+        else!ï¿½ï¿½Íµï¿½ï¿½ï¿½ï¿½ì£¬ï¿½ï¿½Òªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
             allocate(pTmpPoint(3))
             call CalTAndTheta1Aboutfyd_Tan(TmpFyd, InH, rb, beta, i21, TmpT,TmpTheta1)
             call ExplicitFaceGearSurf_Tan(TmpTheta1, TmpT,  rb, beta, i21, pTmpPoint)
@@ -482,7 +483,7 @@ module TAN_FaceGear
             return               
         end if
     end function
-    !FSolveTheta1AndtByRH,±ê×¼³ÝÂÖ
+    !FSolveTheta1AndtByRH,ï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½
     subroutine FSolveTheta1AndtByRH(this,InRR,InHH,OutTheta1,OutT)
     implicit none
     type(FaceGear_Tan)::this
@@ -493,8 +494,8 @@ module TAN_FaceGear
     return
     end subroutine
     
-    !»ùÓÚRHµÄ³ÝÃæÍø¸ñµã
-    subroutine GenTheroyFaceSurfByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InInvObj,IOFaceObj)
+    !ï¿½ï¿½ï¿½ï¿½RHï¿½Ä³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    subroutine GenTheroyFaceSurfByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InInvObj,IOFaceObj,InNewParam)
         use TAN_BasicFunction
         use TAN_NumericAlgebra
         use TAN_InvGear
@@ -504,28 +505,44 @@ module TAN_FaceGear
         integer::InRCount,InHCount
         type(InvGear_Tan)::InInvObj
         type(FaceGear_Tan)::IOFaceObj
+        type(HC_NewParam_Tan),intent(in)::InNewParam
+        type(FaceMachineDev_TAN),target::tmpMachineDev
         integer:: tmpSingularNotation
         !type(TheoryFaceGearSurf_Tan)::OutObj
         real,pointer::pTmpRList(:),pTmpHList(:),pTmpPoint(:,:,:)!,pTmpFydTable(:,:)
         real::TmpFyd
         real::tmpI21
+        real::tmpT,tmpTheta1,tmpH
         integer::i,j
         !call CreateTheorySurfSpace_Tan(InRCount,InHCount,InFaceObj)    
-        !·ÖÅäÄÚ´æ¿Õ¼ä
+        !ï¿½ï¿½ï¿½ï¿½ï¿½Ú´ï¿½Õ¼ï¿½
         !allocate(pTmpFydTable(InRCount,InHCount))
         allocate(pTmpPoint(3,InRCount,InHCount))
         call BuildArithmeticListAndCreatSpace_Tan(InRmin,InRMax,InRCount,pTmpRList)
-        call BuildArithmeticListAndCreatSpace_Tan(InHMin,InHMax,InHCount,pTmpHList)!HÓÐ¿ÉÄÜÓÉÓÚÆæÒìÖµ¸Ä±ä
+        call BuildArithmeticListAndCreatSpace_Tan(InHMin,InHMax,InHCount,pTmpHList)!Hï¿½Ð¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµï¿½Ä±ï¿½
         call IOFaceObj%CreateSpace(InRCount,InHCount)
         tmpI21=InInvObj%Z1/IOFaceObj%Z2
+        ! Build temporary machine deviation: only x-axis offset angle lambda (ThetaCX) is non-zero
+        tmpMachineDev%ThetaCX     = InNewParam%lambda * degree
+        tmpMachineDev%CUX         = 0d0
+        tmpMachineDev%CUY         = 0d0
+        tmpMachineDev%CUZ         = 0d0
+        tmpMachineDev%betaCorrect = 0d0
         !TmpFyd=GetNonSingularRMin_Tan(pTmpRList(1),pTmpHList(1), InInvObj%rb, IOFaceObj%beta, InInvObj%Z1/IOFaceObj%Z2,IOFaceObj%SideNotation)
         !TmpFyd=GetFydByRH_Tan(pTmpRList(1),pTmpHList(1), InInvObj%rb, IOFaceObj%beta, InInvObj%Z1/IOFaceObj%Z2,IOFaceObj%SideNotation,tmpSingularNotation)
         do i=1,InRCount
             do j=1,InHCount
                 !TmpFyd=GetFydByRH_Tan(pTmpRList(i),pTmpHList(j), InInvObj%rb, IOFaceObj%beta, InInvObj%Z1/IOFaceObj%Z2,IOFaceObj%SideNotation)
                 !call CalTAndTheta1Aboutfyd_Tan(TmpFyd, pTmpHList(j), InInvObj%rb, IOFaceObj%beta, tmpI21, IOFaceObj%TTable(i,j),IOFaceObj%Theta1Table(i,j))
-                call FSolveTheta1AndtByRH(IOFaceObj,pTmpRList(i),pTmpHList(j),IOFaceObj%Theta1Table(i,j),IOFaceObj%TTable(i,j))
-                call ExplicitFaceGearSurf_Tan(IOFaceObj%Theta1Table(i,j), IOFaceObj%TTable(i,j), InInvObj%rb, IOFaceObj%beta, tmpI21, pTmpPoint(:,i,j))
+                TmpFyd=IOFaceObj%GetFydByRMachine(pTmpRList(i),pTmpHList(j),InInvObj,tmpMachineDev)
+                call CalTheta1AndTAboutFydAndHH_TAN(TmpFyd,pTmpHList(j),tmpI21,InInvObj%rb,IOFaceObj%RMean,IOFaceObj%beta, &
+                    tmpMachineDev%ThetaCX,tmpMachineDev%CUX,tmpMachineDev%CUY,tmpMachineDev%CUZ,tmpMachineDev%betaCorrect, &
+                    tmpT,tmpTheta1,tmpH)
+                IOFaceObj%Theta1Table(i,j)=tmpTheta1
+                IOFaceObj%TTable(i,j)=tmpT
+                call CalFaceGear1PointMachine_Tan(tmpTheta1,tmpT,tmpH,tmpI21,InInvObj%rb,IOFaceObj%RMean,IOFaceObj%beta, &
+                    tmpMachineDev%ThetaCX,tmpMachineDev%CUX,tmpMachineDev%CUY,tmpMachineDev%CUZ,tmpMachineDev%betaCorrect, &
+                    pTmpPoint(:,i,j))
                 call RotVectorByAxisAtXY_Tan(IOFaceObj%InitialAngle,pTmpPoint(1:2,i,j),pTmpPoint(1:2,i,j))
             end do
         end do    
@@ -537,7 +554,7 @@ module TAN_FaceGear
         return
     end subroutine
     
-    !µÚÈý²¿·Ö,Ïà¶Ô×ø±êÏµÓÐÆ«ÒÆÃæ³ÝÂÖÇúÃæ·½³Ì,¶ÔÓ¦Ftheta1AboutfydCorrect2ºÍFtAboutfydCorrect2
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½æ·½ï¿½ï¿½,ï¿½ï¿½Ó¦Ftheta1AboutfydCorrect2ï¿½ï¿½FtAboutfydCorrect2
     subroutine CalTheta1AndTAboutFydAndHH_TAN( fyd, HH, i21, rb, FaceGearRMean, beta, ThetaCX,  CUX, CUY, CUZ, betaCorrect,t,theta1,OutOptH )
     implicit none
     real, intent(in) :: CUZ, FaceGearRMean, CUX, rb, fyd, beta, betaCorrect, ThetaCX, i21, CUY, HH
@@ -547,26 +564,26 @@ module TAN_FaceGear
     REAL :: cos_beta_correct, sin_beta_correct, cos_fyd, sin_fyd, cos_ThetaCX, sin_ThetaCX
     REAL :: term1, term2, numerator_AA, numerator_tmph, denominator_common
     REAL :: cos_i21_theta1, sin_i21_theta1, expr1, expr2, expr3
-    ! Ô¤¼ÆËã³£ÓÃÈý½Çº¯ÊýÖµ
+    ! Ô¤ï¿½ï¿½ï¿½ã³£ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½Öµ
     cos_beta_correct = COS(beta + betaCorrect)
     sin_beta_correct = SIN(beta + betaCorrect)
     cos_fyd = COS(fyd)
     sin_fyd = SIN(fyd)
     cos_ThetaCX = COS(ThetaCX)
     sin_ThetaCX = SIN(ThetaCX)
-    ! ¼ÆËã¹«¹²·ÖÄ¸±í´ïÊ½
+    ! ï¿½ï¿½ï¿½ã¹«ï¿½ï¿½ï¿½ï¿½Ä¸ï¿½ï¿½ï¿½Ê½
     denominator_common = i21 * (cos_fyd * sin_beta_correct - cos_beta_correct * sin_fyd * sin_ThetaCX)
-    ! ¼ÆËãAAµÄ·Ö×Ó²¿·Ö
+    ! ï¿½ï¿½ï¿½ï¿½AAï¿½Ä·ï¿½ï¿½Ó²ï¿½ï¿½ï¿½
     numerator_AA = rb + i21 * cos_beta_correct * ((-rb + CUX * cos_fyd) * cos_ThetaCX + CUY * sin_fyd) + i21 * cos_fyd * sin_beta_correct * ((CUZ + FaceGearRMean) * cos_ThetaCX - CUY * sin_ThetaCX)
-    ! ¼ÆËãAA
+    ! ï¿½ï¿½ï¿½ï¿½AA
     AA = CUZ * cos_beta_correct + FaceGearRMean * cos_beta_correct - CUX * sin_beta_correct + rb * cos_fyd * sin_beta_correct - rb * cos_beta_correct * sin_fyd * sin_ThetaCX - (cos_beta_correct * cos_ThetaCX * numerator_AA) / denominator_common
-    ! ¼ÆËãBB
+    ! ï¿½ï¿½ï¿½ï¿½BB
     BB = -rb * sin_beta_correct * sin_fyd - rb * cos_beta_correct * cos_fyd * sin_ThetaCX
-    ! ¼ÆËãt
+    ! ï¿½ï¿½ï¿½ï¿½t
     t = (HH - AA) / BB
-    ! ¼ÆËãtheta1
+    ! ï¿½ï¿½ï¿½ï¿½theta1
     theta1 = fyd + t
-    ! ¼ÆËãtmph
+    ! ï¿½ï¿½ï¿½ï¿½tmph
     if(PRESENT(OutOptH)) then
         OutOptH=-(numerator_AA) / denominator_common
     end if    
@@ -586,7 +603,7 @@ module TAN_FaceGear
     end if    
     return
     end subroutine
-    !»ùÓÚfydµÄ°ë¾¶·½³Ì
+    !ï¿½ï¿½ï¿½ï¿½fydï¿½Ä°ë¾¶ï¿½ï¿½ï¿½ï¿½
     function FFaceGearRByFydHHMachine_TAN(fyd, HH, i21, rb, FaceGearRMean, beta, ThetaCX,  CUX, CUY, CUZ, betaCorrect) result(RR)
         implicit none
         REAL, INTENT(IN) :: HH, CUZ, beta, betaCorrect, FaceGearRMean, CUX, rb, fyd, ThetaCX, i21, CUY
@@ -595,43 +612,43 @@ module TAN_FaceGear
         REAL :: cos_beta_correct, sin_beta_correct, cos_fyd, sin_fyd, cos_ThetaCX, sin_ThetaCX
         REAL :: term1, term2, numerator_AA, numerator_tmph, denominator_common
         REAL :: cos_i21_theta1, sin_i21_theta1, expr1, expr2, expr3
-        ! Ô¤¼ÆËã³£ÓÃÈý½Çº¯ÊýÖµ
+        ! Ô¤ï¿½ï¿½ï¿½ã³£ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½Öµ
         cos_beta_correct = COS(beta + betaCorrect)
         sin_beta_correct = SIN(beta + betaCorrect)
         cos_fyd = COS(fyd)
         sin_fyd = SIN(fyd)
         cos_ThetaCX = COS(ThetaCX)
         sin_ThetaCX = SIN(ThetaCX)
-        ! ¼ÆËã¹«¹²·ÖÄ¸±í´ïÊ½
+        ! ï¿½ï¿½ï¿½ã¹«ï¿½ï¿½ï¿½ï¿½Ä¸ï¿½ï¿½ï¿½Ê½
         denominator_common = i21 * (cos_fyd * sin_beta_correct - cos_beta_correct * sin_fyd * sin_ThetaCX)
-        ! ¼ÆËãAAµÄ·Ö×Ó²¿·Ö
+        ! ï¿½ï¿½ï¿½ï¿½AAï¿½Ä·ï¿½ï¿½Ó²ï¿½ï¿½ï¿½
         numerator_AA = rb + i21 * cos_beta_correct * ((-rb + CUX * cos_fyd) * cos_ThetaCX + CUY * sin_fyd) + i21 * cos_fyd * sin_beta_correct * ((CUZ + FaceGearRMean) * cos_ThetaCX - CUY * sin_ThetaCX)
-        ! ¼ÆËãAA
+        ! ï¿½ï¿½ï¿½ï¿½AA
         AA = CUZ * cos_beta_correct + FaceGearRMean * cos_beta_correct - CUX * sin_beta_correct + rb * cos_fyd * sin_beta_correct - rb * cos_beta_correct * sin_fyd * sin_ThetaCX - (cos_beta_correct * cos_ThetaCX * numerator_AA) / denominator_common
-        ! ¼ÆËãBB
+        ! ï¿½ï¿½ï¿½ï¿½BB
         BB = -rb * sin_beta_correct * sin_fyd - rb * cos_beta_correct * cos_fyd * sin_ThetaCX
-        ! ¼ÆËãt
+        ! ï¿½ï¿½ï¿½ï¿½t
         t = (HH - AA) / BB
-        ! ¼ÆËãtheta1
+        ! ï¿½ï¿½ï¿½ï¿½theta1
         theta1 = fyd + t
-        ! ¼ÆËãtmph
+        ! ï¿½ï¿½ï¿½ï¿½tmph
         numerator_tmph = -(numerator_AA) / denominator_common
         tmph = numerator_tmph
-        ! Ô¤¼ÆËãÈý½Çº¯ÊýÖµ
+        ! Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½Öµ
         cos_i21_theta1 = COS(i21 * theta1)
         sin_i21_theta1 = SIN(i21 * theta1)
-        ! ¼ÆËã¹«¹²±í´ïÊ½
+        ! ï¿½ï¿½ï¿½ã¹«ï¿½ï¿½ï¿½ï¿½ï¿½Ê½
         expr1 = CUX - rb * cos_fyd + rb * t * sin_fyd
         expr2 = CUY - rb * cos_ThetaCX * (t * cos_fyd + sin_fyd) - tmph * sin_ThetaCX
         expr3 = CUZ + FaceGearRMean + tmph * cos_ThetaCX - rb * (t * cos_fyd + sin_fyd) * sin_ThetaCX
-        ! ¼ÆËãterm1ºÍterm2
+        ! ï¿½ï¿½ï¿½ï¿½term1ï¿½ï¿½term2
         term1 = cos_beta_correct * cos_i21_theta1 * expr1 + sin_i21_theta1 * expr2 + cos_i21_theta1 * sin_beta_correct * expr3
         term2 = cos_i21_theta1 * expr2 - sin_i21_theta1 * (cos_beta_correct * expr1 + sin_beta_correct * expr3)
-        ! ¼ÆËã×îÖÕ½á¹ûRR
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Õ½ï¿½ï¿½RR
         RR = SQRT(term1**2 + term2**2)
     end function FFaceGearRByFydHHMachine_TAN
-    !Çó½âfyd
-    !Í¨¹ýÓÅ»¯Ëã·¨Çó½âfyd
+    !ï¿½ï¿½ï¿½fyd
+    !Í¨ï¿½ï¿½ï¿½Å»ï¿½ï¿½ã·¨ï¿½ï¿½ï¿½fyd
     real function AuxiliaryGetFydByFaceRMachine_Tan(InVar,InFuncObjPrtList) result (ans)
         implicit none
         real::InVar(:)
@@ -662,7 +679,7 @@ module TAN_FaceGear
         type(c_ptr),pointer::pTempFuncObjPrtList(:)
         allocate(pVar(1))
         allocate(pTempFuncObjPrtList(5))
-        !ÉèÖÃ
+        !ï¿½ï¿½ï¿½ï¿½
         pTempFuncObjPrtList(1)=c_loc(InRR)
         pTempFuncObjPrtList(2)=c_loc(InHH)
         pTempFuncObjPrtList(3)=c_loc(InFaceGearObj)
@@ -685,24 +702,24 @@ module TAN_FaceGear
         ans=GetFydByFaceRMachine_TAN(InRR,InHH,InInvGear,this,InMachineDev)
         return
     end function GetFydByFaceRMachineObj_TAN
-    !¸ù¾ÝRH×ø±êÖµÇóÃæ³ÝÂÖ3Î¬×ø±êÖµ
-    !±ê×¼½¥¿ªÏß»ú´²×ø±êÏµÆ«²îÏÂµÄÃæ³ÝÂÖÇúÃæ×ø±êÖµ
+    !ï¿½ï¿½ï¿½ï¿½RHï¿½ï¿½ï¿½ï¿½Öµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½3Î¬ï¿½ï¿½ï¿½ï¿½Öµ
+    !ï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½ß»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÏµÆ«ï¿½ï¿½ï¿½Âµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµ
     subroutine CalFaceGear1PointMachine_Tan( theta1, t, h, i21, rb, FaceGearRMean, beta, ThetaCX, CUX, CUY, CUZ, betaCorrect,  OutVector)
         real, intent(in) ::theta1, t, h, i21, rb, FaceGearRMean, beta, ThetaCX, CUX, CUY, CUZ, betaCorrect
         real, intent(out) :: OutVector(3)        
-        ! ½Ç¶È±äÁ¿
+        ! ï¿½Ç¶È±ï¿½ï¿½ï¿½
         real :: A, angle_beta, angle_i21        
-        ! Èý½Çº¯ÊýÖµ
+        ! ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½Öµ
         real :: cosA, sinA, cosThetaCX, sinThetaCX
         real :: cos_beta, sin_beta, cos_i21, sin_i21        
-        ! ÖÐ¼ä±í´ïÊ½
+        ! ï¿½Ð¼ï¿½ï¿½ï¿½Ê½
         real :: expr1, expr2, expr3
         real :: term1, term2, term3        
-        ! 1. ¼ÆËã½Ç¶È±äÁ¿
+        ! 1. ï¿½ï¿½ï¿½ï¿½Ç¶È±ï¿½ï¿½ï¿½
         A = t - theta1
         angle_beta = beta + betaCorrect
         angle_i21 = i21 * theta1        
-        ! 2. ¼ÆËãËùÓÐÈý½Çº¯ÊýÖµ£¨±ÜÃâÖØ¸´¼ÆËã£©
+        ! 2. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½Öµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ø¸ï¿½ï¿½ï¿½ï¿½ã£©
         cosA = cos(A)
         sinA = sin(A)
         cosThetaCX = cos(ThetaCX)
@@ -711,15 +728,15 @@ module TAN_FaceGear
         sin_beta = sin(angle_beta)
         cos_i21 = cos(angle_i21)
         sin_i21 = sin(angle_i21)        
-        ! 3. ¼ÆËã¹«¹²±í´ïÊ½
+        ! 3. ï¿½ï¿½ï¿½ã¹«ï¿½ï¿½ï¿½ï¿½ï¿½Ê½
         expr1 = cosA + t * sinA
         expr2 = -t * cosA + sinA
         expr3 = CUZ + FaceGearRMean + h * cosThetaCX        
-        ! 4. ¼ÆËãÖ÷ÒªÏî
+        ! 4. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½
         term1 = CUX - rb * expr1
         term2 = CUY + rb * cosThetaCX * expr2 - h * sinThetaCX
         term3 = expr3 + rb * expr2 * sinThetaCX
-        ! 5. ¼ÆËãËÄ¸ö·ÖÁ¿
+        ! 5. ï¿½ï¿½ï¿½ï¿½ï¿½Ä¸ï¿½ï¿½ï¿½ï¿½ï¿½
         OutVector(1) = cos_beta * cos_i21 * term1+ sin_i21 * term2 + cos_i21 * sin_beta * term3        
         OutVector(2) = cos_i21 * term2  - sin_i21 * (cos_beta * term1 + sin_beta * term3)        
         OutVector(3) = sin_beta * (-CUX + rb * expr1)  + cos_beta * term3
@@ -760,7 +777,7 @@ module TAN_FaceGear
         tmpFyd=GetFydByFaceRMachine_TAN(InRR,InHH,InInvGear,InFaceGear,InMachineDev)
         call CalTheta1AndTAboutFydAndHH_TAN( tmpFyd, InHH, InFaceGear%i21, InInvGear%rb, InFaceGear%RMean, InFaceGear%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect,tmpT,tmpTheta1,tmpHH )
         call CalFaceGear1PointMachine_Tan( tmpTheta1, tmpT, tmpHH, InFaceGear%i21, InInvGear%rb, InFaceGear%RMean, InFaceGear%beta, InMachineDev%ThetaCX,  InMachineDev%CUX, InMachineDev%CUY, InMachineDev%CUZ, InMachineDev%betaCorrect,  OutVec)
-        !ÐèÒªµÄ×ª½Ç
+        !ï¿½ï¿½Òªï¿½ï¿½×ªï¿½ï¿½
         call RotVectorByAxisAtXY_Tan(InFaceGear%RotAngForMachine,OutVec,OutVec)
         return
     end subroutine CalFaceGear1PointByRHMachine_Tan
@@ -773,7 +790,7 @@ module TAN_FaceGear
         call CalFaceGear1PointByRHMachine_Tan( InRR,InHH,this%InvGearPtr,this,InMachineDev,OutVec)
         return
     end subroutine CalFaceGear1PointByRHMachineObj_Tan
-    !¼ÆËãÃæ³ÝÂÖ½Úµã×ªµ½YÖáÔ­µãËùÐèµÄ×ª½Ç
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö½Úµï¿½×ªï¿½ï¿½Yï¿½ï¿½Ô­ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½
     real function FFaceGearRotAngleMachine_Tan(InFaceGearObj,InMachineDev) result(ans)
         use TAN_NumericAlgebra        
         implicit none
@@ -795,8 +812,8 @@ module TAN_FaceGear
         this%RotAngForMachine=FFaceGearRotAngleMachine_Tan(this,InMachineDev)        
         return
     end subroutine CalFaceGearRotAngleMachineObj_Tan
-    !Éú³ÉÎó²îÇúÃæ
-    !Îó²îÇúÃæ»áÍùÀïÃæÊÕËõ¶Î¾àÀë£¬Îó²îÇúÃæµãµÚÒ»Î¬¶ÈÎª5Î¬£¬ºó2Î¬ÎªÇó½â¾àÀëÐèÒªµÄ³õÖµ
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î¾ï¿½ï¿½ë£¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»Î¬ï¿½ï¿½Îª5Î¬ï¿½ï¿½ï¿½ï¿½2Î¬Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½Ä³ï¿½Öµ
     subroutine GenDevFaceSurfByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceGearObj,InMachineDevObj,OutPointTable)
         use TAN_BasicFunction
         use TAN_NumericAlgebra
@@ -811,9 +828,9 @@ module TAN_FaceGear
         integer::i,j
         call BuildArithmeticListAndCreatSpace_Tan(InRmin,InRMax,InRCount+2,pTmpRList)
         call BuildArithmeticListAndCreatSpace_Tan(InHMin,InHMax,InHCount+2,pTmpHList)
-        !¼ÆËã×ª½Ç
+        !ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½
         call InFaceGearObj%CalRotAngMachine(InMachineDevObj)
-        !Ñ­»·µÃµ½²îÇúÃæ
+        !Ñ­ï¿½ï¿½ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         do i=1,InRCount
             do j=1,InHCount
                 call InFaceGearObj%CalRH1PointMachine(pTmpRList(i+1),pTmpHList(j+1),InMachineDevObj,OutPointTable(1:3,i,j))
@@ -826,8 +843,8 @@ module TAN_FaceGear
         !deallocate(pTmpFydTable)
         return
     end subroutine
-    !Éú³ÉÎó²îÃô¸Ð¾ØÕó
-    !Éú³ÉÎó²îÏòÁ¿
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¾ï¿½ï¿½ï¿½
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine GenDevVarVector_TAN(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceGearObj,InMachineDevObj,OutDevVarVector)
     implicit none
     real::InRmin,InRMax,InHMin,InHMax
@@ -853,7 +870,7 @@ module TAN_FaceGear
     deallocate(pTmpUV)
     return
     end subroutine GenDevVarVector_TAN
-    !ÎªÁËÏòÁ¿»¯Îó²î¶ÔÃæ³ÝÂÖÄöºÏÓ°ÏìµÄÃô¸Ð¶È£¬¹¹½¨¾àÀëÏòÁ¿º¯Êý
+    !Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó°ï¿½ï¿½ï¿½ï¿½ï¿½Ð¶È£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine AuxiliaryCalDevCoefToFaceSurfDist_TAN(InDevList, OutDistVector, InFFuncObjPrtList)
     implicit none
     real :: InDevList(:)
@@ -875,14 +892,14 @@ module TAN_FaceGear
     pTmpMachineDevObj%CUY=InDevList(3)
     pTmpMachineDevObj%CUZ=InDevList(4)
     pTmpMachineDevObj%betaCorrect=InDevList(5)
-    !µÃµ½²îÇúÃæ
+    !ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     call GenDevVarVector_TAN(TmpRHPara(1),TmpRHPara(2),TmpRCount,TmpRHPara(4),TmpRHPara(5),TmpHCount,TmpFaceGear,pTmpMachineDevObj,OutDistVector)
     deallocate(pTmpMachineDevObj)
     return
     end subroutine AuxiliaryCalDevCoefToFaceSurfDist_TAN
 
-    !Éú³ÉÎó²îÃô¸Ð¾ØÕó
-  !  !×ªÖÃºó²ÅÎª±ê×¼Îó²îÃô¸Ð¾ØÕó
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¾ï¿½ï¿½ï¿½
+  !  !×ªï¿½Ãºï¿½ï¿½Îªï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½Ð¾ï¿½ï¿½ï¿½
     subroutine GenSensitiveMatrixForOneSide_TAN(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount, InObj1, ResultMatrix)
     use TAN_NumericDiff
     implicit none
@@ -895,7 +912,7 @@ module TAN_FaceGear
     real,allocatable::pTmpDevVar(:,:)
     real,allocatable,target::pTmpRHPara(:)
     allocate(pTmpFFuncObjPrtList(2))
-    allocate(pTmpDevVar(5,2))!5¸öÎó²î±äÁ¿£¬µÚ¶þÎ¬Îª²î·ÖÖµ
+    allocate(pTmpDevVar(5,2))!5ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ú¶ï¿½Î¬Îªï¿½ï¿½ï¿½Öµ
     !allocate(pTmpDevVarIndex(InObj1%DevCount))
     allocate(pTmpRHPara(6))
     pTmpRHPara=[InRmin,InRMax,real(InRCount),InHMin,InHMax,real(InHCount)]
@@ -911,7 +928,7 @@ module TAN_FaceGear
     deallocate(pTmpDevVar)
     deallocate(pTmpRHPara)    
     end subroutine GenSensitiveMatrixForOneSide_TAN
-    !!Éú³É²âÁ¿³ÝÃæµã
+    !!ï¿½ï¿½ï¿½É²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine GenFaceGearMeasurePointByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceGearObj,OutOptPointTable)
         use TAN_BasicFunction
         use TAN_NumericAlgebra
@@ -937,7 +954,7 @@ module TAN_FaceGear
             InFaceGearObj%MeasureSurfRCount=InRCount
             InFaceGearObj%MeasureSurfHCount=InHCount
         end if
-        !Ñ­»·µÃµ½²îÇúÃæ
+        !Ñ­ï¿½ï¿½ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         do i=1,InRCount
             do j=1,InHCount
                 call InFaceGearObj%Surf%CalPoint(pTmpRList(i+1),pTmpHList(j+1),tmpPointTable(1:3,i,j))
@@ -956,7 +973,7 @@ module TAN_FaceGear
     end subroutine
 
     
-    !¸ù¾ÝÌõÐÎÆ«²îÁ¿Éú³ÉÎó²îÇúÃæ
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine GenFaceGearDevSurfObjByDevVector_Tan(InBarDevList,InFaceGearObj,OutOptDevSurf)
         implicit none        
         type(FaceGear_TAN),target::InFaceGearObj
@@ -999,14 +1016,14 @@ module TAN_FaceGear
         return
     end subroutine
     
-    !Éú³ÉÏà¶ÔËÙ¶È¾ØÕó£¬¶ÔÓ¦V12InS2FaceToothCorrect
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶È¾ï¿½ï¿½ó£¬¶ï¿½Ó¦V12InS2FaceToothCorrect
     subroutine GenV12InS2FaceToothCorrectMatrix_TAN(theta1, i21, beta, FaceGearRMean, ThetaCX,  CUX,CUY, CUZ, betaCorrect,  M)
         use TAN_BasicFunction
         implicit none
         REAL, INTENT(IN) :: i21, beta, betaCorrect, ThetaCX, theta1, CUY, CUZ, FaceGearRMean, CUX
         REAL:: M(3,4)
-        REAL:: cb, sb, ct, st, cbt, sbt, ci, si  ! Ô¤¼ÆËãÖÐ¼ä±äÁ¿
-        ! ¼ÆËã³£ÓÃÖÐ¼ä±äÁ¿£¨ÓÅ»¯¼ÆËãËÙ¶È£©
+        REAL:: cb, sb, ct, st, cbt, sbt, ci, si  ! Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½Ð¼ï¿½ï¿½ï¿½ï¿½
+        ! ï¿½ï¿½ï¿½ã³£ï¿½ï¿½ï¿½Ð¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶È£ï¿½
         cb = COS(beta)
         sb = SIN(beta)
         ct = COS(ThetaCX)
@@ -1015,28 +1032,28 @@ module TAN_FaceGear
         sbt = SIN(beta + betaCorrect)
         ci = COS(i21 * theta1)
         si = SIN(i21 * theta1)
-        ! ³õÊ¼»¯¾ØÕóÎª0
+        ! ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îª0
         M = 0.0D0
-        ! µÚ1ÐÐÔªËØ
+        ! ï¿½ï¿½1ï¿½ï¿½Ôªï¿½ï¿½
         M(1,1) = 0.0D0
         M(1,2) = -i21 + cbt * ct
         M(1,3) = ct * sbt * si + ci * st
         M(1,4) = -cbt * ci * (CUY * ct + (CUZ + FaceGearRMean) * st) + CUX * (ct * si + ci * sbt * st)
-        ! µÚ2ÐÐÔªËØ£¨ÀûÓÃ·´¶Ô³ÆÐÔ£©
+        ! ï¿½ï¿½2ï¿½ï¿½Ôªï¿½Ø£ï¿½ï¿½ï¿½ï¿½Ã·ï¿½ï¿½Ô³ï¿½ï¿½Ô£ï¿½
         M(2,1) = -M(1,2)  ! = i21 - cbt * ct
         M(2,2) = 0.0D0
         M(2,3) = ci * ct * sbt - si * st
         M(2,4) = CUX * ci * ct + si * (-CUX * sbt * st + cbt * (CUY * ct + (CUZ + FaceGearRMean) * st))
-        ! µÚ3ÐÐÔªËØ£¨ÀûÓÃ·´¶Ô³ÆÐÔ£©
+        ! ï¿½ï¿½3ï¿½ï¿½Ôªï¿½Ø£ï¿½ï¿½ï¿½ï¿½Ã·ï¿½ï¿½Ô³ï¿½ï¿½Ô£ï¿½
         M(3,1) = -M(1,3)  ! = -ct * sbt * si - ci * st
         M(3,2) = -M(2,3)  ! = -ci * ct * sbt + si * st
         M(3,3) = 0.0D0
         M(3,4) = CUX * cbt * st + sbt * (CUY * ct + (CUZ + FaceGearRMean) * st)
-        ! µÚ4ÐÐÔªËØ£¨È«Îª0£©
-        ! M(4,1:4) = 0.0D0  ! ÒÑ³õÊ¼»¯
+        ! ï¿½ï¿½4ï¿½ï¿½Ôªï¿½Ø£ï¿½È«Îª0ï¿½ï¿½
+        ! M(4,1:4) = 0.0D0  ! ï¿½Ñ³ï¿½Ê¼ï¿½ï¿½
         return
         end subroutine GenV12InS2FaceToothCorrectMatrix_TAN
-        !Éú³ÉÏà¶ÔËÙ¶È¾ØÕó£¬¶ÔÓ¦V12InS2FaceToothCorrect
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶È¾ï¿½ï¿½ó£¬¶ï¿½Ó¦V12InS2FaceToothCorrect
         subroutine GenV12InS2FaceToothCorrectMatrixByObj_TAN(theta1, InFaceObj, InDevObj,  OutMatrix)
         implicit none
         REAL, INTENT(IN) :: theta1
@@ -1046,9 +1063,9 @@ module TAN_FaceGear
         call GenV12InS2FaceToothCorrectMatrix_TAN(theta1, InFaceObj%i21, InFaceObj%beta, InFaceObj%RMean, InDevObj%ThetaCX,  InDevObj%CUX,InDevObj%CUY, InDevObj%CUZ, InDevObj%betaCorrect,  OutMatrix)
         return
     end subroutine GenV12InS2FaceToothCorrectMatrixByObj_TAN
-    !¼ÆËãÎÄ±¾4£¬¸ù¾Ý»ú´²·´µ÷Á¿½øÒ»²½Çó½¥¿ªÏß³ÝÂÖÆ«²î
-    !¶ÔÓ¦MeshEquFaceToothCorrect[theta1, RR, HH]
-    !ÄöºÏ·½³Ì
+    !ï¿½ï¿½ï¿½ï¿½ï¿½Ä±ï¿½4ï¿½ï¿½ï¿½ï¿½ï¿½Ý»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ó½¥¿ï¿½ï¿½ß³ï¿½ï¿½ï¿½Æ«ï¿½ï¿½
+    !ï¿½ï¿½Ó¦MeshEquFaceToothCorrect[theta1, RR, HH]
+    !ï¿½ï¿½ï¿½Ï·ï¿½ï¿½ï¿½
     real function MesheEquFaceToothCorrect(theta1,InRR,InHH,InDevSurfObj, InMachineDevObj, InFaceGearObj ) result(ans)  
     use TAN_NumericAlgebra
     implicit none
@@ -1058,37 +1075,37 @@ module TAN_FaceGear
     type(FaceGear_Tan):: InFaceGearObj
     real,allocatable::Vec(:),NVec(:)
     real,allocatable::V12Matrix(:,:)
-    !ÉêÇëÄÚ´æ¿Õ¼ä´æ·ÅµãÏòÁ¿ºÍ·¨ÏòÁ¿
+    !ï¿½ï¿½ï¿½ï¿½ï¿½Ú´ï¿½Õ¼ï¿½ï¿½Åµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í·ï¿½ï¿½ï¿½ï¿½ï¿½
     allocate(Vec(3),NVec(3))
     allocate(V12Matrix(3,4))
-    !!¼ÆËã·¨ÏòÁ¿ºÍµãÏòÁ¿
+    !!ï¿½ï¿½ï¿½ã·¨ï¿½ï¿½ï¿½ï¿½ï¿½Íµï¿½ï¿½ï¿½ï¿½ï¿½
     call InDevSurfObj%CalPoint(InRR,InHH,Vec)
     call InDevSurfObj%CalNormal(InRR,InHH,NVec)
     call GenV12InS2FaceToothCorrectMatrixByObj_TAN(theta1, InFaceGearObj, InMachineDevObj,V12Matrix)
     call CalMatrixMultiVector_Tan(V12Matrix(1:3,1:3),Vec,Vec)
     Vec=Vec+V12Matrix(1:3,4)
     ans=FCalDotProduct_Tan(NVec,Vec)
-    !ÊÍ·ÅÄÚ´æ
+    !ï¿½Í·ï¿½ï¿½Ú´ï¿½
     deallocate(Vec,NVec)
     deallocate(V12Matrix)
     return
     end function MesheEquFaceToothCorrect
-    !¼ÆËã·´Çó½¥¿ªÏßZ×ø±ê
+    !ï¿½ï¿½ï¿½ã·´ï¿½ó½¥¿ï¿½ï¿½ï¿½Zï¿½ï¿½ï¿½ï¿½
     real function GetInvSurfByFaceToothCorrectZ_TAN(theta1,InRR,InHH,InDevSurfObj, InMachineDevObj, InFaceGearObj) result(OutZ)
     IMPLICIT NONE
     type(CubicSurf_TAN), INTENT(IN) :: InDevSurfObj
     TYPE(FaceMachineDev_TAN), INTENT(IN) :: InMachineDevObj
     TYPE(FaceGear_Tan), INTENT(IN) :: InFaceGearObj
     REAL,INTENT(IN) :: theta1,InRR,InHH
-    REAL,allocatable :: Vec(:)  ! ÈýÎ¬ÏòÁ¿
-    ! ¾Ö²¿±äÁ¿
+    REAL,allocatable :: Vec(:)  ! ï¿½ï¿½Î¬ï¿½ï¿½ï¿½ï¿½
+    ! ï¿½Ö²ï¿½ï¿½ï¿½ï¿½ï¿½
     REAL :: ThetaCX, CUY, CUZ, betaCorrect
     REAL :: i21, beta, FaceGearRMean
     REAL :: cbt, sbt, ci1, si1, ct, st
     REAL :: temp1, temp2, temp3
     allocate(Vec(3))
     call InDevSurfObj%CalPoint(InRR,InHH,Vec)
-    ! ´ÓÅÉÉúÀàÐÍÖÐÌáÈ¡²ÎÊý
+    ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½
     ThetaCX = InMachineDevObj%ThetaCX
     CUY = InMachineDevObj%CUY
     CUZ = InMachineDevObj%CUZ
@@ -1096,22 +1113,22 @@ module TAN_FaceGear
     i21 = InFaceGearObj%i21
     beta = InFaceGearObj%beta
     FaceGearRMean = InFaceGearObj%RMean
-    ! Ô¤¼ÆËã³£ÓÃÈý½Çº¯ÊýÖµ
+    ! Ô¤ï¿½ï¿½ï¿½ã³£ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½Öµ
     cbt = COS(beta + betaCorrect)
     sbt = SIN(beta + betaCorrect)
     ci1 = COS(i21 * theta1)
     si1 = SIN(i21 * theta1)
     ct = COS(ThetaCX)
     st = SIN(ThetaCX)
-    ! ¼ÆËã±í´ïÊ½¸÷²¿·Ö
+    ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     temp1 = CUZ + FaceGearRMean - cbt * Vec(3) + sbt * (-ci1 * Vec(1) + Vec(2) * si1)
     temp2 = CUY - ci1 * Vec(2) - Vec(1) * si1
-    ! ×îÖÕ½á¹û¼ÆËã
+    ! ï¿½ï¿½ï¿½Õ½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     OutZ = -ct * temp1 + temp2 * st
     deallocate(Vec)
     return
     end function GetInvSurfByFaceToothCorrectZ_TAN
-    !»ùÓÚtheta1,InRR,InHHµÄ·´Çó½¥¿ªÏß³ÝÃæ·½³Ì
+    !ï¿½ï¿½ï¿½ï¿½theta1,InRR,InHHï¿½Ä·ï¿½ï¿½ó½¥¿ï¿½ï¿½ß³ï¿½ï¿½æ·½ï¿½ï¿½
     subroutine CalInvSurfByFaceToothCorrect1Point_Tan(theta1,InRR,InHH,InDevSurfObj, InMachineDevObj, InFaceGearObj, ResultVec)    
     implicit none
     real,INTENT(IN) :: theta1,InRR,InHH
@@ -1137,10 +1154,10 @@ module TAN_FaceGear
     deallocate(Vec)
     end subroutine CalInvSurfByFaceToothCorrect1Point_Tan
     
-    !¹¹½¨¸¨Öúº¯ÊýÒÔÇó½âtheta1ºÍRR
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½theta1ï¿½ï¿½RR
     real function AuxiliaryCalTheta1AndRR_TAN(InVarList, InFFuncObjPrtList) result(ans)
     implicit none
-    real :: InVarList(:)!¶ÔÓ¦theta1ºÍRR
+    real :: InVarList(:)!ï¿½ï¿½Ó¦theta1ï¿½ï¿½RR
     type(c_ptr),optional:: InFFuncObjPrtList(:)
     real::Equ1,Equ2
     real,pointer::tmpHH
@@ -1158,11 +1175,11 @@ module TAN_FaceGear
     ans=Equ1*Equ1+Equ2*Equ2
     return
     end function AuxiliaryCalTheta1AndRR_TAN
-    !»ùÓÚ×îÓÅ»¯·½·¨£¬¸ù¾ÝÎó²îÇúÃæºÍ»ú´²·´µ÷Á¿£¬·´Çó½¥¿ªÏß³ÝÂÖµÄtheta1ºÍRR
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ó½¥¿ï¿½ï¿½ß³ï¿½ï¿½Öµï¿½theta1ï¿½ï¿½RR
     subroutine CalTheta1AndRRByFaceToothCorrect_TAN(InInitialTheta1RR,InHH,InInvZ,InDevSurfObj, InMachineDevObj, InFaceGearObj,OutTheta1RR)
     use TAN_NumericOptimization
     implicit none
-    real::InInitialTheta1RR(2)!ÊäÈëÊä³ö²ÎÊý£¬ÊäÈëÎª³õÖµ
+    real::InInitialTheta1RR(2)!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îªï¿½ï¿½Öµ
     real,target::InHH,InInvZ
     type(CubicSurf_TAN),target::InDevSurfObj
     type(FaceMachineDev_TAN),target:: InMachineDevObj
@@ -1184,10 +1201,10 @@ module TAN_FaceGear
     deallocate(pTmpFFuncObjPrtList)
     return
     end subroutine CalTheta1AndRRByFaceToothCorrect_TAN
-    !¹¹½¨¸¨Öúº¯ÊýÒÔÇó½â¶ÔÓ¦½¥¿ªÏß×ø±êµÄtheta1¡¢RRºÍHH
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½theta1ï¿½ï¿½RRï¿½ï¿½HH
     real function AuxiliaryCalTheta1RRHHByInvRRAndZ_TAN(InVarList, InFFuncObjPrtList) result(ans)
     implicit none
-    real :: InVarList(:)!¶ÔÓ¦theta1ºÍRR
+    real :: InVarList(:)!ï¿½ï¿½Ó¦theta1ï¿½ï¿½RR
     type(c_ptr),optional:: InFFuncObjPrtList(:)
     real::Equ1,Equ2,Equ3
     real,pointer::tmpInvRR
@@ -1210,11 +1227,11 @@ module TAN_FaceGear
     deallocate(tmpInvPoint)
     return
     end function AuxiliaryCalTheta1RRHHByInvRRAndZ_TAN
-    !»ùÓÚ×îÓÅ»¯·½·¨£¬¸ù¾ÝÎó²îÇúÃæºÍ»ú´²·´µ÷Á¿£¬ÓÉ½¥¿ªÏß°ë¾¶Z×ø±ê,·´Çó½¥¿ªÏß³ÝÂÖµÄtheta1ºÍRR
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É½ï¿½ï¿½ï¿½ï¿½ß°ë¾¶Zï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ó½¥¿ï¿½ï¿½ß³ï¿½ï¿½Öµï¿½theta1ï¿½ï¿½RR
     subroutine CalTheta1AndRRHHByFaceToothCorrect_TAN(InInitialTheta1RR,InInvR,InInvZ,InDevSurfObj, InMachineDevObj, InFaceGearObj,OutTheta1RR)
     use TAN_NumericOptimization
     implicit none
-    real::InInitialTheta1RR(3)!ÊäÈëÊä³ö²ÎÊý£¬ÊäÈëÎª³õÖµ
+    real::InInitialTheta1RR(3)!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îªï¿½ï¿½Öµ
     real,target::InInvR,InInvZ
     type(CubicSurf_TAN),target::InDevSurfObj
     type(FaceMachineDev_TAN),target:: InMachineDevObj
@@ -1237,19 +1254,19 @@ module TAN_FaceGear
     return
     end subroutine CalTheta1AndRRHHByFaceToothCorrect_TAN
     
-    !µÚËÄ²¿·Ö,»ùÓÚ½¥¿ªÏß²åÖµ·½³ÌÇó³ÝÃæ·½³Ì
-    !»ù±¾×ø±ê±ä»»·½³ÌFaceGearSurfForInterp
+    !ï¿½ï¿½ï¿½Ä²ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½Ú½ï¿½ï¿½ï¿½ï¿½ß²ï¿½Öµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½æ·½ï¿½ï¿½
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ä»»ï¿½ï¿½ï¿½ï¿½FaceGearSurfForInterp
     subroutine FaceGearSurfForInterp(InTheta1, Inh, beta, i21, x, y, vector_result,InOptIsOut4DCoor)
         implicit none
         real, intent(in) :: x, y, Inh, beta, InTheta1, i21
         real, intent(out) :: vector_result(:)
-        integer,optional::InOptIsOut4DCoor!ÊÇ·ñÊä³öÆë´Î×ø±ê
+        integer,optional::InOptIsOut4DCoor!ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     
         real :: sin_beta, cos_beta, sin_InTheta1, cos_InTheta1
         real :: sin_i21_InTheta1, cos_i21_InTheta1
         real :: A, B, C, D, E, F, G, H
     
-        ! ¼ÆËã»ù±¾Èý½Çº¯Êý
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         sin_beta = sin(beta)
         cos_beta = cos(beta)
         sin_InTheta1 = sin(InTheta1)
@@ -1257,7 +1274,7 @@ module TAN_FaceGear
         sin_i21_InTheta1 = sin(i21 * InTheta1)
         cos_i21_InTheta1 = cos(i21 * InTheta1)
     
-        ! ¼ÆËã³£ÓÃ×Ó±í´ïÊ½
+        ! ï¿½ï¿½ï¿½ã³£ï¿½ï¿½ï¿½Ó±ï¿½ï¿½Ê½
         ! A = Inh * Sin[beta]
         A = Inh * sin_beta
     
@@ -1270,16 +1287,16 @@ module TAN_FaceGear
         ! D = Inh * Sin[beta] + Cos[beta] * (x * Cos[InTheta1] - y * Sin[InTheta1])
         D = A + B
     
-        ! ¼ÆËãÏòÁ¿·ÖÁ¿1:
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½1:
         ! Cos[i21 InTheta1] * (Inh Sin[beta]+Cos[beta] (x Cos[InTheta1]-y Sin[InTheta1])) + 
         ! (y Cos[InTheta1]+x Sin[InTheta1]) * Sin[i21 InTheta1]
         vector_result(1) = cos_i21_InTheta1 * D + C * sin_i21_InTheta1
     
-        ! ¼ÆËãÏòÁ¿·ÖÁ¿2:
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½2:
         ! Cos[i21 InTheta1] * (y Cos[InTheta1]+x Sin[InTheta1]) - 
         ! (Inh Sin[beta]+Cos[beta] (x Cos[InTheta1]-y Sin[InTheta1])) * Sin[i21 InTheta1]
         vector_result(2) = cos_i21_InTheta1 * C - D * sin_i21_InTheta1    
-        ! ¼ÆËãÏòÁ¿·ÖÁ¿3:
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½3:
         ! Inh Cos[beta] + Sin[beta] * (-x Cos[InTheta1] + y Sin[InTheta1])
         E = Inh * cos_beta
         F = sin_beta * (-x * cos_InTheta1 + y * sin_InTheta1)
@@ -1291,14 +1308,14 @@ module TAN_FaceGear
         return
     end subroutine FaceGearSurfForInterp
 
-    !ÐÞÐÎÃæ³ÝÂÖµÄÏÔÊ¾·½³ÌExplicitFaceGearSurfForInterpBase£¬ExplicitFaceGearSurfForInterp
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµï¿½ï¿½ï¿½Ê¾ï¿½ï¿½ï¿½ï¿½ExplicitFaceGearSurfForInterpBaseï¿½ï¿½ExplicitFaceGearSurfForInterp
     subroutine ExplicitFaceGearSurfForInterp(this,theta1,InvT, result_vec,InOptIsOut4DCoor)
         implicit none
         type(FaceGear_TAN)::this
         real::theta1, InvT    
         real:: x, y, i21, beta, nx, ny
         real, intent(out) :: result_vec(:)        
-        integer,optional::InOptIsOut4DCoor!ÊÇ·ñÊä³öÆë´Î×ø±ê£¬Ä¬ÈÏ·ñ
+        integer,optional::InOptIsOut4DCoor!ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ê£¬Ä¬ï¿½Ï·ï¿½
         real :: cos_t1, sin_t1, cos_i21t1, sin_i21t1, cos_b, sin_b, cot_b
         real :: termA, termB, termC, termD, denom, common_numerator
         real :: comp1_num, comp2_num, comp3_num         
@@ -1312,7 +1329,7 @@ module TAN_FaceGear
         ny=ptmpVec(2)
         beta=this%beta
         i21=this%i21   
-        ! 1. Ô¤¼ÆËã»ù±¾Èý½Çº¯Êý
+        ! 1. Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         cos_t1 = cos(theta1)
         sin_t1 = sin(theta1)
         cos_i21t1 = cos(i21 * theta1)
@@ -1320,34 +1337,34 @@ module TAN_FaceGear
         cos_b = cos(beta)
         sin_b = sin(beta)
         cot_b = cos_b / sin_b  ! Cot[beta] = Cos[beta]/Sin[beta]        
-        ! 2. ¼ÆËã³£ÓÃ±í´ïÊ½
+        ! 2. ï¿½ï¿½ï¿½ã³£ï¿½Ã±ï¿½ï¿½Ê½
         termA = y * cos_t1 + x * sin_t1           ! y*Cos[theta1] + x*Sin[theta1]
         termB = nx * cos_t1 - ny * sin_t1         ! nx*Cos[theta1] - ny*Sin[theta1]
-        termC = ny * cos_t1 + nx * sin_t1         ! ny*Cos[theta1] + nx*Sin[theta1] (·ÖÄ¸µÄÒ»²¿·Ö)
+        termC = ny * cos_t1 + nx * sin_t1         ! ny*Cos[theta1] + nx*Sin[theta1] (ï¿½ï¿½Ä¸ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½)
         termD = ny * x - nx * y                   ! ny*x - nx*y        
-        ! 3. ¼ÆËã¹«¹²·ÖÄ¸
+        ! 3. ï¿½ï¿½ï¿½ã¹«ï¿½ï¿½ï¿½ï¿½Ä¸
         denom = i21 * termC  ! i21*(ny*Cos[theta1] + nx*Sin[theta1])        
-        ! 4. ¼ÆËã¹«¹²·Ö×Ó²¿·Ö£¨Èý¸ö·ÖÁ¿¶¼ÓÃµ½£©
+        ! 4. ï¿½ï¿½ï¿½ã¹«ï¿½ï¿½ï¿½ï¿½ï¿½Ó²ï¿½ï¿½Ö£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ãµï¿½ï¿½ï¿½
         common_numerator = termD + i21 * cos_b * termB * termA        
-        ! 5. ¼ÆËã¸÷¸ö·ÖÁ¿        
-        ! ·ÖÁ¿1: (Cos[i21 theta1] * common_numerator)/denom + termA * Sin[i21 theta1]
+        ! 5. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½        
+        ! ï¿½ï¿½ï¿½ï¿½1: (Cos[i21 theta1] * common_numerator)/denom + termA * Sin[i21 theta1]
         comp1_num = (cos_i21t1 * common_numerator) / denom
         result_vec(1) = comp1_num + termA * sin_i21t1
         
-        ! ·ÖÁ¿2: Cos[i21 theta1] * termA - (Sin[i21 theta1] * common_numerator)/denom
+        ! ï¿½ï¿½ï¿½ï¿½2: Cos[i21 theta1] * termA - (Sin[i21 theta1] * common_numerator)/denom
         comp2_num = (sin_i21t1 * common_numerator) / denom
         result_vec(2) = cos_i21t1 * termA - comp2_num
         
-        ! ·ÖÁ¿3: -x*Cos[theta1]*Sin[beta] + y*Sin[beta]*Sin[theta1] - (termD*(-1+i21*Cos[beta])*Cot[beta])/denom
+        ! ï¿½ï¿½ï¿½ï¿½3: -x*Cos[theta1]*Sin[beta] + y*Sin[beta]*Sin[theta1] - (termD*(-1+i21*Cos[beta])*Cot[beta])/denom
         comp3_num = (termD * (-1.0d0 + i21 * cos_b) * cot_b) / denom
         result_vec(3) = -x * cos_t1 * sin_b + y * sin_b * sin_t1 - comp3_num        
-        ! ·ÖÁ¿4: ¹Ì¶¨Îª1
+        ! ï¿½ï¿½ï¿½ï¿½4: ï¿½Ì¶ï¿½Îª1
         if (present(InOptIsOut4DCoor)) then
             result_vec(4) = 1.0d0
         end if        
         deallocate(ptmpVec)
     end subroutine ExplicitFaceGearSurfForInterp
-    !ÕûºÏFaceGearREquForInterpBaseºÍFaceGearREquForInterp,ÒÑÑéÖ¤
+    !ï¿½ï¿½ï¿½ï¿½FaceGearREquForInterpBaseï¿½ï¿½FaceGearREquForInterp,ï¿½ï¿½ï¿½ï¿½Ö¤
     real function FaceGearREquForInterp(this,theta1,InvT) result(res)
     implicit none
         type(FaceGear_TAN)::this
@@ -1371,28 +1388,28 @@ module TAN_FaceGear
         ny=ptmpVec(2)
         beta=this%beta
         i21=this%i21   
-        ! Ô¤¼ÆËãËùÓÐÈý½Çº¯Êý     
-        ! 1. Ô¤¼ÆËãÈý½Çº¯Êý
+        ! Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½     
+        ! 1. Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         cos_i21t1 = cos(i21 * theta1)
         sin_i21t1 = sin(i21 * theta1)
         cos_t1 = cos(theta1)
         sin_t1 = sin(theta1)
         cos_b = cos(beta)        
-        ! 2. ¼ÆËã³£ÓÃ±í´ïÊ½
+        ! 2. ï¿½ï¿½ï¿½ã³£ï¿½Ã±ï¿½ï¿½Ê½
         term1 = ny * x - nx * y                    ! ny*x - nx*y
         term2 = nx * cos_t1 - ny * sin_t1          ! nx*Cos[theta1] - ny*Sin[theta1]
         term3 = y * cos_t1 + x * sin_t1            ! y*Cos[theta1] + x*Sin[theta1]
         denom = i21 * (ny * cos_t1 + nx * sin_t1)   ! i21*(ny*Cos[theta1] + nx*Sin[theta1])        
-        ! 3. ¼ÆËãA²¿·Ö£¨Æ½·½¸ùÄÚµÄµÚÒ»¸öÆ½·½Ïî£©
+        ! 3. ï¿½ï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½Ö£ï¿½Æ½ï¿½ï¿½ï¿½ï¿½ï¿½ÚµÄµï¿½Ò»ï¿½ï¿½Æ½ï¿½ï¿½ï¿½î£©
         A = (cos_i21t1 * (term1 + i21 * cos_b * term2 * term3)) / denom + term3 * sin_i21t1        
-        ! 4. ¼ÆËãB²¿·Ö£¨Æ½·½¸ùÄÚµÄµÚ¶þ¸öÆ½·½Ïî£©
+        ! 4. ï¿½ï¿½ï¿½ï¿½Bï¿½ï¿½ï¿½Ö£ï¿½Æ½ï¿½ï¿½ï¿½ï¿½ï¿½ÚµÄµÚ¶ï¿½ï¿½ï¿½Æ½ï¿½ï¿½ï¿½î£©
         B = cos_i21t1 * term3 - (sin_i21t1 * (term1 + i21 * cos_b * term2 * term3)) / denom        
-        ! 5. ¼ÆËã×îÖÕ½á¹û£ºsqrt(A^2 + B^2)
+        ! 5. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Õ½ï¿½ï¿½ï¿½ï¿½sqrt(A^2 + B^2)
         res = sqrt(A**2 + B**2)        
         deallocate(ptmpVec)
         return
     end function FaceGearREquForInterp    
-    !FaceGearHEquForInterpBaseºÍFaceGearHEquForInterp,ÒÑÑéÖ¤
+    !FaceGearHEquForInterpBaseï¿½ï¿½FaceGearHEquForInterp,ï¿½ï¿½ï¿½ï¿½Ö¤
     function FaceGearHEquForInterp(this,theta1,InvT) result(res)
     implicit none
     type(FaceGear_TAN)::this
@@ -1412,17 +1429,17 @@ module TAN_FaceGear
         !call this%InvGearPtr%GetInvoluteXYAndNormalByT(InvT, x, y, nx, ny)
         beta=this%beta
         i21=this%i21   
-        ! Ô¤¼ÆËãÈý½Çº¯Êý
+        ! Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         cos_t1 = cos(theta1)
         sin_t1 = sin(theta1)
         cos_b = cos(beta)
         sin_b = sin(beta)        
-        ! ¼ÆËãÇ°Á½Ïî
+        ! ï¿½ï¿½ï¿½ï¿½Ç°ï¿½ï¿½ï¿½ï¿½
         term1 = -x * cos_t1 * sin_b
         term2 = y * sin_b * sin_t1        
-        ! ¹«¹²±í´ïÊ½
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê½
         nyx_nxy = ny * x - nx * y        
-        ! ¼ÆËã·ÖÄ¸
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½Ä¸
         denom = i21 * (ny * cos_t1 + nx * sin_t1)        
         temp = nyx_nxy * (-1.0d0 + i21 * cos_b) * cos_b
         term3 = temp / (denom * sin_b)        
@@ -1430,7 +1447,7 @@ module TAN_FaceGear
         deallocate(ptmpVec)
         return
     end function FaceGearHEquForInterp
-    !Çó½âFaceGearInvtEquByHForInterp,ÒÔHÎª×Ô±äÁ¿Çó½âfyd
+    !ï¿½ï¿½ï¿½FaceGearInvtEquByHForInterp,ï¿½ï¿½HÎªï¿½Ô±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½fyd
     real function AuxiliaryFaceGearInvtEquByHForInterp_Tan(InVar,InFuncObjPrtList) result (ans)
         implicit none
         real::InVar(:)
@@ -1444,7 +1461,7 @@ module TAN_FaceGear
         !ans=ans*ans
         return
     end function AuxiliaryFaceGearInvtEquByHForInterp_Tan
-    !¸ù¾Ýtheta1ºÍHHµÃµ½InvT
+    !ï¿½ï¿½ï¿½ï¿½theta1ï¿½ï¿½HHï¿½Ãµï¿½InvT
     real function FaceGearInvtEquByHForInterp(this,theta1,InHH,InInitialT,InOptionalFuncObjPrt,InOptThetaHFunction,InOptDevObj) result(ans)
     use TAN_NumericSolveEqu
         implicit none
@@ -1460,7 +1477,7 @@ module TAN_FaceGear
         allocate(pTmpVar(4))
         pTmpVar(1)=InInitialT
         !func_ptr=c_funloc(AuxiliaryFaceGearInvtEquByHForInterp_Tan)
-        !ÉèÖÃº¯ÊýInvtÓëHµÄÇó½âº¯Êý
+        !ï¿½ï¿½ï¿½Ãºï¿½ï¿½ï¿½Invtï¿½ï¿½Hï¿½ï¿½ï¿½ï¿½âº¯ï¿½ï¿½
         if (present(InOptThetaHFunction)) then
             TmpFuncPtr=>InOptThetaHFunction
         else
@@ -1488,7 +1505,7 @@ module TAN_FaceGear
         deallocate(pTmpVar)
         return
     end function
-    !¸ù¾ÝRRºÍHHÇótheta1µÄ¸¨Öúº¯Êý,FaceGearTheta1AndTEquByRHForInterpÄÚ²¿
+    !ï¿½ï¿½ï¿½ï¿½RRï¿½ï¿½HHï¿½ï¿½theta1ï¿½Ä¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,FaceGearTheta1AndTEquByRHForInterpï¿½Ú²ï¿½
     real function AuxiliaryFaceGearTheta1EquByRHForInterp_Tan(InVar,InFuncObjPrtList) result (ans)
         implicit none
         real::InVar(:)
@@ -1510,10 +1527,10 @@ module TAN_FaceGear
         !FaceGearInvtEquByHForInterp(this,theta1,InHH,InInitialT,InOptionalFuncObjPrt,InOptThetaHFunction) 
         !Tmpfunc_ptrWithDev=>AuxiliaryFaceGearInvtEquByHForInterpWithDev_Tan
         !Tmpfunc_ptrWithoutDev=>AuxiliaryFaceGearInvtEquByHForInterp_Tan
-        if (associated(TmpFuncPtr, AuxiliaryFaceGearInvtEquByHForInterp_Tan)) then!Èç¹û²»´øÎó²î¶ÔÏó
+        if (associated(TmpFuncPtr, AuxiliaryFaceGearInvtEquByHForInterp_Tan)) then!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
             TmpT=FaceGearInvtEquByHForInterp(FaceGearObj,InVar(1),tmpHH,tmpInvT,InFuncObjPrtList(3:7),TmpFuncPtr)
             ans=FaceGearREquForInterp(FaceGearObj,InVar(1),TmpT)-tmpRR
-        else!Èç¹û´øÎó²î¶ÔÏó
+        else!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
             TmpT=FaceGearInvtEquByHForInterp(FaceGearObj,InVar(1),tmpHH,tmpInvT,InFuncObjPrtList(3:8),TmpFuncPtr)
             call c_f_pointer(InFuncObjPrtList(8), tmpDevObj)
             ans=FaceGearREquCorrect2Interp(FaceGearObj,InVar(1),TmpT,tmpDevObj)-tmpRR
@@ -1522,9 +1539,9 @@ module TAN_FaceGear
         return
     end function AuxiliaryFaceGearTheta1EquByRHForInterp_Tan
     
-    !¸ù¾ÝRHÇóTheta1ºÍT,FaceGearTheta1AndTEquByRHForInterp
-    !ºÏ²¢FSolvetTheta1AndtForInterpºÍFaceGearTheta1AndTEquByRHForInterp
-    subroutine FaceGearTheta1AndTEquByRHForInterp(this,InR,InH,OutTheta1,OutT,OutSingularNotation,InOptMachineDev)!Èç¹ûÊäÈëÁË»úÆ÷Îó²îOBJ£¬¾ÍÐèÒª·â×°¸Ã¶ÔÏó£¬²¢µ÷ÓÃ¶ÔÓ¦µÄRH·½·¨
+    !ï¿½ï¿½ï¿½ï¿½RHï¿½ï¿½Theta1ï¿½ï¿½T,FaceGearTheta1AndTEquByRHForInterp
+    !ï¿½Ï²ï¿½FSolvetTheta1AndtForInterpï¿½ï¿½FaceGearTheta1AndTEquByRHForInterp
+    subroutine FaceGearTheta1AndTEquByRHForInterp(this,InR,InH,OutTheta1,OutT,OutSingularNotation,InOptMachineDev)!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½OBJï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½×°ï¿½Ã¶ï¿½ï¿½ó£¬²ï¿½ï¿½ï¿½ï¿½Ã¶ï¿½Ó¦ï¿½ï¿½RHï¿½ï¿½ï¿½ï¿½
     use TAN_NumericOptimization
     use, intrinsic :: iso_c_binding
     implicit none
@@ -1537,12 +1554,12 @@ module TAN_FaceGear
         procedure(cScaleFunction), pointer :: TmpHFuncPtr
         type(c_ptr),allocatable::pTmpFuncObjPrtList(:)
         type(c_funptr),target :: func_ptr
-        real,allocatable,target::ptmpVar(:)!Theta1ºÍt
-        !ÓÃ±ê×¼½¥¿ªÏßÌá¹©³õÖµ
+        real,allocatable,target::ptmpVar(:)!Theta1ï¿½ï¿½t
+        !ï¿½Ã±ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á¹©ï¿½ï¿½Öµ
         call FSolveTheta1AndtByRH(this,InR,InH,tmpTheta1,tmpT)
         tmpT=this%InvGearPtr%InitialAngle + this%alphan - tmpT
         tmpTheta1 = tmpTheta1 - this%InvGearPtr%InitialAngle
-        !¼ÆËãtheta1
+        !ï¿½ï¿½ï¿½ï¿½theta1
         allocate(pTmpFuncObjPrtList(10))
         allocate(ptmpVar(4))
         ptmpVar(1)=tmpTheta1
@@ -1577,8 +1594,8 @@ module TAN_FaceGear
         return        
     end subroutine
 
-    !!»ùÓÚ²åÖµ½¥¿ªÏßÉú³ÉÃæ³ÝÂÖ³ÝÃæ£¬Ò²°üº¬º¬»ú´²Îó²îÊ±µÄÇó½â£¬FGetFaceSurfPointByRHInterp£¬Ä¿Ç°Ã»ÓÐ¹ý¶ÉÇúÃæ¼ÆËã
-    !OutRHListTableÓÃÓÚ²åÖµÇúÃæ¹¹½¨µÄ¸¨Öú±í¸ñ
+    !!ï¿½ï¿½ï¿½Ú²ï¿½Öµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö³ï¿½ï¿½æ£¬Ò²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½â£¬FGetFaceSurfPointByRHInterpï¿½ï¿½Ä¿Ç°Ã»ï¿½Ð¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !OutRHListTableï¿½ï¿½ï¿½Ú²ï¿½Öµï¿½ï¿½ï¿½æ¹¹ï¿½ï¿½ï¿½Ä¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine GenModifyFaceRHTable(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceObj,OutRList,OutHList,OutRHTable,InMethod)
         use TAN_BasicFunction
         use TAN_NumericAlgebra
@@ -1590,9 +1607,9 @@ module TAN_FaceGear
         type(FaceGear_Tan)::InFaceObj
         real,allocatable::OutRHTable(:,:,:)
         real,allocatable::OutRList(:),OutHList(:)
-        integer::InMethod!0±íÊ¾²»º¬¿¼ÂÇ¹ý¶ÉÏßºÍ¸ùÇÐ£¬1±íÊ¾Ö»ÔÚ¹ý¶ÉÏßÉÏ·½·ÖÅä
+        integer::InMethod!0ï¿½ï¿½Ê¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç¹ï¿½ï¿½ï¿½ï¿½ßºÍ¸ï¿½ï¿½Ð£ï¿½1ï¿½ï¿½Ê¾Ö»ï¿½Ú¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï·ï¿½ï¿½ï¿½ï¿½ï¿½
         real::TmpHMin,TmpRmin,TmpHIncre
-        integer::TmpHMinCount,TmpHlargeCount!ÓÃÓÚ¹ý¶ÉÇøµãÊý¿ØÖÆ±£Ö¤ÔÚ¹ý¶ÉÏßÉÏÓÐµã
+        integer::TmpHMinCount,TmpHlargeCount!ï¿½ï¿½ï¿½Ú¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ±ï¿½Ö¤ï¿½Ú¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ðµï¿½
         real,allocatable::pTmpRList(:),pTmpHList(:)
         real,allocatable::pTmpHCrit(:)
         integer::i,j
@@ -1610,10 +1627,10 @@ module TAN_FaceGear
         allocate(OutHList(InHCount))
         allocate(pTmpRList(InRCount))
         allocate(pTmpHList(InHCount))
-        call BuildArithmeticList_Tan(InHMin,InHMax,OutHList)!HÓÐ¿ÉÄÜÓÉÓÚÆæÒìÖµ¸Ä±ä
-        !¹¹Ôì²åÖµÇúÃæµÄÔ­Ê¼RºÍHÁÐ±í
+        call BuildArithmeticList_Tan(InHMin,InHMax,OutHList)!Hï¿½Ð¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµï¿½Ä±ï¿½
+        !ï¿½ï¿½ï¿½ï¿½ï¿½Öµï¿½ï¿½ï¿½ï¿½ï¿½Ô­Ê¼Rï¿½ï¿½Hï¿½Ð±ï¿½
         call BuildArithmeticList_Tan(InRmin,InRMax,OutRList)     
-        !ºóÐø¸ù¾Ý·½·¨Êä³öRH±í¸ñ
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½RHï¿½ï¿½ï¿½
         if(InMethod==0) then
             call BuildArithmeticList_Tan(InRMin,InRMax,pTmpRList)
             call BuildArithmeticList_Tan(InHMin,InHMax,pTmpHList)
@@ -1623,7 +1640,7 @@ module TAN_FaceGear
                     OutRHTable(2,i,j)=pTmpHList(j)
                 end do
             end do
-        else if(InMethod==1) then !¹ý¶ÉÇúÏßÇ¿ÖÆÉú³Éµã
+        else if(InMethod==1) then !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç¿ï¿½ï¿½ï¿½ï¿½ï¿½Éµï¿½
             allocate(pTmpHCrit(1))
             do i=1,InRCount
                 call CalCubicSplineInterpVector_Tan(pTmpRList(i),InFaceObj%TransitionRHLineByR,pTmpHCrit)
@@ -1642,8 +1659,8 @@ module TAN_FaceGear
                 end do
             end do
             deallocate(pTmpHCrit)
-        else if(InMethod==2) then !Ö»¿¼ÂÇ¸ùÇÐ£¬ÔÚ¸ùÇÐ·¶Î§ÍêÕû·ÖÅä
-                !ÏÈÈ·¶¨R·¶Î§
+        else if(InMethod==2) then !Ö»ï¿½ï¿½ï¿½Ç¸ï¿½ï¿½Ð£ï¿½ï¿½Ú¸ï¿½ï¿½Ð·ï¿½Î§ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+                !ï¿½ï¿½È·ï¿½ï¿½Rï¿½ï¿½Î§
                 if (InHMax>InFaceObj%RootLineRHByH%OriginPointPara(InFaceObj%RootLineRHByH%PointNum)) then
                     TmpRmin=InRmin
                 else
@@ -1670,7 +1687,7 @@ module TAN_FaceGear
         deallocate(pTmpHList)        
         return
     end subroutine GenModifyFaceRHTable
-    !¸ù¾ÝRHÍøÂçÉú³ÉÃæ³ÝÂÖ³ÝÃæ£¬¿ÉÒÔ°üº¬»ò²»º¬Îó²î,¿ÉÒÔÊä³öÇúÃæ¶ÔÏó»òÕßµã±í,InOptRListºÍInOptHListÊÇÊä³öÑùÌõÇúÃæÊ±µÄUV²ÎÁ¿±í
+    !ï¿½ï¿½ï¿½ï¿½RHï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö³ï¿½ï¿½æ£¬ï¿½ï¿½ï¿½Ô°ï¿½ï¿½ï¿½ï¿½ò²»ºï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ßµï¿½ï¿½,InOptRListï¿½ï¿½InOptHListï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½UVï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine GenModifyFaceSurfByRH_Tan(InRHTable,InFaceObj,OutOptCubicSurf,OutOptPointTable,InOptMachineDev,InOptRList,InOptHList,InOptIsExportNormal)
         use TAN_BasicFunction
         use TAN_NumericAlgebra
@@ -1678,61 +1695,61 @@ module TAN_FaceGear
         use TAN_CubicSpline
         implicit none
         real::InRHTable(:,:,:)
-        real,optional::InOptRList(:),InOptHList(:)!¿ÉÑ¡RºÍHÁÐ±íÊäÈë£¬Èç¹ûÃ»ÓÐÊäÈë£¬Ôò°´Ä¬ÈÏRHTableµÄ³ß´çÉú³É
+        real,optional::InOptRList(:),InOptHList(:)!ï¿½ï¿½Ñ¡Rï¿½ï¿½Hï¿½Ð±ï¿½ï¿½ï¿½ï¿½ë£¬ï¿½ï¿½ï¿½Ã»ï¿½ï¿½ï¿½ï¿½ï¿½ë£¬ï¿½ï¿½Ä¬ï¿½ï¿½RHTableï¿½Ä³ß´ï¿½ï¿½ï¿½ï¿½ï¿½
         integer::tmpRCount,tmpHCount
         type(FaceGear_Tan)::InFaceObj
         type(CubicSurf_Tan),intent(out),optional::OutOptCubicSurf
         real,allocatable,intent(out),optional::OutOptPointTable(:,:,:)
         type(FaceMachineDev_TAN),optional::InOptMachineDev!
-        integer,optional::InOptIsExportNormal!ÊÇ·ñÊä³ö·¨ÏòÁ¿
+        integer,optional::InOptIsExportNormal!ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         integer:: tmpSingularNotation
         real,allocatable::pTmpPoint(:,:,:),pTmpRList(:),pTmpHList(:)!,pTmpFydTable(:,:)
         real,allocatable::pTmpHCrit(:)
         real::tmpTheta1,tmpT,tmpRotAng
         integer::i,j
-        !Éú³É¿ÉÓÃµÄRH±í¸ñ
+        !ï¿½ï¿½ï¿½É¿ï¿½ï¿½Ãµï¿½RHï¿½ï¿½ï¿½
         !call GenModifyFaceHTable(InRmin,InRMax,tmpRCount,InHMin,InHMax,tmpHCount,InFaceObj,InOptRList,InOptHList,InRHTable,1)
         tmpRCount=size(InRHTable,2)
         tmpHCount=size(InRHTable,3)
         allocate(pTmpPoint(3,tmpRCount,tmpHCount))
         allocate(pTmpHCrit(1))
-        !³ÝÃæµãµÄÉú³É
-        !º¬»ú´²Îó²îµÄÇó½â
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         if(present(InOptMachineDev)) then
-            !ÏÈµÃµ½Îó²îÇúÃæ½Úµã×ª¶¯µ½YÖáÔ­µãµÄ×ø±ê
+            !ï¿½ÈµÃµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Úµï¿½×ªï¿½ï¿½ï¿½ï¿½Yï¿½ï¿½Ô­ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
             call FaceGearTheta1AndTEquByRHForInterp(InFaceObj,InFaceObj%RMean,-InFaceObj%InvGearPtr%rm1,tmpTheta1,tmpT, InOptMachineDev=InOptMachineDev)
             call ExplicitFaceGearSurfCorrect2Interp(InFaceObj,tmpTheta1,tmpT,InOptMachineDev,pTmpPoint(:,1,1))
             tmpRotAng=FGetRotAngToYOrigin(pTmpPoint(1,1,1),pTmpPoint(2,1,1))
-            !º¬»ú´²Îó²îµÄÇó½â
+            !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
             do i=1,tmpRCount
                 do j=1,tmpHCount 
                     call FaceGearTheta1AndTEquByRHForInterp(InFaceObj,InRHTable(1,i,j),InRHTable(2,i,j),tmpTheta1,tmpT, InOptMachineDev=InOptMachineDev)
                     call ExplicitFaceGearSurfCorrect2Interp(InFaceObj,tmpTheta1,tmpT,InOptMachineDev,pTmpPoint(:,i,j))
-                    !×ª¶¯µ½½ÚµãÖØºÏ
+                    !×ªï¿½ï¿½ï¿½ï¿½ï¿½Úµï¿½ï¿½Øºï¿½
                     call RotVectorByAxisAtXY_Tan(tmpRotAng,pTmpPoint(:,i,j),pTmpPoint(:,i,j))
                     !call ExplicitFaceGearSurfForInterp(InFaceObj,tmpTheta1,tmpT, pTmpPoint(:,i,j))
                 end do
             end do
         else
-            !²»º¬»ú´²Îó²îµÄÇó½â
+            !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
             do i=1,tmpRCount
                 do j=1,tmpHCount
                     !call FaceGearTheta1AndTEquByRHForInterp(InFaceObj,InRHTable(1,i,j),InRHTable(2,i,j),tmpTheta1,tmpT)
                     !call ExplicitFaceGearSurfForInterp(InFaceObj,tmpTheta1,tmpT, pTmpPoint(:,i,j))                    
                     call CalCubicSplineInterpVector_Tan(InRHTable(1,i,j),InFaceObj%TransitionRHLineByR,pTmpHCrit)
-                    !²»ÔÚ¹ý¶ÉÇø
+                    !ï¿½ï¿½ï¿½Ú¹ï¿½ï¿½ï¿½ï¿½ï¿½
                     if(InRHTable(2,i,j)>pTmpHCrit(1)) then       
-                        !ÄöºÏ³ÝÃæµã
+                        !ï¿½ï¿½ï¿½Ï³ï¿½ï¿½ï¿½ï¿½
                         call FaceGearTheta1AndTEquByRHForInterp(InFaceObj,InRHTable(1,i,j),InRHTable(2,i,j),tmpTheta1,tmpT)
                         call ExplicitFaceGearSurfForInterp(InFaceObj,tmpTheta1,tmpT, pTmpPoint(:,i,j))
-                    else!ÔÚ¹ý¶ÉÇø
+                    else!ï¿½Ú¹ï¿½ï¿½ï¿½ï¿½ï¿½
                         call FaceGearTransitionSurfForRH(InFaceObj,InRHTable(1,i,j), InRHTable(2,i,j),pTmpPoint(:,i,j))
                     end if                    
                 end do
             end do
         end if
         !call ExportUGSurfPoint(pTmpPoint,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TestTransitionSurf.dat')
-        !Êä³öÇúÃæ¶ÔÏó»òÕßµã±í
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ßµï¿½ï¿½
         if(present(OutOptCubicSurf)) then
             allocate(pTmpRList(tmpRCount))
             allocate(pTmpHList(tmpHCount))
@@ -1757,7 +1774,7 @@ module TAN_FaceGear
             if(present(InOptIsExportNormal)) then
                 allocate(OutOptPointTable(6,tmpRCount,tmpHCount))
                 OutOptPointTable(1:3,:,:) = pTmpPoint(1:3,:,:)
-                !¼ÆËã·¨ÏòÁ¿
+                !ï¿½ï¿½ï¿½ã·¨ï¿½ï¿½ï¿½ï¿½
                 do i=1,tmpRCount
                     do j=1,tmpHCount
                         call InFaceObj%Surf%CalNormal(InRHTable(1,i,j),InRHTable(2,i,j),OutOptPointTable(4:6,i,j))
@@ -1775,8 +1792,8 @@ module TAN_FaceGear
         deallocate(pTmpPoint)
     return
     end subroutine GenModifyFaceSurfByRH_Tan
-    !¸ù¾ÝÄÚÖÃµÄRH²ÎÊýÉú³ÉRHÍø¸ñºÍÐÞÐÎ³ÝÃæ
-    subroutine GenModifyFaceSurfByInternalRH_Tan(InRCount,InHCount,IOFaceObj)
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ãµï¿½RHï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½RHï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î³ï¿½ï¿½ï¿½
+    subroutine GenModifyFaceSurfByInternalRH_Tan(InRCount,InHCount,IOFaceObj,InNewParam)
         use TAN_BasicFunction
         use TAN_NumericAlgebra
         use TAN_InvGear
@@ -1784,73 +1801,80 @@ module TAN_FaceGear
         implicit none
         integer::InRCount,InHCount
         type(FaceGear_Tan)::IOFaceObj
+        type(HC_NewParam_Tan),intent(in)::InNewParam
+        type(FaceMachineDev_TAN)::tmpMachineDev
         !type(CubicSurf_Tan),intent(out),optional::OutOptCubicSurf
         !real,allocatable,intent(out),optional::OutOptPointTable(:,:,:)
         !type(FaceMachineDev_TAN),optional::InOptMachineDev!        
-        real,allocatable::InOptRList(:),InOptHList(:)!¿ÉÑ¡RºÍHÁÐ±íÊäÈë£¬Èç¹ûÃ»ÓÐÊäÈë£¬Ôò°´Ä¬ÈÏRHTableµÄ³ß´çÉú³É
+        real,allocatable::InOptRList(:),InOptHList(:)!ï¿½ï¿½Ñ¡Rï¿½ï¿½Hï¿½Ð±ï¿½ï¿½ï¿½ï¿½ë£¬ï¿½ï¿½ï¿½Ã»ï¿½ï¿½ï¿½ï¿½ï¿½ë£¬ï¿½ï¿½Ä¬ï¿½ï¿½RHTableï¿½Ä³ß´ï¿½ï¿½ï¿½ï¿½ï¿½
         real,allocatable::pTmpRHTable(:,:,:)
         real,allocatable::pTmpRList(:),pTmpHList(:)
         integer::tmpRCount,tmpHCount
-        call FGetRootCutLine(IOFaceObj, IOFaceObj%RMin, IOFaceObj%HMin, IOFaceObj%HMax, 0.2)  !µÃµ½¸ùÇÐÏß  
-        call GenModifyFaceRHTable(IOFaceObj%RMin, IOFaceObj%RMax, InRCount, IOFaceObj%HMin, IOFaceObj%HMax, InHCount, IOFaceObj,pTmpRList, pTmpHList,pTmpRHTable, 0)!µÃµ½RHÁÐ±í 
-        call GenModifyFaceSurfByRH_Tan(pTmpRHTable, IOFaceObj, IOFaceObj%ModifySurf)!Éú³ÉÐÞÐÎ×´ÇúÃæ£¬Ò²¿ÉÒÔÖ±½ÓÊä³öµã
+        tmpMachineDev%ThetaCX=InNewParam%lambda*degree
+        tmpMachineDev%CUX=0d0
+        tmpMachineDev%CUY=0d0
+        tmpMachineDev%CUZ=0d0
+        tmpMachineDev%betaCorrect=0d0
+        call FGetRootCutLine(IOFaceObj, IOFaceObj%RMin, IOFaceObj%HMin, IOFaceObj%HMax, 0.2)  !ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½  
+        call GenModifyFaceRHTable(IOFaceObj%RMin, IOFaceObj%RMax, InRCount, IOFaceObj%HMin, IOFaceObj%HMax, InHCount, IOFaceObj,pTmpRList, pTmpHList,pTmpRHTable, 0)!ï¿½Ãµï¿½RHï¿½Ð±ï¿½ 
+        call GenModifyFaceSurfByRH_Tan(pTmpRHTable, IOFaceObj, IOFaceObj%ModifySurf,InOptMachineDev=tmpMachineDev)!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×´ï¿½ï¿½ï¿½æ£¬Ò²ï¿½ï¿½ï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         deallocate(pTmpRHTable)
         deallocate(pTmpRList)
         deallocate(pTmpHList)
         return
     end subroutine GenModifyFaceSurfByInternalRH_Tan
     
-    !µÚÎå²¿·Ö£¬Çó¸ùÇÐÏß£¬Í¨¹ý×îÓÅ»¯µÄ·½·¨ÓÐÎÊÌâ
-    ! ¼ÆËãÃæ³ÝÂÖ¸ùÇÐÏß
-    ! InRMin: ×îÐ¡°ë¾¶
-    ! InHMin: ×îÐ¡¸ß¶È
-    ! InHMax: ×î´ó¸ß¶È
-    ! InHIncre: ¸ß¶ÈÔöÁ¿
-    ! InvInitialAngle: ³õÊ¼½¥¿ªÏß½Ç
-    ! alphan: ·¨ÏòÑ¹Á¦½Ç
-    ! OutRHList: Êä³öµÄR-HµãÁÐ±í (2, MaxPoints)
-    ! OutTheta1TList: Êä³öµÄTheta1-TµãÁÐ±í (2, MaxPoints)
-    ! OutCount: Êä³öµãµÄÊýÁ¿
+    !ï¿½ï¿½ï¿½å²¿ï¿½Ö£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ß£ï¿½Í¨ï¿½ï¿½ï¿½ï¿½ï¿½Å»ï¿½ï¿½Ä·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½
+    ! InRMin: ï¿½ï¿½Ð¡ï¿½ë¾¶
+    ! InHMin: ï¿½ï¿½Ð¡ï¿½ß¶ï¿½
+    ! InHMax: ï¿½ï¿½ï¿½ß¶ï¿½
+    ! InHIncre: ï¿½ß¶ï¿½ï¿½ï¿½ï¿½ï¿½
+    ! InvInitialAngle: ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ß½ï¿½
+    ! alphan: ï¿½ï¿½ï¿½ï¿½Ñ¹ï¿½ï¿½ï¿½ï¿½
+    ! OutRHList: ï¿½ï¿½ï¿½ï¿½ï¿½R-Hï¿½ï¿½ï¿½Ð±ï¿½ (2, MaxPoints)
+    ! OutTheta1TList: ï¿½ï¿½ï¿½ï¿½ï¿½Theta1-Tï¿½ï¿½ï¿½Ð±ï¿½ (2, MaxPoints)
+    ! OutCount: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine FGetRootCutLine(this, InRMin, InHMin, InHMax, InHIncre)
     use vector_array_module
     use Iqr_outlier_module
         implicit none    
-        ! ÊäÈë²ÎÊý
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         type(FaceGear_Tan):: this
         real, intent(in) :: InRMin, InHMin, InHMax, InHIncre
-        type(vector_array_real):: tmpRHTheta1TList!´æ´¢R-HºÍTheta1-T
+        type(vector_array_real):: tmpRHTheta1TList!ï¿½æ´¢R-Hï¿½ï¿½Theta1-T
         !real:: InvInitialAngle, alphan    
         real,allocatable::pTmpVector(:)
-        ! Êä³ö²ÎÊý
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         
-        ! ¾Ö²¿±äÁ¿
+        ! ï¿½Ö²ï¿½ï¿½ï¿½ï¿½ï¿½
         real :: tmpRMin, tmpTheta1, tmpT, tmpH, tmpR
         integer :: tmpSingularNotation,tmpHCount
         integer :: i, MaxIter
         !InvInitialAngle=this%InvGearPtr%InitialAngle
         !alphan=this%alphan        
-        ! ³õÊ¼»¯
+        ! ï¿½ï¿½Ê¼ï¿½ï¿½
         tmpSingularNotation = 0
         tmpH = InHMin    
-        ! ÏÈÅÐ¶Ï×îµÍµãÊÇ·ñÆæÒì
+        ! ï¿½ï¿½ï¿½Ð¶ï¿½ï¿½ï¿½Íµï¿½ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½
         call FaceGearTheta1AndTEquByRHForInterp(this, InRMin, InHMin, tmpTheta1, tmpT, tmpSingularNotation)    
-        ! Èç¹ûÆæÒì£¬¿ªÊ¼¼ÆËã¸ùÇÐÏß
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ì£¬ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         if (tmpSingularNotation == 1) then            
-            this%SingularNotation=1!¸ùÇÐ
+            this%SingularNotation=1!ï¿½ï¿½ï¿½ï¿½
             tmpHCount= int((InHMax - InHMin) / InHIncre) + 1
             tmpRMin=InRMin-1.0
             call GenRootCutLineListByR_Tan(this,tmpRMin, InHMin, InHMax, tmpHCount,tmpRHTheta1TList)
-            !¸ù¾ÝÉÏÃæµãÉú³É²åÖµÇúÏß
-            !ÏÈ²é¿´µãÊýÊÇ·ñ×ã¹»,Èç¹û²»¹»£¬Ôö¼ÓµãÊý
+            !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É²ï¿½Öµï¿½ï¿½ï¿½ï¿½
+            !ï¿½È²é¿´ï¿½ï¿½ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ã¹»,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Óµï¿½ï¿½ï¿½
             if(tmpRHTheta1TList%size < 5) then
                 call GenRootCutLineListByR_Tan(this,tmpRMin, tmpRHTheta1TList%data(2,1), tmpRHTheta1TList%data(2,tmpRHTheta1TList%size), 5,tmpRHTheta1TList)
             end if
-            !Éú³ÉRHTheta1T²åÖµÇúÏß
+            !ï¿½ï¿½ï¿½ï¿½RHTheta1Tï¿½ï¿½Öµï¿½ï¿½ï¿½ï¿½
             call BuildCubicSplineObject_Tan(tmpRHTheta1TList%data(1,:),tmpRHTheta1TList%data(2:7,:),this%RootLineByR)
             call BuildCubicSplineObject_Tan(tmpRHTheta1TList%data(2,:),tmpRHTheta1TList%data(1:1,:),this%RootLineRHByH)            
         end if                
     end subroutine FGetRootCutLine
-    !»ùÓÚÄ³Ò»RÉú³É¸ùÇÐµãÁÐ±í
+    !ï¿½ï¿½ï¿½ï¿½Ä³Ò»Rï¿½ï¿½ï¿½É¸ï¿½ï¿½Ðµï¿½ï¿½Ð±ï¿½
     subroutine GenRootCutLineListByR_Tan(this,InRMin, InHMin, InHMax, InHCount,OutRHTheta1TList)
     use vector_array_module
     use Iqr_outlier_module
@@ -1868,23 +1892,23 @@ module TAN_FaceGear
             tmpHIncre= (InHMax - InHMin)/(InHCount -1)
             allocate(pTmpVector(7))
             call FaceGearTheta1AndTEquByRHForInterp(this, InRMin, tmpH, tmpTheta1, tmpT, tmpSingularNotation)     
-            ! ¼ÆËã¶ÔÓ¦HMinµÄRminÖµ
+            ! ï¿½ï¿½ï¿½ï¿½ï¿½Ó¦HMinï¿½ï¿½RminÖµ
             tmpR = FaceGearREquForInterp(this, tmpTheta1, tmpT)        
-            ! ´æ´¢µÚÒ»¸öµã
+            ! ï¿½æ´¢ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½
             !OutCount = 1
             pTmpVector(1:4)= [tmpR,tmpH,tmpTheta1,tmpT]
             call ExplicitFaceGearSurfForInterp(this,tmpTheta1,tmpT,pTmpVector(5:7))
             call OutRHTheta1TList%push_back(pTmpVector)
-            ! ¿ªÊ¼µÝÍÆH²»ÆæÒìµÄÖµ
+            ! ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½Hï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµ
             i = 0
-            MaxIter = InHCount + 2  ! ·ÀÖ¹ÎÞÏÞÑ­»·     (tmpSingularNotation == 1)     
+            MaxIter = InHCount + 2  ! ï¿½ï¿½Ö¹ï¿½ï¿½ï¿½ï¿½Ñ­ï¿½ï¿½     (tmpSingularNotation == 1)     
             do while ((tmpH <= InHMax) .and. (tmpSingularNotation == 1) .and. (i < MaxIter))
                 tmpH = tmpH + tmpHIncre            
-                ! Çó½âTheta1ºÍT
+                ! ï¿½ï¿½ï¿½Theta1ï¿½ï¿½T
                 call FaceGearTheta1AndTEquByRHForInterp(this, InRMin, tmpH, tmpTheta1, tmpT, tmpSingularNotation)            
-                ! ¼ÆËã¶ÔÓ¦µÄRÖµ
+                ! ï¿½ï¿½ï¿½ï¿½ï¿½Ó¦ï¿½ï¿½RÖµ
                 tmpR = FaceGearREquForInterp(this, tmpTheta1, tmpT)            
-                ! ´æ´¢µã
+                ! ï¿½æ´¢ï¿½ï¿½
                 pTmpVector(1:4)= [tmpR,tmpH,tmpTheta1,tmpT]
                 call ExplicitFaceGearSurfForInterp(this,tmpTheta1,tmpT,pTmpVector(5:7))
                 call OutRHTheta1TList%push_back(pTmpVector)    
@@ -1896,16 +1920,16 @@ module TAN_FaceGear
     end subroutine GenRootCutLineListByR_Tan
 
     
-    !µÚÁù²¿·Ö£¬¸ù¾Ý²åÖµ½¥¿ªÏß³ÝÃæºÍ»ú´²Îó²îÇó¶ÔÓ¦µÄÎó²îÃô¸Ð¾ØÕó
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö£ï¿½ï¿½ï¿½ï¿½Ý²ï¿½Öµï¿½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½ï¿½Í»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¾ï¿½ï¿½ï¿½
     real function FhBytheta1AndtCorrect2InterpBase(theta1, x, y, nx, ny,  i21, beta, FaceGearRMean,  ThetaCX, &
                                        CUX, CUY, CUZ, betaCorrect) result(res)
         real, intent(in) :: x, y, theta1, i21, beta, betaCorrect, ThetaCX
         real, intent(in) :: CUX, CUY, CUZ, FaceGearRMean, nx, ny        
-        ! Ô¤¼ÆËãËùÓÐÈý½Çº¯ÊýºÍ³£ÓÃ±í´ïÊ½
+        ! Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½ï¿½Í³ï¿½ï¿½Ã±ï¿½ï¿½Ê½
         real :: angle_beta, cos_bb, sin_bb, cos_tcx, sin_tcx
         real :: cos_t1, sin_t1, term1, term2, term3, term4, term5
         real :: numerator, denominator
-        ! 1. Ô¤¼ÆËãÈý½Çº¯Êý
+        ! 1. Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         angle_beta = beta + betaCorrect
         cos_bb = cos(angle_beta)
         sin_bb = sin(angle_beta)
@@ -1913,17 +1937,17 @@ module TAN_FaceGear
         sin_tcx = sin(ThetaCX)
         cos_t1 = cos(theta1)
         sin_t1 = sin(theta1)        
-        ! 2. ¼ÆËã³£ÓÃ±í´ïÊ½
+        ! 2. ï¿½ï¿½ï¿½ã³£ï¿½Ã±ï¿½ï¿½Ê½
         term1 = ny * x - nx * y  ! ny*x - nx*y        
-        ! 3. ¼ÆËã·Ö×Ó²¿·Ö
-        ! µÚÒ»²¿·Ö: i21*Cos[beta+betaCorrect]*(-Cos[ThetaCX]*(term1 + CUX*ny*cos_t1 + CUX*nx*sin_t1) + CUY*(nx*cos_t1 - ny*sin_t1))
+        ! 3. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó²ï¿½ï¿½ï¿½
+        ! ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½: i21*Cos[beta+betaCorrect]*(-Cos[ThetaCX]*(term1 + CUX*ny*cos_t1 + CUX*nx*sin_t1) + CUY*(nx*cos_t1 - ny*sin_t1))
         term2 = term1 + CUX * ny * cos_t1 + CUX * nx * sin_t1
         term3 = nx * cos_t1 - ny * sin_t1
         term4 = i21 * cos_bb * (-cos_tcx * term2 + CUY * term3)        
-        ! µÚ¶þ²¿·Ö: i21*Sin[beta+betaCorrect]*(ny*cos_t1 + nx*sin_t1)*(-(CUZ+FaceGearRMean)*cos_tcx + CUY*sin_tcx)
+        ! ï¿½Ú¶ï¿½ï¿½ï¿½ï¿½ï¿½: i21*Sin[beta+betaCorrect]*(ny*cos_t1 + nx*sin_t1)*(-(CUZ+FaceGearRMean)*cos_tcx + CUY*sin_tcx)
         term5 = ny * cos_t1 + nx * sin_t1
         numerator = term1 + term4 + i21 * sin_bb * term5 * (-(CUZ + FaceGearRMean) * cos_tcx + CUY * sin_tcx)        
-        ! 4. ¼ÆËã·ÖÄ¸²¿·Ö
+        ! 4. ï¿½ï¿½ï¿½ï¿½ï¿½Ä¸ï¿½ï¿½ï¿½ï¿½
         denominator = i21 * sin_bb * term5 + i21 * cos_bb * term3 * sin_tcx
         res = numerator / denominator
         
@@ -1945,21 +1969,21 @@ module TAN_FaceGear
         deallocate(ptmpVec)
         return
     end function FhBytheta1AndtCorrect2Interp
-    !³ÝÂÖÏÔÊ½³ÝÀª·½³Ì,¸ù¾ÝÊä³öÊý×éÎ¬¶È¾ö¶¨ÊÇ·ñÊä³öÆë´Î×ø±ê
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î¬ï¿½È¾ï¿½ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     !ExplicitFaceGearSurfCorrect2InterpBase
     subroutine ExplicitFaceGearSurfCorrect2InterpBase(theta1, h, x, y, i21, beta, FaceGearRMean,  ThetaCX,  CUX, CUY, CUZ, betaCorrect, result_vec)
         implicit none
         real :: x, y, theta1, i21, beta, betaCorrect, ThetaCX
         real :: CUX, CUY, CUZ, FaceGearRMean, h
         real :: result_vec(:)
-        ! Ô¤¼ÆËãËùÓÐÈý½Çº¯ÊýºÍ³£ÓÃ±í´ïÊ½
+        ! Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½ï¿½Í³ï¿½ï¿½Ã±ï¿½ï¿½Ê½
         real :: angle_beta, angle_i21
         real :: cos_bb, sin_bb, cos_i21, sin_i21, cos_t1, sin_t1, cos_tcx, sin_tcx
         real :: term1, term2, term3, term4, term5        
-        ! 1. ¼ÆËã½Ç¶ÈºÍ
+        ! 1. ï¿½ï¿½ï¿½ï¿½Ç¶Èºï¿½
         angle_beta = beta + betaCorrect
         angle_i21 = i21 * theta1        
-        ! 2. Ô¤¼ÆËãÈý½Çº¯Êý
+        ! 2. Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         cos_bb = cos(angle_beta)
         sin_bb = sin(angle_beta)
         cos_i21 = cos(angle_i21)
@@ -1968,13 +1992,13 @@ module TAN_FaceGear
         sin_t1 = sin(theta1)
         cos_tcx = cos(ThetaCX)
         sin_tcx = sin(ThetaCX)        
-        ! 3. ¼ÆËã³£ÓÃ±í´ïÊ½
+        ! 3. ï¿½ï¿½ï¿½ã³£ï¿½Ã±ï¿½ï¿½Ê½
         term1 = CUX + x * cos_t1 - y * sin_t1  ! CUX + x*Cos[theta1] - y*Sin[theta1]
         term2 = y * cos_t1 * cos_tcx + x * cos_tcx * sin_t1 - h * sin_tcx  ! y*Cos[theta1]*Cos[ThetaCX] + x*Cos[ThetaCX]*Sin[theta1] - h*Sin[ThetaCX]
         term3 = CUZ + FaceGearRMean + h * cos_tcx + y * cos_t1 * sin_tcx + x * sin_t1 * sin_tcx  ! CUZ+FaceGearRMean+h*Cos[ThetaCX]+y*Cos[theta1]*Sin[ThetaCX]+x*Sin[theta1]*Sin[ThetaCX]
         term4 = CUY + term2  ! CUY + term2
         term5 = cos_bb * term1 + sin_bb * term3  ! Cos[beta+betaCorrect]*term1 + Sin[beta+betaCorrect]*term3        
-        ! 4. ¼ÆËãËÄ¸ö·ÖÁ¿
+        ! 4. ï¿½ï¿½ï¿½ï¿½ï¿½Ä¸ï¿½ï¿½ï¿½ï¿½ï¿½
         result_vec(1) = cos_bb * cos_i21 * term1 + sin_i21 * term4 + cos_i21 * sin_bb * term3
         result_vec(2) = cos_i21 * term4 - sin_i21 * term5
         result_vec(3) = -sin_bb * term1 + cos_bb * term3
@@ -2005,24 +2029,24 @@ module TAN_FaceGear
         deallocate(ptmpVec)
         return
     end subroutine ExplicitFaceGearSurfCorrect2Interp
-    !RH·½³Ì,ºÍÃ»ÓÐÎó²îµÄ°æ±¾ÕûºÏµ½Í¬Ò»Çó½âº¯ÊýÖÐ
-    !FaceGearHEquCorrect2InterpBase,H·½³Ì
+    !RHï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½Ã»ï¿½ï¿½ï¿½ï¿½ï¿½Ä°æ±¾ï¿½ï¿½ï¿½Ïµï¿½Í¬Ò»ï¿½ï¿½âº¯ï¿½ï¿½ï¿½ï¿½
+    !FaceGearHEquCorrect2InterpBase,Hï¿½ï¿½ï¿½ï¿½
     function FaceGearHEquCorrect2InterpBase(theta1, h, x, y, beta, FaceGearRMean, ThetaCX, CUX, CUZ, betaCorrect) result(res)
-        ! Ö»±£ÁôÐèÒªµÄ±äÁ¿£¬È¥³ý²»ÐèÒªµÄnx, ny, i21, CUY
+        ! Ö»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½Ä±ï¿½ï¿½ï¿½ï¿½ï¿½È¥ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½nx, ny, i21, CUY
         real :: theta1, x, y, beta, FaceGearRMean
         real :: ThetaCX, CUX, CUZ, betaCorrect, h
         real :: res        
-        ! Ê¹ÓÃ¼ò¶Ì±äÁ¿ÃûÓÅ»¯ÐÔÄÜ
+        ! Ê¹ï¿½Ã¼ï¿½Ì±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å»ï¿½ï¿½ï¿½ï¿½ï¿½
         real :: ct1, st1, ctcx, stcx, cbb, sbb
         real :: t1, t2        
-        ! Ô¤¼ÆËãÈý½Çº¯Êý
+        ! Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         ct1 = cos(theta1)
         st1 = sin(theta1)
         ctcx = cos(ThetaCX)
         stcx = sin(ThetaCX)
         cbb = cos(beta + betaCorrect)
         sbb = sin(beta + betaCorrect)        
-        ! ¼ÆËã±í´ïÊ½
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê½
         t1 = CUX + x * ct1 - y * st1
         t2 = CUZ + FaceGearRMean + h * ctcx + y * ct1 * stcx + x * st1 * stcx        
         res = -sbb * t1 + cbb * t2        
@@ -2046,7 +2070,7 @@ module TAN_FaceGear
             InMachineDevObj%ThetaCX,InMachineDevObj%CUX,InMachineDevObj%CUZ,InMachineDevObj%betaCorrect)
         deallocate(ptmpVec)  
     end function FaceGearHEquCorrect2Interp
-    !Çó½âFaceGearInvtEquByHForInterp,ÒÔHÎª×Ô±äÁ¿Çó½âfyd
+    !ï¿½ï¿½ï¿½FaceGearInvtEquByHForInterp,ï¿½ï¿½HÎªï¿½Ô±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½fyd
     real function AuxiliaryFaceGearInvtEquByHForInterpWithDev_Tan(InVar,InFuncObjPrtList) result (ans)
         implicit none
         real::InVar(:)
@@ -2062,19 +2086,19 @@ module TAN_FaceGear
         !ans=ans*ans
         return
     end function AuxiliaryFaceGearInvtEquByHForInterpWithDev_Tan
-    !R·½³Ì
+    !Rï¿½ï¿½ï¿½ï¿½
     !FaceGearREquCorrect2InterpBase
     real function FaceGearREquCorrect2InterpBase(theta1, x, y, h,&
                                     i21, beta, FaceGearRMean, &
                                     ThetaCX, CUX, CUY, CUZ, betaCorrect) result(res)
         implicit none
-        ! Ö»±£ÁôÊµ¼ÊÊ¹ÓÃµÄ±äÁ¿£¬È¥³ý²»ÐèÒªµÄnxºÍny
+        ! Ö»ï¿½ï¿½ï¿½ï¿½Êµï¿½ï¿½Ê¹ï¿½ÃµÄ±ï¿½ï¿½ï¿½ï¿½ï¿½È¥ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½nxï¿½ï¿½ny
         real, intent(in) :: theta1, x, y, i21, beta, FaceGearRMean
         real, intent(in) :: ThetaCX, CUX, CUY, CUZ, betaCorrect, h        
-        ! Ô¤¼ÆËãÈý½Çº¯Êý
+        ! Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         real :: cbb, sbb, ci21, si21, ct1, st1, ctcx, stcx
         real :: t1, t2, t3, A, B, sum_sq        
-        ! 1. Ô¤¼ÆËãÈý½Çº¯Êý
+        ! 1. Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         cbb = cos(beta + betaCorrect)
         sbb = sin(beta + betaCorrect)
         ci21 = cos(i21 * theta1)
@@ -2083,17 +2107,17 @@ module TAN_FaceGear
         st1 = sin(theta1)
         ctcx = cos(ThetaCX)
         stcx = sin(ThetaCX)        
-        ! 2. ¼ÆËã³£ÓÃ±í´ïÊ½
+        ! 2. ï¿½ï¿½ï¿½ã³£ï¿½Ã±ï¿½ï¿½Ê½
         t1 = CUX + x * ct1 - y * st1
         t2 = CUY + y * ct1 * ctcx + x * ctcx * st1 - h * stcx
         t3 = CUZ + FaceGearRMean + h * ctcx + y * ct1 * stcx + x * st1 * stcx        
-        ! 3. ¼ÆËãA²¿·Ö
+        ! 3. ï¿½ï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½ï¿½
         A = cbb * ci21 * t1 + si21 * t2 + ci21 * sbb * t3        
-        ! 4. ¼ÆËãB²¿·Ö
+        ! 4. ï¿½ï¿½ï¿½ï¿½Bï¿½ï¿½ï¿½ï¿½
         B = ci21 * t2 - si21 * (cbb * t1 + sbb * t3)        
-        ! 5. ¼ÆËãÆ½·½ºÍ²¢¿ª·½
+        ! 5. ï¿½ï¿½ï¿½ï¿½Æ½ï¿½ï¿½ï¿½Í²ï¿½ï¿½ï¿½ï¿½ï¿½
         sum_sq = A**2 + B**2        
-        ! 6. ÊýÖµÎÈ¶¨ÐÔ¼ì²é
+        ! 6. ï¿½ï¿½Öµï¿½È¶ï¿½ï¿½Ô¼ï¿½ï¿½
         if (sum_sq < 1.0d-15) then
             res = 0.0d0
         else
@@ -2123,10 +2147,10 @@ module TAN_FaceGear
     
     
     
-    !!²åÖµÇúÃæµÄÎó²î·´µ÷
-    !    !Éú³ÉÎó²îÃô¸Ð¾ØÕó
-    !  !Éú³ÉÎó²îÇúÃæ
-    !Éú³ÉÎó²î²âÁ¿µÄRHÁÐ±í,×¢Òâ£¬Ä¿Ç°»¹Ã»¸üÐÂ¹ý¶ÉÇúÏß°æ±¾
+    !!ï¿½ï¿½Öµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½î·´ï¿½ï¿½
+    !    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¾ï¿½ï¿½ï¿½
+    !  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½RHï¿½Ð±ï¿½,×¢ï¿½â£¬Ä¿Ç°ï¿½ï¿½Ã»ï¿½ï¿½ï¿½Â¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ß°æ±¾
     subroutine GenInterpDevMeasureRH_TAN(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount, InFaceGearObj,OutRHTable,InOptIsRegardTrasition)
         use TAN_BasicFunction
         use TAN_GeometryLine
@@ -2134,10 +2158,10 @@ module TAN_FaceGear
         real::InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2
         integer::InRCount,InHCount
         type(FaceGear_TAN)::InFaceGearObj
-        integer,optional::InOptIsRegardTrasition!ÊÇ·ñ¿¼ÂÇ¹ý¶ÉÇø£¬Ä¬ÈÏ²»¿¼ÂÇ
+        integer,optional::InOptIsRegardTrasition!ï¿½Ç·ï¿½ï¿½Ç¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¬ï¿½Ï²ï¿½ï¿½ï¿½ï¿½ï¿½
         real,allocatable::OutRHTable(:,:,:),pTmpRList(:),pTmpHList(:)
         real:: tmpRMin,tmpRMax,tmpHMin,tmpHMin2,tmpHMax,tmpHMaxForChamfer
-        real,allocatable::pTmpChamferXY(:)!µ¹½ÇµÄ4¸öµã£¬´ÓÄÚµ½Íâ
+        real,allocatable::pTmpChamferXY(:)!ï¿½ï¿½ï¿½Çµï¿½4ï¿½ï¿½ï¿½ã£¬ï¿½ï¿½ï¿½Úµï¿½ï¿½ï¿½
         real,allocatable::pTmpHVec(:)
         integer::i,j
         allocate(pTmpChamferXY(8))
@@ -2153,7 +2177,7 @@ module TAN_FaceGear
         pTmpChamferXY(6)=InFaceGearObj%HMax
         pTmpChamferXY(7)=InFaceGearObj%RMax
         pTmpChamferXY(8)=InFaceGearObj%HMax-InH2
-        !Éú³É¿ÉÓÃµÄRH±í¸ñ
+        !ï¿½ï¿½ï¿½É¿ï¿½ï¿½Ãµï¿½RHï¿½ï¿½ï¿½
         if(allocated(OutRHTable)) then
             deallocate(OutRHTable)
         end if   
@@ -2163,14 +2187,14 @@ module TAN_FaceGear
         call BuildArithmeticList_TAN(tmpRMin,tmpRMax,pTmpRList)
         do i=1,InRCount
             tmpHMax=InFaceGearObj%HMax-InHDeltaDing
-            !ÅÐ¶ÏÊÇ·ñÔÚµ¹½ÇÇøÓòÄÚ
+            !ï¿½Ð¶ï¿½ï¿½Ç·ï¿½ï¿½Úµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
             if(pTmpRList(i)<tmpRMin) then                
-                tmpHMaxForChamfer=CalLineYCoorByTwoPointByVector_Tan(pTmpRList(i),pTmpChamferXY(1:2),pTmpChamferXY(3:4))-InHDeltaDing!ÁôÒ»µãÓàÁ¿
+                tmpHMaxForChamfer=CalLineYCoorByTwoPointByVector_Tan(pTmpRList(i),pTmpChamferXY(1:2),pTmpChamferXY(3:4))-InHDeltaDing!ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
                 if(tmpHMax>tmpHMaxForChamfer) then
                     tmpHMax=tmpHMaxForChamfer
                 end if
             else if(pTmpRList(i)>tmpRMax) then
-                tmpHMaxForChamfer=CalLineYCoorByTwoPointByVector_Tan(pTmpRList(i),pTmpChamferXY(5:6),pTmpChamferXY(7:8))-InHDeltaDing!ÁôÒ»µãÓàÁ¿
+                tmpHMaxForChamfer=CalLineYCoorByTwoPointByVector_Tan(pTmpRList(i),pTmpChamferXY(5:6),pTmpChamferXY(7:8))-InHDeltaDing!ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
                 if(tmpHMax>tmpHMaxForChamfer) then
                     tmpHMax=tmpHMaxForChamfer
                 end if
@@ -2186,7 +2210,7 @@ module TAN_FaceGear
             else
                 tmpHMin2=tmpHMin
             end if
-            !Éú³É¸ß¶ÈÁÐ±í,ºóÐøÓ¦¸Ã²¹³äHminµÄÅÐ¶Ï£¬Ö÷Òª¿¼ÂÇ¹ý¶ÉÏß
+            !ï¿½ï¿½ï¿½É¸ß¶ï¿½ï¿½Ð±ï¿½,ï¿½ï¿½ï¿½ï¿½Ó¦ï¿½Ã²ï¿½ï¿½ï¿½Hminï¿½ï¿½ï¿½Ð¶Ï£ï¿½ï¿½ï¿½Òªï¿½ï¿½ï¿½Ç¹ï¿½ï¿½ï¿½ï¿½ï¿½
             call BuildArithmeticList_TAN(tmpHMin2,tmpHMax,pTmpHList)            
             do j=1,InHCount
                 OutRHTable(1,i,j)=pTmpRList(i)
@@ -2199,7 +2223,7 @@ module TAN_FaceGear
         return
     end subroutine
 
-    !!!Éú³ÉÎó²îÏòÁ¿,FGetDeltaSurfInterp
+    !!!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,FGetDeltaSurfInterp
     subroutine GenInterpSurfDevVarVector_TAN(InRHTable,InFaceGearObj,InMachineDevObj,OutDevVarVector)
     implicit none
     real::InRHTable(:,:,:)
@@ -2228,7 +2252,7 @@ module TAN_FaceGear
     end subroutine GenInterpSurfDevVarVector_TAN
     
     
-    !ÎªÁËÏòÁ¿»¯Îó²î¶ÔÃæ³ÝÂÖÄöºÏÓ°ÏìµÄÃô¸Ð¶È£¬¹¹½¨¾àÀëÏòÁ¿º¯Êý
+    !Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó°ï¿½ï¿½ï¿½ï¿½ï¿½Ð¶È£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine AuxiliaryCalDevCoefToFaceSurfDistInterp_TAN(InDevList, OutDistVector, InFFuncObjPrtList)
     implicit none
     real :: InDevList(:)
@@ -2251,15 +2275,15 @@ module TAN_FaceGear
     pTmpMachineDevObj%CUY=InDevList(3)
     pTmpMachineDevObj%CUZ=InDevList(4)
     pTmpMachineDevObj%betaCorrect=InDevList(5)
-    !µÃµ½²îÇúÃæ
+    !ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     call GenInterpSurfDevVarVector_TAN(TmpRHTable,TmpFaceGear,pTmpMachineDevObj,OutDistVector)
     !call GenDevVarVector_TAN(TmpRHPara(1),TmpRHPara(2),TmpRCount,TmpRHPara(4),TmpRHPara(5),TmpHCount,TmpFaceGear,pTmpMachineDevObj,OutDistVector)
     deallocate(pTmpMachineDevObj)
     return
     end subroutine AuxiliaryCalDevCoefToFaceSurfDistInterp_TAN
     
-        !Éú³ÉÎó²îÃô¸Ð¾ØÕó
-  !  !×ªÖÃºó²ÅÎª±ê×¼Îó²îÃô¸Ð¾ØÕóFGenSensitiveMatrixForOneSideInterp
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¾ï¿½ï¿½ï¿½
+  !  !×ªï¿½Ãºï¿½ï¿½Îªï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½Ð¾ï¿½ï¿½ï¿½FGenSensitiveMatrixForOneSideInterp
     subroutine GenSensitiveMatrixForOneSideInterp_TAN(InRHTable, InFaceGearObj, ResultMatrix)
     use TAN_NumericDiff
     implicit none
@@ -2271,7 +2295,7 @@ module TAN_FaceGear
     integer,target::TmpRowCount, TmpColCount
     real,allocatable::pTmpDevVar(:,:)
     allocate(pTmpFFuncObjPrtList(4))
-    allocate(pTmpDevVar(5,2))!5¸öÎó²î±äÁ¿£¬µÚ¶þÎ¬Îª²î·ÖÖµ
+    allocate(pTmpDevVar(5,2))!5ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ú¶ï¿½Î¬Îªï¿½ï¿½ï¿½Öµ
     !allocate(pTmpDevVarIndex(InObj1%DevCount))
     pTmpFFuncObjPrtList(1)=c_loc(InFaceGearObj)
     TmpRowCount=size(InRHTable,2)
@@ -2290,7 +2314,7 @@ module TAN_FaceGear
     end subroutine GenSensitiveMatrixForOneSideInterp_TAN
     
     
-    !!¸ù¾ÝÌõÐÎÆ«²îÁ¿Éú³ÉÎó²îÇúÃæ
+    !!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     !subroutine GenFaceGearDevSurfObjByDevVectorForModify_Tan(InRHTable, InBarDevList,InFaceGearObj,OutOptDevSurf)
     !    implicit none        
     !    type(FaceGear_TAN),target::InFaceGearObj
@@ -2339,7 +2363,7 @@ module TAN_FaceGear
     !end subroutine
     
     
-    !!!Éú³É²âÁ¿³ÝÃæµã
+    !!!ï¿½ï¿½ï¿½É²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     !subroutine GenFaceGearMeasurePointByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceGearObj,OutOptPointTable)
     !    use TAN_BasicFunction
     !    use TAN_NumericAlgebra
@@ -2365,7 +2389,7 @@ module TAN_FaceGear
     !        InFaceGearObj%MeasureSurfRCount=InRCount
     !        InFaceGearObj%MeasureSurfHCount=InHCount
     !    end if
-    !    !Ñ­»·µÃµ½²îÇúÃæ
+    !    !Ñ­ï¿½ï¿½ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     !    do i=1,InRCount
     !        do j=1,InHCount
     !            call InFaceGearObj%Surf%CalPoint(pTmpRList(i+1),pTmpHList(j+1),tmpPointTable(1:3,i,j))
@@ -2384,7 +2408,7 @@ module TAN_FaceGear
     !end subroutine
     !
     !
-    !!¸ù¾ÝÌõÐÎÆ«²îÁ¿Éú³ÉÎó²îÇúÃæ
+    !!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     !subroutine GenFaceGearDevSurfObjByDevVector_Tan(InBarDevList,InFaceGearObj,OutOptDevSurf)
     !    implicit none        
     !    type(FaceGear_TAN),target::InFaceGearObj
@@ -2445,7 +2469,7 @@ module TAN_FaceGear
     
     
     
-  !  !ÎªÁËÏòÁ¿»¯Îó²î¶ÔÃæ³ÝÂÖÄöºÏÓ°ÏìµÄÃô¸Ð¶È£¬¹¹½¨¾àÀëÏòÁ¿º¯Êý
+  !  !Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó°ï¿½ï¿½ï¿½ï¿½ï¿½Ð¶È£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   !  subroutine AuxiliaryCalDevCoefToFaceSurfDist_TAN(InDevList, OutDistVector, InFFuncObjPrtList)
   !  implicit none
   !  real :: InDevList(:)
@@ -2467,14 +2491,14 @@ module TAN_FaceGear
   !  pTmpMachineDevObj%CUY=InDevList(3)
   !  pTmpMachineDevObj%CUZ=InDevList(4)
   !  pTmpMachineDevObj%betaCorrect=InDevList(5)
-  !  !µÃµ½²îÇúÃæ
+  !  !ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   !  call GenDevVarVector_TAN(TmpRHPara(1),TmpRHPara(2),TmpRCount,TmpRHPara(4),TmpRHPara(5),TmpHCount,TmpFaceGear,pTmpMachineDevObj,OutDistVector)
   !  deallocate(pTmpMachineDevObj)
   !  return
   !  end subroutine AuxiliaryCalDevCoefToFaceSurfDist_TAN
   !
-  !  !Éú³ÉÎó²îÃô¸Ð¾ØÕó
-  !!  !×ªÖÃºó²ÅÎª±ê×¼Îó²îÃô¸Ð¾ØÕó
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¾ï¿½ï¿½ï¿½
+  !!  !×ªï¿½Ãºï¿½ï¿½Îªï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½Ð¾ï¿½ï¿½ï¿½
   !  subroutine GenSensitiveMatrixForOneSide_TAN(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount, InObj1, ResultMatrix)
   !  use TAN_NumericDiff
   !  implicit none
@@ -2487,7 +2511,7 @@ module TAN_FaceGear
   !  real,allocatable::pTmpDevVar(:,:)
   !  real,allocatable,target::pTmpRHPara(:)
   !  allocate(pTmpFFuncObjPrtList(2))
-  !  allocate(pTmpDevVar(5,2))!5¸öÎó²î±äÁ¿£¬µÚ¶þÎ¬Îª²î·ÖÖµ
+  !  allocate(pTmpDevVar(5,2))!5ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ú¶ï¿½Î¬Îªï¿½ï¿½ï¿½Öµ
   !  !allocate(pTmpDevVarIndex(InObj1%DevCount))
   !  allocate(pTmpRHPara(6))
   !  pTmpRHPara=[InRmin,InRMax,real(InRCount),InHMin,InHMax,real(InHCount)]
@@ -2503,7 +2527,7 @@ module TAN_FaceGear
   !  deallocate(pTmpDevVar)
   !  deallocate(pTmpRHPara)    
   !  end subroutine GenSensitiveMatrixForOneSide_TAN
-  !  !!Éú³É²âÁ¿³ÝÃæµã
+  !  !!ï¿½ï¿½ï¿½É²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   !  subroutine GenFaceGearMeasurePointByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceGearObj,OutOptPointTable)
   !      use TAN_BasicFunction
   !      use TAN_NumericAlgebra
@@ -2529,7 +2553,7 @@ module TAN_FaceGear
   !          InFaceGearObj%MeasureSurfRCount=InRCount
   !          InFaceGearObj%MeasureSurfHCount=InHCount
   !      end if
-  !      !Ñ­»·µÃµ½²îÇúÃæ
+  !      !Ñ­ï¿½ï¿½ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   !      do i=1,InRCount
   !          do j=1,InHCount
   !              call InFaceGearObj%Surf%CalPoint(pTmpRList(i+1),pTmpHList(j+1),tmpPointTable(1:3,i,j))
@@ -2559,7 +2583,7 @@ module TAN_FaceGear
   !      call CalFaceGear1PointByRHMachine_Tan( InRR,InHH,this%InvGearPtr,this,InMachineDev,OutVec)
   !      return
   !  end subroutine CalFaceGear1PointByRHMachineObj_Tan
-  !  !¼ÆËãÃæ³ÝÂÖ½Úµã×ªµ½YÖáÔ­µãËùÐèµÄ×ª½Ç
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö½Úµï¿½×ªï¿½ï¿½Yï¿½ï¿½Ô­ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½
   !  real function FFaceGearRotAngleMachine_Tan(InFaceGearObj,InMachineDev) result(ans)
   !      use TAN_NumericAlgebra        
   !      implicit none
@@ -2581,8 +2605,8 @@ module TAN_FaceGear
   !      this%RotAngForMachine=FFaceGearRotAngleMachine_Tan(this,InMachineDev)        
   !      return
   !  end subroutine CalFaceGearRotAngleMachineObj_Tan
-  !  !Éú³ÉÎó²îÇúÃæ
-  !  !Îó²îÇúÃæ»áÍùÀïÃæÊÕËõ¶Î¾àÀë£¬Îó²îÇúÃæµãµÚÒ»Î¬¶ÈÎª5Î¬£¬ºó2Î¬ÎªÇó½â¾àÀëÐèÒªµÄ³õÖµ
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î¾ï¿½ï¿½ë£¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»Î¬ï¿½ï¿½Îª5Î¬ï¿½ï¿½ï¿½ï¿½2Î¬Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½Ä³ï¿½Öµ
   !  subroutine GenDevFaceSurfByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceGearObj,InMachineDevObj,OutPointTable)
   !      use TAN_BasicFunction
   !      use TAN_NumericAlgebra
@@ -2597,9 +2621,9 @@ module TAN_FaceGear
   !      integer::i,j
   !      call BuildArithmeticListAndCreatSpace_Tan(InRmin,InRMax,InRCount+2,pTmpRList)
   !      call BuildArithmeticListAndCreatSpace_Tan(InHMin,InHMax,InHCount+2,pTmpHList)
-  !      !¼ÆËã×ª½Ç
+  !      !ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½
   !      call InFaceGearObj%CalRotAngMachine(InMachineDevObj)
-  !      !Ñ­»·µÃµ½²îÇúÃæ
+  !      !Ñ­ï¿½ï¿½ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   !      do i=1,InRCount
   !          do j=1,InHCount
   !              call InFaceGearObj%CalRH1PointMachine(pTmpRList(i+1),pTmpHList(j+1),InMachineDevObj,OutPointTable(1:3,i,j))
@@ -2612,8 +2636,8 @@ module TAN_FaceGear
   !      !deallocate(pTmpFydTable)
   !      return
   !  end subroutine
-  !  !Éú³ÉÎó²îÃô¸Ð¾ØÕó
-  !  !Éú³ÉÎó²îÏòÁ¿
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¾ï¿½ï¿½ï¿½
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   !  subroutine GenDevVarVector_TAN(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceGearObj,InMachineDevObj,OutDevVarVector)
   !  implicit none
   !  real::InRmin,InRMax,InHMin,InHMax
@@ -2639,7 +2663,7 @@ module TAN_FaceGear
   !  deallocate(pTmpUV)
   !  return
   !  end subroutine GenDevVarVector_TAN
-  !  !ÎªÁËÏòÁ¿»¯Îó²î¶ÔÃæ³ÝÂÖÄöºÏÓ°ÏìµÄÃô¸Ð¶È£¬¹¹½¨¾àÀëÏòÁ¿º¯Êý
+  !  !Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó°ï¿½ï¿½ï¿½ï¿½ï¿½Ð¶È£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   !  subroutine AuxiliaryCalDevCoefToFaceSurfDist_TAN(InDevList, OutDistVector, InFFuncObjPrtList)
   !  implicit none
   !  real :: InDevList(:)
@@ -2661,14 +2685,14 @@ module TAN_FaceGear
   !  pTmpMachineDevObj%CUY=InDevList(3)
   !  pTmpMachineDevObj%CUZ=InDevList(4)
   !  pTmpMachineDevObj%betaCorrect=InDevList(5)
-  !  !µÃµ½²îÇúÃæ
+  !  !ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   !  call GenDevVarVector_TAN(TmpRHPara(1),TmpRHPara(2),TmpRCount,TmpRHPara(4),TmpRHPara(5),TmpHCount,TmpFaceGear,pTmpMachineDevObj,OutDistVector)
   !  deallocate(pTmpMachineDevObj)
   !  return
   !  end subroutine AuxiliaryCalDevCoefToFaceSurfDist_TAN
   !
-  !  !Éú³ÉÎó²îÃô¸Ð¾ØÕó
-  !!  !×ªÖÃºó²ÅÎª±ê×¼Îó²îÃô¸Ð¾ØÕó
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¾ï¿½ï¿½ï¿½
+  !!  !×ªï¿½Ãºï¿½ï¿½Îªï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½Ð¾ï¿½ï¿½ï¿½
   !  subroutine GenSensitiveMatrixForOneSide_TAN(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount, InObj1, ResultMatrix)
   !  use TAN_NumericDiff
   !  implicit none
@@ -2681,7 +2705,7 @@ module TAN_FaceGear
   !  real,allocatable::pTmpDevVar(:,:)
   !  real,allocatable,target::pTmpRHPara(:)
   !  allocate(pTmpFFuncObjPrtList(2))
-  !  allocate(pTmpDevVar(5,2))!5¸öÎó²î±äÁ¿£¬µÚ¶þÎ¬Îª²î·ÖÖµ
+  !  allocate(pTmpDevVar(5,2))!5ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ú¶ï¿½Î¬Îªï¿½ï¿½ï¿½Öµ
   !  !allocate(pTmpDevVarIndex(InObj1%DevCount))
   !  allocate(pTmpRHPara(6))
   !  pTmpRHPara=[InRmin,InRMax,real(InRCount),InHMin,InHMax,real(InHCount)]
@@ -2697,7 +2721,7 @@ module TAN_FaceGear
   !  deallocate(pTmpDevVar)
   !  deallocate(pTmpRHPara)    
   !  end subroutine GenSensitiveMatrixForOneSide_TAN
-  !  !!Éú³É²âÁ¿³ÝÃæµã
+  !  !!ï¿½ï¿½ï¿½É²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   !  subroutine GenFaceGearMeasurePointByRH_Tan(InRmin,InRMax,InRCount,InHMin,InHMax,InHCount,InFaceGearObj,OutOptPointTable)
   !      use TAN_BasicFunction
   !      use TAN_NumericAlgebra
@@ -2723,7 +2747,7 @@ module TAN_FaceGear
   !          InFaceGearObj%MeasureSurfRCount=InRCount
   !          InFaceGearObj%MeasureSurfHCount=InHCount
   !      end if
-  !      !Ñ­»·µÃµ½²îÇúÃæ
+  !      !Ñ­ï¿½ï¿½ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   !      do i=1,InRCount
   !          do j=1,InHCount
   !              call InFaceGearObj%Surf%CalPoint(pTmpRList(i+1),pTmpHList(j+1),tmpPointTable(1:3,i,j))
@@ -2742,7 +2766,7 @@ module TAN_FaceGear
   !  end subroutine
   !
   !  
-  !  !¸ù¾ÝÌõÐÎÆ«²îÁ¿Éú³ÉÎó²îÇúÃæ
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   !  subroutine GenFaceGearDevSurfObjByDevVector_Tan(InBarDevList,InFaceGearObj,OutOptDevSurf)
   !      implicit none        
   !      type(FaceGear_TAN),target::InFaceGearObj
@@ -2785,14 +2809,14 @@ module TAN_FaceGear
   !      return
   !  end subroutine
   !  
-  !  !Éú³ÉÏà¶ÔËÙ¶È¾ØÕó£¬¶ÔÓ¦V12InS2FaceToothCorrect
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶È¾ï¿½ï¿½ó£¬¶ï¿½Ó¦V12InS2FaceToothCorrect
   !  subroutine GenV12InS2FaceToothCorrectMatrix_TAN(theta1, i21, beta, FaceGearRMean, ThetaCX,  CUX,CUY, CUZ, betaCorrect,  M)
   !      use TAN_BasicFunction
   !      implicit none
   !      REAL, INTENT(IN) :: i21, beta, betaCorrect, ThetaCX, theta1, CUY, CUZ, FaceGearRMean, CUX
   !      REAL:: M(3,4)
-  !      REAL:: cb, sb, ct, st, cbt, sbt, ci, si  ! Ô¤¼ÆËãÖÐ¼ä±äÁ¿
-  !      ! ¼ÆËã³£ÓÃÖÐ¼ä±äÁ¿£¨ÓÅ»¯¼ÆËãËÙ¶È£©
+  !      REAL:: cb, sb, ct, st, cbt, sbt, ci, si  ! Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½Ð¼ï¿½ï¿½ï¿½ï¿½
+  !      ! ï¿½ï¿½ï¿½ã³£ï¿½ï¿½ï¿½Ð¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶È£ï¿½
   !      cb = COS(beta)
   !      sb = SIN(beta)
   !      ct = COS(ThetaCX)
@@ -2801,28 +2825,28 @@ module TAN_FaceGear
   !      sbt = SIN(beta + betaCorrect)
   !      ci = COS(i21 * theta1)
   !      si = SIN(i21 * theta1)
-  !      ! ³õÊ¼»¯¾ØÕóÎª0
+  !      ! ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îª0
   !      M = 0.0D0
-  !      ! µÚ1ÐÐÔªËØ
+  !      ! ï¿½ï¿½1ï¿½ï¿½Ôªï¿½ï¿½
   !      M(1,1) = 0.0D0
   !      M(1,2) = -i21 + cbt * ct
   !      M(1,3) = ct * sbt * si + ci * st
   !      M(1,4) = -cbt * ci * (CUY * ct + (CUZ + FaceGearRMean) * st) + CUX * (ct * si + ci * sbt * st)
-  !      ! µÚ2ÐÐÔªËØ£¨ÀûÓÃ·´¶Ô³ÆÐÔ£©
+  !      ! ï¿½ï¿½2ï¿½ï¿½Ôªï¿½Ø£ï¿½ï¿½ï¿½ï¿½Ã·ï¿½ï¿½Ô³ï¿½ï¿½Ô£ï¿½
   !      M(2,1) = -M(1,2)  ! = i21 - cbt * ct
   !      M(2,2) = 0.0D0
   !      M(2,3) = ci * ct * sbt - si * st
   !      M(2,4) = CUX * ci * ct + si * (-CUX * sbt * st + cbt * (CUY * ct + (CUZ + FaceGearRMean) * st))
-  !      ! µÚ3ÐÐÔªËØ£¨ÀûÓÃ·´¶Ô³ÆÐÔ£©
+  !      ! ï¿½ï¿½3ï¿½ï¿½Ôªï¿½Ø£ï¿½ï¿½ï¿½ï¿½Ã·ï¿½ï¿½Ô³ï¿½ï¿½Ô£ï¿½
   !      M(3,1) = -M(1,3)  ! = -ct * sbt * si - ci * st
   !      M(3,2) = -M(2,3)  ! = -ci * ct * sbt + si * st
   !      M(3,3) = 0.0D0
   !      M(3,4) = CUX * cbt * st + sbt * (CUY * ct + (CUZ + FaceGearRMean) * st)
-  !      ! µÚ4ÐÐÔªËØ£¨È«Îª0£©
-  !      ! M(4,1:4) = 0.0D0  ! ÒÑ³õÊ¼»¯
+  !      ! ï¿½ï¿½4ï¿½ï¿½Ôªï¿½Ø£ï¿½È«Îª0ï¿½ï¿½
+  !      ! M(4,1:4) = 0.0D0  ! ï¿½Ñ³ï¿½Ê¼ï¿½ï¿½
   !      return
   !      end subroutine GenV12InS2FaceToothCorrectMatrix_TAN
-  !      !Éú³ÉÏà¶ÔËÙ¶È¾ØÕó£¬¶ÔÓ¦V12InS2FaceToothCorrect
+  !      !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶È¾ï¿½ï¿½ó£¬¶ï¿½Ó¦V12InS2FaceToothCorrect
   !      subroutine GenV12InS2FaceToothCorrectMatrixByObj_TAN(theta1, InFaceObj, InDevObj,  OutMatrix)
   !      implicit none
   !      REAL, INTENT(IN) :: theta1
@@ -2832,9 +2856,9 @@ module TAN_FaceGear
   !      call GenV12InS2FaceToothCorrectMatrix_TAN(theta1, InFaceObj%i21, InFaceObj%beta, InFaceObj%RMean, InDevObj%ThetaCX,  InDevObj%CUX,InDevObj%CUY, InDevObj%CUZ, InDevObj%betaCorrect,  OutMatrix)
   !      return
   !  end subroutine GenV12InS2FaceToothCorrectMatrixByObj_TAN
-  !  !¼ÆËãÎÄ±¾4£¬¸ù¾Ý»ú´²·´µ÷Á¿½øÒ»²½Çó½¥¿ªÏß³ÝÂÖÆ«²î
-  !  !¶ÔÓ¦MeshEquFaceToothCorrect[theta1, RR, HH]
-  !  !ÄöºÏ·½³Ì
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½Ä±ï¿½4ï¿½ï¿½ï¿½ï¿½ï¿½Ý»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ó½¥¿ï¿½ï¿½ß³ï¿½ï¿½ï¿½Æ«ï¿½ï¿½
+  !  !ï¿½ï¿½Ó¦MeshEquFaceToothCorrect[theta1, RR, HH]
+  !  !ï¿½ï¿½ï¿½Ï·ï¿½ï¿½ï¿½
   !  real function MesheEquFaceToothCorrect(theta1,InRR,InHH,InDevSurfObj, InMachineDevObj, InFaceGearObj ) result(ans)  
   !  use TAN_NumericAlgebra
   !  implicit none
@@ -2844,37 +2868,37 @@ module TAN_FaceGear
   !  type(FaceGear_Tan):: InFaceGearObj
   !  real,allocatable::Vec(:),NVec(:)
   !  real,allocatable::V12Matrix(:,:)
-  !  !ÉêÇëÄÚ´æ¿Õ¼ä´æ·ÅµãÏòÁ¿ºÍ·¨ÏòÁ¿
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½Ú´ï¿½Õ¼ï¿½ï¿½Åµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í·ï¿½ï¿½ï¿½ï¿½ï¿½
   !  allocate(Vec(3),NVec(3))
   !  allocate(V12Matrix(3,4))
-  !  !!¼ÆËã·¨ÏòÁ¿ºÍµãÏòÁ¿
+  !  !!ï¿½ï¿½ï¿½ã·¨ï¿½ï¿½ï¿½ï¿½ï¿½Íµï¿½ï¿½ï¿½ï¿½ï¿½
   !  call InDevSurfObj%CalPoint(InRR,InHH,Vec)
   !  call InDevSurfObj%CalNormal(InRR,InHH,NVec)
   !  call GenV12InS2FaceToothCorrectMatrixByObj_TAN(theta1, InFaceGearObj, InMachineDevObj,V12Matrix)
   !  call CalMatrixMultiVector_Tan(V12Matrix(1:3,1:3),Vec,Vec)
   !  Vec=Vec+V12Matrix(1:3,4)
   !  ans=FCalDotProduct_Tan(NVec,Vec)
-  !  !ÊÍ·ÅÄÚ´æ
+  !  !ï¿½Í·ï¿½ï¿½Ú´ï¿½
   !  deallocate(Vec,NVec)
   !  deallocate(V12Matrix)
   !  return
   !  end function MesheEquFaceToothCorrect
-  !  !¼ÆËã·´Çó½¥¿ªÏßZ×ø±ê
+  !  !ï¿½ï¿½ï¿½ã·´ï¿½ó½¥¿ï¿½ï¿½ï¿½Zï¿½ï¿½ï¿½ï¿½
   !  real function GetInvSurfByFaceToothCorrectZ_TAN(theta1,InRR,InHH,InDevSurfObj, InMachineDevObj, InFaceGearObj) result(OutZ)
   !  IMPLICIT NONE
   !  type(CubicSurf_TAN), INTENT(IN) :: InDevSurfObj
   !  TYPE(FaceMachineDev_TAN), INTENT(IN) :: InMachineDevObj
   !  TYPE(FaceGear_Tan), INTENT(IN) :: InFaceGearObj
   !  REAL,INTENT(IN) :: theta1,InRR,InHH
-  !  REAL,allocatable :: Vec(:)  ! ÈýÎ¬ÏòÁ¿
-  !  ! ¾Ö²¿±äÁ¿
+  !  REAL,allocatable :: Vec(:)  ! ï¿½ï¿½Î¬ï¿½ï¿½ï¿½ï¿½
+  !  ! ï¿½Ö²ï¿½ï¿½ï¿½ï¿½ï¿½
   !  REAL :: ThetaCX, CUY, CUZ, betaCorrect
   !  REAL :: i21, beta, FaceGearRMean
   !  REAL :: cbt, sbt, ci1, si1, ct, st
   !  REAL :: temp1, temp2, temp3
   !  allocate(Vec(3))
   !  call InDevSurfObj%CalPoint(InRR,InHH,Vec)
-  !  ! ´ÓÅÉÉúÀàÐÍÖÐÌáÈ¡²ÎÊý
+  !  ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½
   !  ThetaCX = InMachineDevObj%ThetaCX
   !  CUY = InMachineDevObj%CUY
   !  CUZ = InMachineDevObj%CUZ
@@ -2882,22 +2906,22 @@ module TAN_FaceGear
   !  i21 = InFaceGearObj%i21
   !  beta = InFaceGearObj%beta
   !  FaceGearRMean = InFaceGearObj%RMean
-  !  ! Ô¤¼ÆËã³£ÓÃÈý½Çº¯ÊýÖµ
+  !  ! Ô¤ï¿½ï¿½ï¿½ã³£ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½Öµ
   !  cbt = COS(beta + betaCorrect)
   !  sbt = SIN(beta + betaCorrect)
   !  ci1 = COS(i21 * theta1)
   !  si1 = SIN(i21 * theta1)
   !  ct = COS(ThetaCX)
   !  st = SIN(ThetaCX)
-  !  ! ¼ÆËã±í´ïÊ½¸÷²¿·Ö
+  !  ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   !  temp1 = CUZ + FaceGearRMean - cbt * Vec(3) + sbt * (-ci1 * Vec(1) + Vec(2) * si1)
   !  temp2 = CUY - ci1 * Vec(2) - Vec(1) * si1
-  !  ! ×îÖÕ½á¹û¼ÆËã
+  !  ! ï¿½ï¿½ï¿½Õ½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   !  OutZ = -ct * temp1 + temp2 * st
   !  deallocate(Vec)
   !  return
   !  end function GetInvSurfByFaceToothCorrectZ_TAN
-  !  !»ùÓÚtheta1,InRR,InHHµÄ·´Çó½¥¿ªÏß³ÝÃæ·½³Ì
+  !  !ï¿½ï¿½ï¿½ï¿½theta1,InRR,InHHï¿½Ä·ï¿½ï¿½ó½¥¿ï¿½ï¿½ß³ï¿½ï¿½æ·½ï¿½ï¿½
   !  subroutine CalInvSurfByFaceToothCorrect1Point_Tan(theta1,InRR,InHH,InDevSurfObj, InMachineDevObj, InFaceGearObj, ResultVec)    
   !  implicit none
   !  real,INTENT(IN) :: theta1,InRR,InHH
@@ -2923,10 +2947,10 @@ module TAN_FaceGear
   !  deallocate(Vec)
   !  end subroutine CalInvSurfByFaceToothCorrect1Point_Tan
   !  
-  !  !¹¹½¨¸¨Öúº¯ÊýÒÔÇó½âtheta1ºÍRR
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½theta1ï¿½ï¿½RR
   !  real function AuxiliaryCalTheta1AndRR_TAN(InVarList, InFFuncObjPrtList) result(ans)
   !  implicit none
-  !  real :: InVarList(:)!¶ÔÓ¦theta1ºÍRR
+  !  real :: InVarList(:)!ï¿½ï¿½Ó¦theta1ï¿½ï¿½RR
   !  type(c_ptr),optional:: InFFuncObjPrtList(:)
   !  real::Equ1,Equ2
   !  real,pointer::tmpHH
@@ -2944,11 +2968,11 @@ module TAN_FaceGear
   !  ans=Equ1*Equ1+Equ2*Equ2
   !  return
   !  end function AuxiliaryCalTheta1AndRR_TAN
-  !  !»ùÓÚ×îÓÅ»¯·½·¨£¬¸ù¾ÝÎó²îÇúÃæºÍ»ú´²·´µ÷Á¿£¬·´Çó½¥¿ªÏß³ÝÂÖµÄtheta1ºÍRR
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ó½¥¿ï¿½ï¿½ß³ï¿½ï¿½Öµï¿½theta1ï¿½ï¿½RR
   !  subroutine CalTheta1AndRRByFaceToothCorrect_TAN(InInitialTheta1RR,InHH,InInvZ,InDevSurfObj, InMachineDevObj, InFaceGearObj,OutTheta1RR)
   !  use TAN_NumericOptimization
   !  implicit none
-  !  real::InInitialTheta1RR(2)!ÊäÈëÊä³ö²ÎÊý£¬ÊäÈëÎª³õÖµ
+  !  real::InInitialTheta1RR(2)!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îªï¿½ï¿½Öµ
   !  real,target::InHH,InInvZ
   !  type(CubicSurf_TAN),target::InDevSurfObj
   !  type(FaceMachineDev_TAN),target:: InMachineDevObj
@@ -2970,10 +2994,10 @@ module TAN_FaceGear
   !  deallocate(pTmpFFuncObjPrtList)
   !  return
   !  end subroutine CalTheta1AndRRByFaceToothCorrect_TAN
-  !  !¹¹½¨¸¨Öúº¯ÊýÒÔÇó½â¶ÔÓ¦½¥¿ªÏß×ø±êµÄtheta1¡¢RRºÍHH
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½theta1ï¿½ï¿½RRï¿½ï¿½HH
   !  real function AuxiliaryCalTheta1RRHHByInvRRAndZ_TAN(InVarList, InFFuncObjPrtList) result(ans)
   !  implicit none
-  !  real :: InVarList(:)!¶ÔÓ¦theta1ºÍRR
+  !  real :: InVarList(:)!ï¿½ï¿½Ó¦theta1ï¿½ï¿½RR
   !  type(c_ptr),optional:: InFFuncObjPrtList(:)
   !  real::Equ1,Equ2,Equ3
   !  real,pointer::tmpInvRR
@@ -2996,11 +3020,11 @@ module TAN_FaceGear
   !  deallocate(tmpInvPoint)
   !  return
   !  end function AuxiliaryCalTheta1RRHHByInvRRAndZ_TAN
-  !  !»ùÓÚ×îÓÅ»¯·½·¨£¬¸ù¾ÝÎó²îÇúÃæºÍ»ú´²·´µ÷Á¿£¬ÓÉ½¥¿ªÏß°ë¾¶Z×ø±ê,·´Çó½¥¿ªÏß³ÝÂÖµÄtheta1ºÍRR
+  !  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É½ï¿½ï¿½ï¿½ï¿½ß°ë¾¶Zï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ó½¥¿ï¿½ï¿½ß³ï¿½ï¿½Öµï¿½theta1ï¿½ï¿½RR
   !  subroutine CalTheta1AndRRHHByFaceToothCorrect_TAN(InInitialTheta1RR,InInvR,InInvZ,InDevSurfObj, InMachineDevObj, InFaceGearObj,OutTheta1RR)
   !  use TAN_NumericOptimization
   !  implicit none
-  !  real::InInitialTheta1RR(3)!ÊäÈëÊä³ö²ÎÊý£¬ÊäÈëÎª³õÖµ
+  !  real::InInitialTheta1RR(3)!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îªï¿½ï¿½Öµ
   !  real,target::InInvR,InInvZ
   !  type(CubicSurf_TAN),target::InDevSurfObj
   !  type(FaceMachineDev_TAN),target:: InMachineDevObj
@@ -3022,9 +3046,9 @@ module TAN_FaceGear
   !  deallocate(pTmpFFuncObjPrtList)
   !  return
   !  end subroutine CalTheta1AndRRHHByFaceToothCorrect_TAN
-    !Êý¿Ø´úÂëÉú³É
-    !¸ù¾ÝÀíÂÛ½¥¿ªÏßºÍÃæ³ÝÂÖµÄÄöºÏµãÇóthetaG2
-    !±ê×¼ÄöºÏRH·½³ÌFaceGearREqu
+    !ï¿½ï¿½ï¿½Ø´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Û½ï¿½ï¿½ï¿½ï¿½ßºï¿½ï¿½ï¿½ï¿½ï¿½Öµï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½thetaG2
+    !ï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½RHï¿½ï¿½ï¿½ï¿½FaceGearREqu
     real function FaceGearREqu(theta1,InTVar,InFaceGearObj) result(ans)
         implicit none
         real, intent(in) :: theta1, InTVar
@@ -3034,11 +3058,11 @@ module TAN_FaceGear
         real :: sec_diff, tan_diff
         real :: term1, term2, term3, term4, term5
         real:: xCoor,yCoor
-        ! »ñÈ¡ËùÐè²ÎÊý
+        ! ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         rb = InFaceGearObj%InvGearPtr%rb
         i21 = InFaceGearObj%i21
         beta = InFaceGearObj%beta
-        ! ¼ÆËã³£ÓÃÈý½Çº¯ÊýÖµ
+        ! ï¿½ï¿½ï¿½ã³£ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½Öµ
         cos_diff = cos(InTVar - theta1)
         sin_diff = sin(InTVar - theta1)
         cos_i21theta = cos(i21 * theta1)
@@ -3046,20 +3070,20 @@ module TAN_FaceGear
         cos_beta = cos(beta)
         sec_diff = 1.0 / cos_diff
         tan_diff = tan(InTVar - theta1)
-        ! ¼ÆËãX×ø±ê·ÖÁ¿
+        ! ï¿½ï¿½ï¿½ï¿½Xï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         term1 = -InTVar * cos_diff + sin_diff
         term2 = sec_diff + i21 * cos_beta * sin_diff * (InTVar - tan_diff)
         xCoor = rb * (term1 * sin_i21theta - (cos_i21theta * term2) / i21)
-        ! ¼ÆËãY×ø±ê·ÖÁ¿  
+        ! ï¿½ï¿½ï¿½ï¿½Yï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½  
         term3 = (rb * sec_diff * sin_i21theta) / i21
         term4 = InTVar - tan_diff
         term5 = -cos_i21theta + cos_beta * sin_i21theta * tan_diff
         yCoor = term3 + rb * cos_diff * term4 * term5
-        ! ¼ÆËã×îÖÕ½á¹û    
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Õ½ï¿½ï¿½    
         ans = sqrt(xCoor**2+yCoor**2)
         return
         end function FaceGearREqu
-        !±ê×¼ÄöºÏRH·½³ÌFaceGearHEqu
+        !ï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½RHï¿½ï¿½ï¿½ï¿½FaceGearHEqu
         real function FaceGearHEqu(theta1, InTVar, InFaceGearObj) result(ans)
         implicit none
         real, intent(in) :: theta1, InTVar
@@ -3068,27 +3092,27 @@ module TAN_FaceGear
         real :: cos_diff, sin_diff, cos_beta, sin_beta
         real :: sec_diff, cot_beta
         real :: term1, term2
-        ! »ñÈ¡ËùÐè²ÎÊý
+        ! ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         rb = InFaceGearObj%InvGearPtr%rb
         i21 = InFaceGearObj%i21
         beta = InFaceGearObj%beta
-        ! ¼ÆËã³£ÓÃÈý½Çº¯ÊýÖµ
+        ! ï¿½ï¿½ï¿½ã³£ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½Öµ
         cos_diff = cos(InTVar - theta1)
         sin_diff = sin(InTVar - theta1)
         cos_beta = cos(beta)
         sin_beta = sin(beta)
         sec_diff = 1.0 / cos_diff
         cot_beta = cos_beta / sin_beta
-        ! ¼ÆËãZ×ø±ê·ÖÁ¿
+        ! ï¿½ï¿½ï¿½ï¿½Zï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         term1 = (rb * (-1 + i21 * cos_beta) * cot_beta * sec_diff) / i21
         term2 = rb * sin_beta * (cos_diff + InTVar * sin_diff)
         ans = term1 + term2
         return
     end function FaceGearHEqu
-    !Çó½âFGetTheoryThetaG2RangeByTAndRµÄ¸¨Öúº¯Êý
+    !ï¿½ï¿½ï¿½FGetTheoryThetaG2RangeByTAndRï¿½Ä¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     real function AuxiliaryFGetTheoryThetaG2RangeByTAndR_TAN(InVarList, InFFuncObjPrtList) result(ans)
     implicit none
-    real :: InVarList(:)!¶ÔÓ¦theta1ºÍRR
+    real :: InVarList(:)!ï¿½ï¿½Ó¦theta1ï¿½ï¿½RR
     type(c_ptr),optional:: InFFuncObjPrtList(:)
     real,pointer::tmpR,tmpH
     type(FaceGear_TAN),pointer::tmpFaceGearObj
@@ -3101,10 +3125,10 @@ module TAN_FaceGear
     ans=Equ1*Equ1+Equ2*Equ2
     return
     end function AuxiliaryFGetTheoryThetaG2RangeByTAndR_TAN
-    !Çó½âFGetTheoryThetaG2RangeByTAndRµÄ¸¨Öúº¯Êý2
+    !ï¿½ï¿½ï¿½FGetTheoryThetaG2RangeByTAndRï¿½Ä¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½2
     real function AuxiliaryFGetTheoryThetaG2RangeByTAndR2_TAN(InVarList, InFFuncObjPrtList) result(ans)
     implicit none
-    real :: InVarList(:)!¶ÔÓ¦theta1
+    real :: InVarList(:)!ï¿½ï¿½Ó¦theta1
     type(c_ptr),optional:: InFFuncObjPrtList(:)
     real,pointer::tmpR,TmpT
     type(FaceGear_TAN),pointer::tmpFaceGearObj
@@ -3128,8 +3152,8 @@ module TAN_FaceGear
     real::tmpvar
     allocate(pTmpVarList(2))
     allocate(pTmpFFuncObjPrtList(3))
-    pTmpFFuncObjPrtList(1)=c_loc(InFaceGearObj%FaceGearRect(1,2))!×î´ó°ë¾¶
-    pTmpFFuncObjPrtList(2)=c_loc(InFaceGearObj%FaceGearRect(2,2))!×î´ó¸ß¶È
+    pTmpFFuncObjPrtList(1)=c_loc(InFaceGearObj%FaceGearRect(1,2))!ï¿½ï¿½ï¿½ë¾¶
+    pTmpFFuncObjPrtList(2)=c_loc(InFaceGearObj%FaceGearRect(2,2))!ï¿½ï¿½ï¿½ß¶ï¿½
     pTmpFFuncObjPrtList(3)=c_loc(InFaceGearObj)
     pTmpVarList(1)=sign(0.1,InFaceGearObj%InvGearPtr%tInDa1)
     pTmpVarList(2)=InFaceGearObj%InvGearPtr%tInDa1
@@ -3150,9 +3174,9 @@ module TAN_FaceGear
     
     
 
-    !¼ÆËãÎÄ±¾4£¬¸ù¾Ý»ú´²·´µ÷Á¿½øÒ»²½Çó½¥¿ªÏß³ÝÂÖÆ«²î
-    !¶ÔÓ¦MeshEquFaceToothCorrect[theta1, RR, HH]
-    !ÄöºÏ·½³Ì
+    !ï¿½ï¿½ï¿½ï¿½ï¿½Ä±ï¿½4ï¿½ï¿½ï¿½ï¿½ï¿½Ý»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ó½¥¿ï¿½ï¿½ß³ï¿½ï¿½ï¿½Æ«ï¿½ï¿½
+    !ï¿½ï¿½Ó¦MeshEquFaceToothCorrect[theta1, RR, HH]
+    !ï¿½ï¿½ï¿½Ï·ï¿½ï¿½ï¿½
     !real function MesheEquFaceToothCorrect(theta1,InRR,InHH,InDevSurfObj, InMachineDevObj, InFaceGearObj ) result(ans)    
     !implicit none
     !real::theta1,InRR,InHH
@@ -3161,31 +3185,31 @@ module TAN_FaceGear
     !type(FaceGear_Tan):: InFaceGearObj
     !real,allocatable::Vec(:),NVec(:)
     !
-    !! ´Ó¶ÔÏóÖÐÌáÈ¡±äÁ¿
+    !! ï¿½Ó¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½
     !real :: i21,ThetaCX, CUX, CUY, CUZ, betaCorrect
     !real :: beta, FaceGearRMean
     !real :: bs, cos_bs, sin_bs, cos_tcx, sin_tcx, cos_i21t1, sin_i21t1
     !real :: term1, term2, term3, term4, term5, term6, term7, term8, term9, term10, term11
-    !!ÉêÇëÄÚ´æ¿Õ¼ä´æ·ÅµãÏòÁ¿ºÍ·¨ÏòÁ¿
+    !!ï¿½ï¿½ï¿½ï¿½ï¿½Ú´ï¿½Õ¼ï¿½ï¿½Åµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í·ï¿½ï¿½ï¿½ï¿½ï¿½
     !allocate(Vec(3),NVec(3))
-    !! ´Ó FaceMachineDev_TAN ¶ÔÏóÌáÈ¡±äÁ¿
+    !! ï¿½ï¿½ FaceMachineDev_TAN ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½
     !i21 = InFaceGearObj%i21
     !ThetaCX = InMachineDevObj%ThetaCX
     !CUX = InMachineDevObj%CUX
     !CUY = InMachineDevObj%CUY
     !CUZ = InMachineDevObj%CUZ
     !betaCorrect = InMachineDevObj%betaCorrect    
-    !! ´Ó FaceGear_Tan ¶ÔÏóÌáÈ¡±äÁ¿
+    !! ï¿½ï¿½ FaceGear_Tan ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½
     !beta = InFaceGearObj%beta
     !FaceGearRMean = InFaceGearObj%RMean
     !
-    !! Ô¤ÏÈ¼ÆËãÈý½Çº¯Êý
+    !! Ô¤ï¿½È¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
     !bs = beta + betaCorrect
     !cos_bs = cos(bs); sin_bs = sin(bs)
     !cos_tcx = cos(ThetaCX); sin_tcx = sin(ThetaCX)
     !cos_i21t1 = cos(i21*theta1); sin_i21t1 = sin(i21*theta1)
     !
-    !! ¼ÆËã¸÷Ïî
+    !! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     !term1 = i21 * (NVec(2)*Vec(1) - NVec(1)*Vec(2))
     !term2 = cos_tcx * CUY * NVec(3) * sin_bs
     !term3 = cos_tcx * cos_i21t1 * (CUX*NVec(2) + (-NVec(3)*Vec(2) + NVec(2)*Vec(3)) * sin_bs
@@ -3198,9 +3222,9 @@ module TAN_FaceGear
     !term10 = cos_bs * (-cos_i21t1*NVec(1)*(CUY*cos_tcx + (CUZ+FaceGearRMean)*sin_tcx))
     !term11 = cos_bs * (NVec(2)*sin_i21t1*(CUY*cos_tcx + (CUZ+FaceGearRMean)*sin_tcx))
     !
-    !! ×éºÏ½á¹û
+    !! ï¿½ï¿½Ï½ï¿½ï¿½
     !ans = term1 + term2 + term3 + term4 + term5 + term6 + term7 + term8 + term9 + term10 + term11
-    !!ÊÍ·ÅÄÚ´æ
+    !!ï¿½Í·ï¿½ï¿½Ú´ï¿½
     !deallocate(Vec,NVec)
     !return
     !end function MesheEquFaceToothCorrect
@@ -3220,9 +3244,9 @@ module TAN_FaceGear
     !real :: CUX_N1, CUX_N2, CUX_N3
     !real :: CUX_sbeta_N1, CUX_sbeta_N2
     !real :: cross12, cross13, cross23
-    !!ÉêÇëÄÚ´æ¿Õ¼ä´æ·ÅµãÏòÁ¿ºÍ·¨ÏòÁ¿
+    !!ï¿½ï¿½ï¿½ï¿½ï¿½Ú´ï¿½Õ¼ï¿½ï¿½Åµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í·ï¿½ï¿½ï¿½ï¿½ï¿½
     !allocate(Vec(3),NVec(3))
-    !!¼ÆËã·¨ÏòÁ¿ºÍµãÏòÁ¿
+    !!ï¿½ï¿½ï¿½ã·¨ï¿½ï¿½ï¿½ï¿½ï¿½Íµï¿½ï¿½ï¿½ï¿½ï¿½
     !call InDevSurfObj%CalPoint(InRR,InHH,Vec)
     !call InDevSurfObj%CalNormal(InRR,InHH,NVec)
     !ThetaCX      = InMachineDevObj%ThetaCX
@@ -3230,7 +3254,7 @@ module TAN_FaceGear
     !CUY          = InMachineDevObj%CUY
     !CUZ          = InMachineDevObj%CUZ
     !betaCorrect  = InMachineDevObj%betaCorrect
-    !i21          = InFaceGearObj%i21    ! ÒÑÈ·ÈÏÎªÊµÊý
+    !i21          = InFaceGearObj%i21    ! ï¿½ï¿½È·ï¿½ï¿½ÎªÊµï¿½ï¿½
     !beta         = InFaceGearObj%beta
     !FaceGearRMean= InFaceGearObj%RMean
     !cos_i21_theta1 = cos(i21 * theta1)
@@ -3254,7 +3278,7 @@ module TAN_FaceGear
     !return
     !end function MesheEquFaceToothCorrect
     
-    !Êä³ö¿ËÁÖ±´¸ñ³ÝÂÖ²âÁ¿»ù±¾ÎÄ¼þ
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½ï¿½Ö²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½
     subroutine ExportKLGearMeasureBasicGeometryFile_TAN(InFaceGearObj,InFileName)
     use TAN_BasicFunction
     implicit none
@@ -3266,21 +3290,21 @@ module TAN_FaceGear
         WRITE(510,*) 'DATUM / ZEIT         :', trim(get_datetime_string())
         WRITE(510,*) ''
         WRITE(510,*) 'ZEICHNUNGSNUMMER     :         0'
-        WRITE(510,*) 'ZŽHNEZAHL            :   ', num_to_str(NINT(InFaceGearObj%z2))!³ÝÊý
-        WRITE(510,*)'MODUL (nur Info)     : ', num_to_str(NINT(InFaceGearObj%mmn))!Ä£Êý£¨½ö¹©²Î¿¼£©
-        WRITE(510,*)'SPIRALWINKEL(- links): ', num_to_str(0.,4)!ÂÝÐý½Ç£¨×óÐý£©
-        WRITE(510,*)'EINGRIFFSWINKEL KX   : ',num_to_str(abs(InFaceGearObj%alphan/degree),4)!³ÝÂÖÖáÏò·½ÏòµÄÄöºÏ½Ç£¨Ñ¹Á¦½Ç£©
-        WRITE(510,*)'EINGRIFFSWINKEL KV   : ',num_to_str(abs(InFaceGearObj%alphan/degree),4)!·Ö¶ÈÔ²´¦µÄÄöºÏ½Ç£¨Í¨³£Îª±ê×¼ 20¡ã£©
-        WRITE(510,*)'KOPFKEGELWINKEL      : ',num_to_str(abs(InFaceGearObj%beta/degree),4)!¶¥×¶½Ç
-        WRITE(510,*)'TEILKEGELWINKEL      : ',num_to_str(abs(InFaceGearObj%beta/degree),4)!·Ö×¶½Ç
-        WRITE(510,*)'FUSSKEGELWINKEL      : ',num_to_str(abs(InFaceGearObj%beta/degree),4)!¸ù×¶½Ç
-        WRITE(510,*)'KOPFKREISDURCHMESSER : ',num_to_str(abs(InFaceGearObj%RMax*2),4)!³ÝÂÖ³Ý¶¥Ô²µÄÖ±¾¶£¨Íâ¾¶£©
-        WRITE(510,*)'KEGELKANTE INNEN     : ',num_to_str(abs(InFaceGearObj%RMin),4)!ÄÚ×¶¾à
-        WRITE(510,*)'KEGELKANTE AUSSEN    : ',num_to_str(abs(InFaceGearObj%RMax),4)!Íâ×¶¾à 
-        WRITE(510,*)'TEILKSP BIS X-PKT    : ',num_to_str(abs(0.),4)!·Ö¶Èµã£¨½ÚÔ²£©µ½²Î¿¼µã X µÄ¾àÀë
-        WRITE(510,*)'KOPFKSP BIS X-PKT    : ',num_to_str(abs(0.),4)!³Ý¶¥Ô²Î»ÖÃµ½²Î¿¼µã X µÄ¾àÀë
-        WRITE(510,*)'FUSSKSP BIS X-PKT    : ',num_to_str(abs(0.),4)!³Ý¸ùÔ²Î»ÖÃµ½²Î¿¼µã X µÄ¾àÀë
-        WRITE(510,*)'ZAHNGESAMTH™HE       : ',num_to_str(abs(InFaceGearObj%HMax-InFaceGearObj%HMin),4)!·Ö¶Èµã£¨½ÚÔ²£©µ½²Î¿¼µã X µÄ¾àÀë
+        WRITE(510,*) 'Zï¿½HNEZAHL            :   ', num_to_str(NINT(InFaceGearObj%z2))!ï¿½ï¿½ï¿½ï¿½
+        WRITE(510,*)'MODUL (nur Info)     : ', num_to_str(NINT(InFaceGearObj%mmn))!Ä£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î¿ï¿½ï¿½ï¿½
+        WRITE(510,*)'SPIRALWINKEL(- links): ', num_to_str(0.,4)!ï¿½ï¿½ï¿½ï¿½ï¿½Ç£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        WRITE(510,*)'EINGRIFFSWINKEL KX   : ',num_to_str(abs(InFaceGearObj%alphan/degree),4)!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï½Ç£ï¿½Ñ¹ï¿½ï¿½ï¿½Ç£ï¿½
+        WRITE(510,*)'EINGRIFFSWINKEL KV   : ',num_to_str(abs(InFaceGearObj%alphan/degree),4)!ï¿½Ö¶ï¿½Ô²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï½Ç£ï¿½Í¨ï¿½ï¿½Îªï¿½ï¿½×¼ 20ï¿½ã£©
+        WRITE(510,*)'KOPFKEGELWINKEL      : ',num_to_str(abs(InFaceGearObj%beta/degree),4)!ï¿½ï¿½×¶ï¿½ï¿½
+        WRITE(510,*)'TEILKEGELWINKEL      : ',num_to_str(abs(InFaceGearObj%beta/degree),4)!ï¿½ï¿½×¶ï¿½ï¿½
+        WRITE(510,*)'FUSSKEGELWINKEL      : ',num_to_str(abs(InFaceGearObj%beta/degree),4)!ï¿½ï¿½×¶ï¿½ï¿½
+        WRITE(510,*)'KOPFKREISDURCHMESSER : ',num_to_str(abs(InFaceGearObj%RMax*2),4)!ï¿½ï¿½ï¿½Ö³Ý¶ï¿½Ô²ï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½ï¿½â¾¶ï¿½ï¿½
+        WRITE(510,*)'KEGELKANTE INNEN     : ',num_to_str(abs(InFaceGearObj%RMin),4)!ï¿½ï¿½×¶ï¿½ï¿½
+        WRITE(510,*)'KEGELKANTE AUSSEN    : ',num_to_str(abs(InFaceGearObj%RMax),4)!ï¿½ï¿½×¶ï¿½ï¿½ 
+        WRITE(510,*)'TEILKSP BIS X-PKT    : ',num_to_str(abs(0.),4)!ï¿½Ö¶Èµã£¨ï¿½ï¿½Ô²ï¿½ï¿½ï¿½ï¿½ï¿½Î¿ï¿½ï¿½ï¿½ X ï¿½Ä¾ï¿½ï¿½ï¿½
+        WRITE(510,*)'KOPFKSP BIS X-PKT    : ',num_to_str(abs(0.),4)!ï¿½Ý¶ï¿½Ô²Î»ï¿½Ãµï¿½ï¿½Î¿ï¿½ï¿½ï¿½ X ï¿½Ä¾ï¿½ï¿½ï¿½
+        WRITE(510,*)'FUSSKSP BIS X-PKT    : ',num_to_str(abs(0.),4)!ï¿½Ý¸ï¿½Ô²Î»ï¿½Ãµï¿½ï¿½Î¿ï¿½ï¿½ï¿½ X ï¿½Ä¾ï¿½ï¿½ï¿½
+        WRITE(510,*)'ZAHNGESAMTHï¿½HE       : ',num_to_str(abs(InFaceGearObj%HMax-InFaceGearObj%HMin),4)!ï¿½Ö¶Èµã£¨ï¿½ï¿½Ô²ï¿½ï¿½ï¿½ï¿½ï¿½Î¿ï¿½ï¿½ï¿½ X ï¿½Ä¾ï¿½ï¿½ï¿½
         close(510)
         !deallocate(tmpVec)
         return
@@ -3291,7 +3315,7 @@ module TAN_FaceGear
     
     
     
-    !Êä³ö¿ËÁÖ±´¸ñ³ÝÂÖ²âÁ¿ÎÄ¼þ
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½ï¿½Ö²ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½
     subroutine ExportKLGearMeasurePointCloudFile_TAN(InFaceMeasurePointTable,InFileName,InOptionalToothAngle)
         !use ifort
         use TAN_BasicFunction
@@ -3314,7 +3338,7 @@ module TAN_FaceGear
             TmpToothAngle=0.0d0
         end if
         allocate(tmpVec(6))
-        !³ÝÃæÆ«²îµãµÄÉú³É               
+        !ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½               
         open(unit=510,file=InFileName,status='replace')
         WRITE(510,*) '         LINKE FLANKE RAD'
         WRITE(510,*) '         DATUM / ZEIT         :', trim(get_datetime_string())
@@ -3342,8 +3366,8 @@ module TAN_FaceGear
         deallocate(tmpVec)
         return
     end subroutine ExportKLGearMeasurePointCloudFile_TAN
-    !µ¼Èë¿ËÁÖ±´¸ñ³ÝÂÖ²âÁ¿Æ«²îÎÄ¼þ,²»Ö±½ÓÊä³ö³ÝÃæ
-    !OutErrorNotation=1,²âÁ¿ÎÄ¼þµãÊýÓëÊäÈëµãÊý²»·û
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½ï¿½Ö²ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½Ä¼ï¿½,ï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !OutErrorNotation=1,ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine ImportKLGearMeasurePointCloudFileObj_TAN(InFileName,InWidthCount,InHeightCount,OutDevVector,OutErrorNotation,OutOptDevSurf)
         use TAN_ImportData
         use TAN_BasicFunction
@@ -3364,7 +3388,7 @@ module TAN_FaceGear
         if(allocated(OutDevVector)) then
             deallocate(OutDevVector)
         end if
-        !½øÐÐÎÄ±¾¶ÁÈ¡
+        !ï¿½ï¿½ï¿½ï¿½ï¿½Ä±ï¿½ï¿½ï¿½È¡
         open (UNIT=tmpOpenFileIndexNum,FILE=InFileName,FORM='FORMATTED')
         OutErrorNotation=0
         TotalPointCount=CalDatFileRowNumByIndex(tmpOpenFileIndexNum)
@@ -3404,7 +3428,7 @@ module TAN_FaceGear
             pTmpHList(InHeightCount)=pTmpReadTable(3,1,1)
             do i=1,InWidthCount
                 do j=1,InHeightCount
-                    !½øÐÐ×ø±ê±ä»»£¬½«²âÁ¿×ø±ê×ª»»µ½ÀíÂÛ×ø±êÏµ
+                    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ä»»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµ
                     pTmpVector=-pTmpReadTable([2,1,3,5,4,6],i,j)
                     pTmpDevSurfTable(1:3,i,j)=pTmpReadTable(7,i,j)*pTmpVector(4:6)+pTmpVector(1:3)                
                     !!TmpPointDevTable(1:3,i,j)=InBarDevList(k)*InFaceGearObj%MeasurePointTable(4:6,i,j)+InFaceGearObj%MeasurePointTable(1:3,i,j)                
@@ -3426,19 +3450,19 @@ module TAN_FaceGear
             end do
             call BuildArithmeticList_Tan(pTmpRList(1),pTmpRList(InWidthCount),pTmpRList)
             call BuildArithmeticList_Tan(pTmpHList(1),pTmpHList(InHeightCount),pTmpHList)
-            !Éú³É²îÇúÃæ¶ÔÏó
+            !ï¿½ï¿½ï¿½É²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
             call BuildCubicSurfObject_Tan(pTmpRList,pTmpHList,pTmpDevSurfTable,OutOptDevSurf)
             deallocate(pTmpDevSurfTable)
             deallocate(pTmpRList)
             deallocate(pTmpHList)
             deallocate(pTmpVector)            
         end if
-        !Éú³É²îÇúÃæ        
+        !ï¿½ï¿½ï¿½É²ï¿½ï¿½ï¿½ï¿½ï¿½        
         deallocate(pTmpReadTable)
         close(tmpOpenFileIndexNum)
         return
     end subroutine
-    !Éú³ÉÐÞÐÎ×´³ÝÃæ¿ËÁÖ±´¸ñ²âÁ¿µã
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine GenAndExportKLGearMeasurePointCloudFileForModify_TAN(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount, InFaceGearObj,InFileName)
         use TAN_BasicFunction
         use TAN_GeometryLine
@@ -3456,8 +3480,8 @@ module TAN_FaceGear
         return
     end subroutine GenAndExportKLGearMeasurePointCloudFileForModify_TAN
     
-    !¹ý¶ÉÇúÏß¶ÔÓ¦mathematicaµÄTestTransitionLineTheta1
-    !Çó½â¹ý¶ÉÇúÏßµÄ¸¨Öúº¯Êý
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ß¶ï¿½Ó¦mathematicaï¿½ï¿½TestTransitionLineTheta1
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ßµÄ¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     !InVarList(1),theta1
     real function AuxiliaryGenTransitionCurve_TAN(InVarList, InFFuncObjPrtList) result(ans)
         implicit none
@@ -3468,13 +3492,13 @@ module TAN_FaceGear
         call c_f_pointer(InFFuncObjPrtList(1), FaceObjPtr)
         call c_f_pointer(InFFuncObjPrtList(2), InvT)
         call c_f_pointer(InFFuncObjPrtList(3), TmpFaceR)
-        ! Çó½â¹ý¶ÉÇúÏßµÄ¸¨Öúº¯Êý
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ßµÄ¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         ! Additional code goes here to implement the function logic
         ans=FaceGearREquForInterp(FaceObjPtr,InVarList(1),InvT) -TmpFaceR        
         return
     end function AuxiliaryGenTransitionCurve_TAN
-    !Éú³É¹ý¶ÉÇúÏß
-    !Éú³É¹ý¶ÉÇúÏß,TestTransitionLine,TestTransitionLine
+    !ï¿½ï¿½ï¿½É¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !ï¿½ï¿½ï¿½É¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,TestTransitionLine,TestTransitionLine
     subroutine GenTransitionCurvePoint_TAN(InFaceGearObj,OutCurvePointList,OutOptRList)
         use TAN_BasicFunction
         use TAN_NumericSolveEqu
@@ -3490,7 +3514,7 @@ module TAN_FaceGear
         pointCount=size(OutCurvePointList,2)
         allocate(pTmpFFuncObjPrtList(3))
         allocate(pTmpTheta1(2))
-        !Í¨¹ý½â·½³ÌÇóµÃtheta1
+        !Í¨ï¿½ï¿½ï¿½â·½ï¿½ï¿½ï¿½ï¿½ï¿½theta1
         tmpThetaG=InFaceGearObj%InvGearPtr%TipTheta1
         pTmpTheta1(1)=InFaceGearObj%SideNotation*0.3
         pTmpFFuncObjPrtList(1)=c_loc(InFaceGearObj)
@@ -3516,7 +3540,7 @@ module TAN_FaceGear
         deallocate(pTmpFFuncObjPrtList)
         return
     end subroutine GenTransitionCurvePoint_TAN
-    !Éú³É¹ý¶ÉÇúÏß
+    !ï¿½ï¿½ï¿½É¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine GenTransitionCurve_TAN(InFaceGearObj,InPointCount,OutCurve,OutOptRHCurve) 
         implicit none
         type(FaceGear_TAN),intent(in)::InFaceGearObj
@@ -3536,60 +3560,60 @@ module TAN_FaceGear
         return
     end subroutine GenTransitionCurve_TAN
 
-    !¹ý¶ÉÇúÃæµã
-    ! Ftheta1ByFaceHForTransitionSurfµÚÒ»¸ö½â,ÒÑÑéÖ¤
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    ! Ftheta1ByFaceHForTransitionSurfï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½Ö¤
     function Ftheta1ByFaceHForTransitionSurfSolve1(InHH, h, beta, x, y) result(theta)
         implicit none
         real, intent(in) :: x, y, h, beta, InHH
         real :: theta
         real :: sin_beta, cos_beta, csc_beta, cot_beta
         real :: term1, term2, sqrt_term, denominator    
-        ! ¼ÆËãÈý½Çº¯Êý
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         sin_beta = sin(beta)
         cos_beta = cos(beta)
         csc_beta = 1.0_8 / sin_beta
         cot_beta = cos_beta / sin_beta
         sqrt_term = y**2 * (x**2 + y**2 - (h * cot_beta - InHH * csc_beta)**2) * sin_beta**4
         sqrt_term = sqrt(sqrt_term)    
-        ! ¼ÆËã·ÖÄ¸
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½Ä¸
         denominator = x**2 + y**2
-        ! ¼ÆËãArcTanµÄµÚÒ»¸ö²ÎÊý
+        ! ï¿½ï¿½ï¿½ï¿½ArcTanï¿½Äµï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         term1 = -csc_beta * (InHH * x - h * x * cos_beta + csc_beta * sqrt_term) / denominator
         term2 = csc_beta * (y**2 * (InHH - h * cos_beta) - x * csc_beta * sqrt_term) / (y * denominator)    
-        ! ¼ÆËã·´ÕýÇÐ£¨×¢ÒâFortranµÄATAN2²ÎÊýË³ÐòÊÇy, x£©
+        ! ï¿½ï¿½ï¿½ã·´ï¿½ï¿½ï¿½Ð£ï¿½×¢ï¿½ï¿½Fortranï¿½ï¿½ATAN2ï¿½ï¿½ï¿½ï¿½Ë³ï¿½ï¿½ï¿½ï¿½y, xï¿½ï¿½
         theta = ATAN2(term2, term1)
         return
     end function Ftheta1ByFaceHForTransitionSurfSolve1
-    ! Ftheta1ByFaceHForTransitionSurfµÚ¶þ¸ö½â,ÒÑÑé
+    ! Ftheta1ByFaceHForTransitionSurfï¿½Ú¶ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½
     function Ftheta1ByFaceHForTransitionSurfSolve2(InHH,h, beta, x, y) result(theta)
         real, intent(in) :: x, y, h, beta, InHH
         real :: theta        
         real :: sin_beta, cos_beta, csc_beta, cot_beta
         real :: h_cot_beta, InHH_csc_beta, denom, sqrt_arg
         real :: sqrt_term, x_arg, y_arg
-        ! 1. ¼ÆËã»ù±¾Èý½Çº¯Êý
+        ! 1. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         sin_beta = sin(beta)
         cos_beta = cos(beta)
-        ! ¼ÆËãÓà¸îºÍÓàÇÐ
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         csc_beta = 1.0d0 / sin_beta
         cot_beta = cos_beta / sin_beta        
-        ! 2. ¼ÆËã³£ÓÃ×éºÏÏî
+        ! 2. ï¿½ï¿½ï¿½ã³£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         h_cot_beta = h * cot_beta
         InHH_csc_beta = InHH * csc_beta        
-        ! 3. ¼ÆËãÆ½·½¸ùÄÚµÄ²ÎÊý
-        ! Ô­Ê¼Mathematica±í´ïÊ½: y^2 (x^2+y^2-(h Cot[beta]-InHH Csc[beta])^2) Sin[beta]^4
+        ! 3. ï¿½ï¿½ï¿½ï¿½Æ½ï¿½ï¿½ï¿½ï¿½ï¿½ÚµÄ²ï¿½ï¿½ï¿½
+        ! Ô­Ê¼Mathematicaï¿½ï¿½ï¿½Ê½: y^2 (x^2+y^2-(h Cot[beta]-InHH Csc[beta])^2) Sin[beta]^4
         sqrt_arg = y**2 * (x**2 + y**2 - (h_cot_beta - InHH_csc_beta)**2) * sin_beta**4        
         sqrt_term = sqrt(sqrt_arg)
-        ! 4. ¼ÆËã¹«¹²·ÖÄ¸
+        ! 4. ï¿½ï¿½ï¿½ã¹«ï¿½ï¿½ï¿½ï¿½Ä¸
         denom = x**2 + y**2
-        ! 5. ¼ÆËãArcTanµÄµÚÒ»¸ö²ÎÊý (x·ÖÁ¿)
-        ! Ô­Ê¼Mathematica±í´ïÊ½: (h x Cot[beta]+Csc[beta] (-InHH x+Csc[beta] Sqrt[...]))/(x^2+y^2)
+        ! 5. ï¿½ï¿½ï¿½ï¿½ArcTanï¿½Äµï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ (xï¿½ï¿½ï¿½ï¿½)
+        ! Ô­Ê¼Mathematicaï¿½ï¿½ï¿½Ê½: (h x Cot[beta]+Csc[beta] (-InHH x+Csc[beta] Sqrt[...]))/(x^2+y^2)
         x_arg = (h * x * cot_beta + csc_beta * (-InHH * x + csc_beta * sqrt_term)) / denom        
-        ! 6. ¼ÆËãArcTanµÄµÚ¶þ¸ö²ÎÊý (y·ÖÁ¿)
-        ! Ô­Ê¼Mathematica±í´ïÊ½: (Csc[beta] (y^2 (InHH-h Cos[beta])+x Csc[beta] Sqrt[...]))/(y (x^2+y^2))
+        ! 6. ï¿½ï¿½ï¿½ï¿½ArcTanï¿½ÄµÚ¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ (yï¿½ï¿½ï¿½ï¿½)
+        ! Ô­Ê¼Mathematicaï¿½ï¿½ï¿½Ê½: (Csc[beta] (y^2 (InHH-h Cos[beta])+x Csc[beta] Sqrt[...]))/(y (x^2+y^2))
         y_arg = csc_beta * (y**2 * (InHH - h * cos_beta) + x * csc_beta * sqrt_term) / (y * denom)        
-        ! 7. ¼ÆËã·´ÕýÇÐÖµ
-        ! FortranµÄATAN2²ÎÊýË³ÐòÊÇ(y, x)£¬¶ÔÓ¦MathematicaµÄArcTan[x, y]
+        ! 7. ï¿½ï¿½ï¿½ã·´ï¿½ï¿½ï¿½ï¿½Öµ
+        ! Fortranï¿½ï¿½ATAN2ï¿½ï¿½ï¿½ï¿½Ë³ï¿½ï¿½ï¿½ï¿½(y, x)ï¿½ï¿½ï¿½ï¿½Ó¦Mathematicaï¿½ï¿½ArcTan[x, y]
         theta = ATAN2(y_arg, x_arg)
         return
     end function Ftheta1ByFaceHForTransitionSurfSolve2
@@ -3598,7 +3622,7 @@ module TAN_FaceGear
         implicit none
         real, intent(in) :: x, y, h, beta, InHH
         integer::InSideNotation
-        ans=Ftheta1ByFaceHForTransitionSurfSolve1(InHH, h, beta, x, y) !²»¹ÜÔõÑù¶¼Ö»ÓÃµÚÒ»¸ö½â
+        ans=Ftheta1ByFaceHForTransitionSurfSolve1(InHH, h, beta, x, y) !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö»ï¿½Ãµï¿½Ò»ï¿½ï¿½ï¿½ï¿½
         !if(InSideNotation==1) then
         !    ans=Ftheta1ByFaceHForTransitionSurfSolve1(InHH, h, beta, x, y) 
         !else
@@ -3607,30 +3631,30 @@ module TAN_FaceGear
         return
     end function Ftheta1ByFaceHForTransitionSurfSolve
     
-    !°ë¾¶·½³Ì£¬FaceGearSurfForInterpForTransitionLineR,ÒÑ¾­ÑéÖ¤
+    !ï¿½ë¾¶ï¿½ï¿½ï¿½Ì£ï¿½FaceGearSurfForInterpForTransitionLineR,ï¿½Ñ¾ï¿½ï¿½ï¿½Ö¤
     function FaceGearSurfForInterpForTransitionLineR(theta1, h, beta, x, y) result(sqrt_val)
         implicit none
         real, intent(in) :: x, y, h, beta, theta1
         real :: sqrt_val    
         real :: sin_beta, cos_beta, sin_theta1, cos_theta1
         real :: inner_expr    
-        ! ¼ÆËãÈý½Çº¯Êý
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         sin_beta = sin(beta)
         cos_beta = cos(beta)
         sin_theta1 = sin(theta1)
         cos_theta1 = cos(theta1)    
-        ! Ö±½Ó¼ÆËãÍêÕûµÄÆ½·½¸ùÄÚ±í´ïÊ½
+        ! Ö±ï¿½Ó¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ½ï¿½ï¿½ï¿½ï¿½ï¿½Ú±ï¿½ï¿½Ê½
         inner_expr = (y**2 + x**2 * cos_beta**2) * cos_theta1**2 + &
                      h**2 * sin_beta**2 - &
                      2.0d0 * h * y * cos_beta * sin_beta * sin_theta1 + &
                      (x**2 + y**2 * cos_beta**2) * sin_theta1**2 + &
                      2.0d0 * x * cos_theta1 * sin_beta * &
                      (h * cos_beta + y * sin_beta * sin_theta1)    
-        ! ¼ÆËãÆ½·½¸ù
+        ! ï¿½ï¿½ï¿½ï¿½Æ½ï¿½ï¿½ï¿½ï¿½
         sqrt_val = sqrt(inner_expr)
         return
     end function FaceGearSurfForInterpForTransitionLineR
-    !Çó¹ý¶ÉÇúÃæµãµÄ¸¨Öúº¯Êý£¬FaceGearTransitionSurfhEqu
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½FaceGearTransitionSurfhEqu
     real function AuxiliaryFaceGearTransitionSurfhEqu(InVarList, InFFuncObjPrtList) result(ans)
         implicit none
         real::InVarList(:)
@@ -3644,11 +3668,11 @@ module TAN_FaceGear
         call c_f_pointer(InFFuncObjPrtList(4), tmpHH)
         call c_f_pointer(InFFuncObjPrtList(5), tmpRR)
         call c_f_pointer(InFFuncObjPrtList(6), tmpSideNotation)
-        tmpTheta1=Ftheta1ByFaceHForTransitionSurfSolve(tmpHH, InVarList(1), tmpbeta, tmpX, tmpY,tmpSideNotation)!×¢Òâ£¬ÕâÀï¿ÉÄÜÕë¶Ô²»Í¬ÃæÒªÑ¡ÔñFtheta1ByFaceHForTransitionSurfSolve1»òFtheta1ByFaceHForTransitionSurfSolve2º¯Êý¡£¾­¼ìÑé£¬Ö»ÓÐFtheta1ByFaceHForTransitionSurfSolve1·ûºÏÒªÇó
+        tmpTheta1=Ftheta1ByFaceHForTransitionSurfSolve(tmpHH, InVarList(1), tmpbeta, tmpX, tmpY,tmpSideNotation)!×¢ï¿½â£¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô²ï¿½Í¬ï¿½ï¿½ÒªÑ¡ï¿½ï¿½Ftheta1ByFaceHForTransitionSurfSolve1ï¿½ï¿½Ftheta1ByFaceHForTransitionSurfSolve2ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½é£¬Ö»ï¿½ï¿½Ftheta1ByFaceHForTransitionSurfSolve1ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½
         ans=FaceGearSurfForInterpForTransitionLineR(tmpTheta1, InVarList(1), tmpbeta, tmpX, tmpY)-tmpRR   
         return
     end function AuxiliaryFaceGearTransitionSurfhEqu
-    !ÔÚ¹ý¶ÉÇúÃæÇø¸ù¾ÝRHÇóTheta1ºÍh£¬FaceGearTransitionSurfForRH
+    !ï¿½Ú¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½RHï¿½ï¿½Theta1ï¿½ï¿½hï¿½ï¿½FaceGearTransitionSurfForRH
     subroutine FaceGearGetTheta1AndhbyRH(this,InRR, InHH,OutTheta1,Outh)
         use TAN_NumericSolveEqu
         implicit none
@@ -3668,14 +3692,14 @@ module TAN_FaceGear
         allocate(pTmphList(2))
         pTmphList(1)=InRR
         call  FindScalarEquRootByIteration_Tan(AuxiliaryFaceGearTransitionSurfhEqu,pTmphList,pTmpFFuncObjPrtList)
-        OutTheta1=Ftheta1ByFaceHForTransitionSurfSolve(InHH, pTmphList(1), this%beta, this%InvGearPtr%TipX, this%InvGearPtr%TipY,this%SideNotation)!×¢Òâ£¬ÕâÀï¿ÉÄÜÕë¶Ô²»Í¬ÃæÒªÑ¡ÔñFtheta1ByFaceHForTransitionSurfSolve1»òFtheta1ByFaceHForTransitionSurfSolve2º¯Êý¡£¾­¼ìÑé£¬Ö»ÓÐFtheta1ByFaceHForTransitionSurfSolve1·ûºÏÒªÇó
+        OutTheta1=Ftheta1ByFaceHForTransitionSurfSolve(InHH, pTmphList(1), this%beta, this%InvGearPtr%TipX, this%InvGearPtr%TipY,this%SideNotation)!×¢ï¿½â£¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô²ï¿½Í¬ï¿½ï¿½ÒªÑ¡ï¿½ï¿½Ftheta1ByFaceHForTransitionSurfSolve1ï¿½ï¿½Ftheta1ByFaceHForTransitionSurfSolve2ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½é£¬Ö»ï¿½ï¿½Ftheta1ByFaceHForTransitionSurfSolve1ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½
         Outh=pTmphList(1)
         !call FaceGearSurfForInterp(TmpTheta1,pTmphList(1),this%beta,this%i21, this%InvGearPtr%TipX, this%InvGearPtr%TipY,OutVector)        
         deallocate(pTmphList)
         deallocate(pTmpFFuncObjPrtList)
         return
     end subroutine FaceGearGetTheta1AndhbyRH
-    !Çó¹ý¶ÉÇúÃæµã£¬FaceGearTransitionSurfForRH
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ã£¬FaceGearTransitionSurfForRH
     subroutine FaceGearTransitionSurfForRH(this,InRR, InHH,OutVector)
         use TAN_NumericSolveEqu
         implicit none
@@ -3689,11 +3713,11 @@ module TAN_FaceGear
         !deallocate(pTmpFFuncObjPrtList)
         return
     end subroutine
-    !!ÅÐ¶¨Ò»¸öHÊÇ·ñÔÚ¹ý¶ÉÇø
+    !!ï¿½Ð¶ï¿½Ò»ï¿½ï¿½Hï¿½Ç·ï¿½ï¿½Ú¹ï¿½ï¿½ï¿½ï¿½ï¿½
     !logical IsPointInTheTransitionRegion(this,InRR,InHH) result(ans)
     !implicit none
     
-    !ÇóÈ¡ÄöºÏ½Ç¶È
+    !ï¿½ï¿½È¡ï¿½ï¿½ï¿½Ï½Ç¶ï¿½
     subroutine GetTheoryThetaG2RangeInterp_TAN(InFaceGearObj,OutOptThetaG2Range,OutOptWormZRange)
     use TAN_NumericOptimization
     implicit none
@@ -3706,7 +3730,7 @@ module TAN_FaceGear
     allocate(pTmpVarList(5))
     allocate(pTmpVector(4,2))
     allocate(pTmpMatrix(4,4))
-    !ÄöºÏ³ÝÃæµã,×î´ó³ÝÃæµã
+    !ï¿½ï¿½ï¿½Ï³ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     call FaceGearTheta1AndTEquByRHForInterp(InFaceGearObj,InFaceGearObj%RMax,InFaceGearObj%HMax,tmpThetaG2,tmpT)    
     if(present(OutOptWormZRange)) then
         call ExplicitFaceGearSurfForInterp(InFaceGearObj,tmpThetaG2,tmpT, pTmpVector(:,2),1)
@@ -3715,8 +3739,8 @@ module TAN_FaceGear
         pTmpVarList(3)=pTmpVector(2,1)
     end if
     pTmpVarList(1)=tmpThetaG2
-    !µÚ¶þ¸öµã
-    !±Ø¶¨ÔÚ¹ý¶ÉÇø
+    !ï¿½Ú¶ï¿½ï¿½ï¿½ï¿½ï¿½
+    !ï¿½Ø¶ï¿½ï¿½Ú¹ï¿½ï¿½ï¿½ï¿½ï¿½
     call CalCubicSplineInterpVector_Tan(InFaceGearObj%RMin,InFaceGearObj%TransitionRHLineByR,pTmpVarList(5:5))
     call FaceGearGetTheta1AndhbyRH(InFaceGearObj,InFaceGearObj%RMin, pTmpVarList(5),TmpThetaG2,Tmph)
     if(present(OutOptWormZRange)) then
@@ -3736,7 +3760,7 @@ module TAN_FaceGear
     deallocate(pTmpVarList)
     return
     end subroutine GetTheoryThetaG2RangeInterp_TAN
-    !Êä³ö¶ËÃæÇúÏß¼¯
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ß¼ï¿½
     subroutine ExportFaceGearEndCurveSet(InFaceGearObj,InRowCount,InColCount,OutFileDirct)
     use TAN_BasicFunction
     use TAN_NumericAlgebra

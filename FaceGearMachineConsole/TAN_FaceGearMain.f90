@@ -8,29 +8,31 @@
     use TAN_MachineFaceGrind
     use TAn_MachineWormExCircle
     use TAN_FaceGearTCA
+    use HC_NewAddedParam
     implicit none
     type::FaceGearMain_Tan
-        type(FaceGearPair_TAN)::GearSideP!ZÖáÕıÃæ³İÂÖ
-        type(FaceGearPair_TAN)::GearSideN!ZÖá¸ºÃæ³İÂÖ
-        type(FaceMachineDev_TAN)::MachineDev!»ú´²×ø±êÏµÎó²î
-        type(MachineWorm_TAN)::MachineWorm!ÎÏ¸Ë»ù±¾²ÎÊı
-        type(MachineBase_Tan)::MachineBase!»ú´²»ù±¾²ÎÊı
-        type(MachineModify_TAN)::MachineModify!»ú´²ĞŞÕı»ù´¡Ä£ĞÍ
-        type(MachineWormModify_TAN)::MachineWormModifyP,MachineWormModifyN!ÎÏ¸ËĞŞÕûÄ£ĞÍ
-        TYPE(MachineFaceGrind_TAN)::FaceGrindMachine!Ãæ³İÂÖÄ¥³İÄ£ĞÍ
-        type(FaceGearTCA_Tan)::TCAObject!³İÂÖ¸±TCAÊµÀı¶ÔÏó
+        type(FaceGearPair_TAN)::GearSideP!Zï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        type(FaceGearPair_TAN)::GearSideN!Zï¿½á¸ºï¿½ï¿½ï¿½ï¿½ï¿½
+        type(FaceMachineDev_TAN)::MachineDev!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½
+        type(MachineWorm_TAN)::MachineWorm!ï¿½Ï¸Ë»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        type(MachineBase_Tan)::MachineBase!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        type(MachineModify_TAN)::MachineModify!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½
+        type(MachineWormModify_TAN)::MachineWormModifyP,MachineWormModifyN!ï¿½Ï¸ï¿½ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½
+        TYPE(MachineFaceGrind_TAN)::FaceGrindMachine!ï¿½ï¿½ï¿½ï¿½ï¿½Ä¥ï¿½ï¿½Ä£ï¿½ï¿½
+        type(FaceGearTCA_Tan)::TCAObject!ï¿½ï¿½ï¿½Ö¸ï¿½TCAÊµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     end type FaceGearMain_Tan
     contains
-    !¶ÔÏó³õÊ¼»¯
-    !Ö»³õÊ¼»¯ÀíÂÛ²¿·Ö
-    subroutine FaceGearPairMachine_ThoeryInit_TAN(this,InGearPairPara)
+    !ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½
+    !Ö»ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½Û²ï¿½ï¿½ï¿½
+    subroutine FaceGearPairMachine_ThoeryInit_TAN(this,InGearPairPara,InNewParam)
         implicit none
         type(FaceGearMain_Tan),intent(inout)::this
         type(FaceGearPairInput_Tan)::InGearPairPara
+        type(HC_NewParam_Tan),intent(in)::InNewParam
         real,allocatable::pTmpWormZLimit(:)
         integer::tmpSideNotation
         !real,allocatable::pTmpThetaG2(:)
-        !»ù±¾³İÃæ
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         tmpSideNotation=InGearPairPara%SideNotation
         InGearPairPara%SideNotation=1
         call this%GearSideP%DefinePara(InGearPairPara)
@@ -40,7 +42,7 @@
         InGearPairPara%SideNotation=-1
         call this%GearSideN%DefinePara(InGearPairPara)
         !write(6,*)  this%GearSideP%Worm%CutPara%ItgCoef
-        !ÊÇ·ñÊÖ¶¯Éè¶¨ÎÏ¸ËĞŞÕû²ÎÊı
+        !ï¿½Ç·ï¿½ï¿½Ö¶ï¿½ï¿½è¶¨ï¿½Ï¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         if (InGearPairPara%IsSetWormModifyPara==1) then
             this%GearSideP%Worm%CutPara%ItgCoef(1)=InGearPairPara%A0P
             this%GearSideP%Worm%CutPara%ItgCoef(2)=InGearPairPara%A1P
@@ -48,29 +50,29 @@
             this%GearSideN%Worm%CutPara%ItgCoef(1)=InGearPairPara%A0N
             this%GearSideN%Worm%CutPara%ItgCoef(2)=InGearPairPara%A1N
             this%GearSideN%Worm%CutPara%ItgCoef(3)=InGearPairPara%A2N
-            call GenFaceGearPairBasicFace_Tan(this%GearSideP,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount,1)
-            call GenFaceGearPairBasicFace_Tan(this%GearSideN,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount,1)
+            call GenFaceGearPairBasicFace_Tan(this%GearSideP,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount,InNewParam,1)
+            call GenFaceGearPairBasicFace_Tan(this%GearSideN,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount,InNewParam,1)
         else
-            call GenFaceGearPairBasicFace_Tan(this%GearSideP,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount)
-            call GenFaceGearPairBasicFace_Tan(this%GearSideN,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount)
+            call GenFaceGearPairBasicFace_Tan(this%GearSideP,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount,InNewParam)
+            call GenFaceGearPairBasicFace_Tan(this%GearSideN,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount,InNewParam)
         end if
         !write(6,*)  this%GearSideP%Worm%CutPara%ItgCoef
         !write(6,*)  this%GearSideN%Worm%CutPara%ItgCoef
-        !ÎÏ¸Ë×îĞ¡ºñ¶È
+        !ï¿½Ï¸ï¿½ï¿½ï¿½Ğ¡ï¿½ï¿½ï¿½
         allocate(pTmpWormZLimit(4))
         call GetTheoryThetaG2RangeInterp_TAN(this%GearSideP%FaceGear,OutOptWormZRange=pTmpWormZLimit(1:2))
         call GetTheoryThetaG2RangeInterp_TAN(this%GearSideN%FaceGear,OutOptWormZRange=pTmpWormZLimit(3:4))   
         InGearPairPara%WormMinWidth=MaxVal(pTmpWormZLimit(1:4))-MinVal(pTmpWormZLimit(1:4))+1.0
         deallocate(pTmpWormZLimit)
         !call this%GearSideN%GenBasicFace(InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount)
-        !Éú³É³õ²½µÄÎÏ¸ËÃæ
+        !ï¿½ï¿½ï¿½É³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸ï¿½ï¿½ï¿½
         !call GenFaceGearPairWormSurf_Tan(InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount,this%GearSideP)
         !call GenFaceGearPairWormSurf_Tan(InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount,this%GearSideN)
         
-        !!ĞŞĞÎ³İÃæ
+        !!ï¿½ï¿½ï¿½Î³ï¿½ï¿½ï¿½
         !call GenModifyFaceSurfByInternalRH_Tan(InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,this%GearSideP%FaceGear)
         !call GenModifyFaceSurfByInternalRH_Tan(InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,this%GearSideN%FaceGear)
-        !!ÎÏ¸Ë²ÎÊı·´µ÷
+        !!ï¿½Ï¸Ë²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         !call GetWormProfileCutPara_Tan(this%GearSideP%InvGear,this%GearSideP%Worm,this%GearSideP%Worm%CutPara)
         !call GetWormProfileCutPara_Tan(this%GearSideN%InvGear,this%GearSideN%Worm,this%GearSideN%Worm%CutPara)
 
@@ -82,33 +84,34 @@
         !
         !call GenTheoryRollerWormSurfByThetaG2AndH_Tan(tmpThetaG2Min,tmpThetaG2Max,101,-OutFaceGear%InvGear%hf1,OutFaceGear%InvGear%ha1,61,OutFaceGear%Worm,OutFaceGear%Worm)
         
-        !!¸ù¾İ·´µ÷²ÎÊıÖØĞÂÉú³É»ù´¡³İÃæ
+        !!ï¿½ï¿½ï¿½İ·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         !call this%GearSideP%GenBasicFace()
         !call this%GearSideN%GenBasicFace()
-        !»¹Ô­³õÊ¼²ÎÊı
+        !ï¿½ï¿½Ô­ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½
         InGearPairPara%SideNotation=tmpSideNotation
         !deallocate(pTmpThetaG2)
     return
     end subroutine
-    !³õÊ¼»¯¼Ó¹¤²¿·Ö
-    subroutine FaceGearPairMachine_MachineInit_TAN(this,gear)
+    !ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½
+    subroutine FaceGearPairMachine_MachineInit_TAN(this,gear,InNewParam)
         implicit none
         type(FaceGearMain_Tan),intent(inout)::this
         type(FaceGearPairInput_Tan)::gear
+        type(HC_NewParam_Tan),intent(in)::InNewParam
         type(FaceRoller_TAN)::tmpRoller
-        ! ³õÊ¼»¯
-        call FaceGearPairMachine_ThoeryInit_TAN(this,gear)
-        ! ÕâÀï×¢Òâ²¹³ä¼Ó¹¤²ÎÊı·´µ÷µÄÄÚÈİ£¬Ò²¾ÍÊÇ
+        ! ï¿½ï¿½Ê¼ï¿½ï¿½
+        call FaceGearPairMachine_ThoeryInit_TAN(this,gear,InNewParam)
+        ! ï¿½ï¿½ï¿½ï¿½×¢ï¿½â²¹ï¿½ï¿½Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½İ£ï¿½Ò²ï¿½ï¿½ï¿½ï¿½
         !call GetWormProfileCutPara_Tan(TestMachine%GearSideN%InvGear,TestMachine%GearSideN%Worm,testCutParaN)
         !call GetWormProfileCutPara_Tan(TestMachine%GearSideP%InvGear,TestMachine%GearSideP%Worm,testCutParaP)    
-        !»ú´²¼Ó¹¤´úÂë²ÎÊı³õÊ¼»¯
+        !ï¿½ï¿½ï¿½ï¿½ï¿½Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½
         call this%MachineBase%init(gear%ypw, gear%ycw, gear%zbd, gear%transsp, gear%xbc, gear%t, gear%tf, gear%deltaac, gear%deltaab)
         call this%MachineWorm%init(gear%Dwa0, gear%DaWorm, gear%Tw, gear%S, gear%DeltaDepthForCylinda, gear%OverCutLengthForCylinda, abs(this%GearSideP%Worm%XOffset))
-        !»ù´¡ÎÏ¸Ë²ÎÊı¼ÆËã
+        !ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸Ë²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         call machineWormCalculateTMeanToW(this%MachineWorm,this%MachineBase%Tf,this%MachineBase%T)
-        !ÎÏ¸ËÉ°ÂÖĞŞÕû²âÊÔ,ĞŞÕû»ù´¡ÔË¶¯Ä£ĞÍ³õÊ¼»¯
+        !ï¿½Ï¸ï¿½É°ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë¶ï¿½Ä£ï¿½Í³ï¿½Ê¼ï¿½ï¿½
         call this%MachineModify%init(this%MachineBase,this%MachineWorm,this%GearSideP%Worm%Roller)
-         ! ¸üĞÂ£ºÊ¹ÓÃĞÂµÄ³õÊ¼»¯·½·¨£¬ÏÖÔÚÖ»ĞèÒªÒ»¸ö¹öÂÖ¶ÔÏó
+         ! ï¿½ï¿½ï¿½Â£ï¿½Ê¹ï¿½ï¿½ï¿½ÂµÄ³ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö»ï¿½ï¿½ÒªÒ»ï¿½ï¿½ï¿½ï¿½ï¿½Ö¶ï¿½ï¿½ï¿½
         call tmpRoller%init(this%GearSideP%Worm%Roller,gear%Hg)
         call this%MachineWormModifyP%init(this%GearSideP,this%MachineModify,tmpRoller,this%MachineWorm,&
             InDeepFeedRought=gear%deltaS,&
@@ -128,8 +131,8 @@
     
     
     
-    !»ú´²Ô­µãÆ«²î¼ÆËã
-    !Í¨¹ıÁ½³İÂÖÃæÇó»ú´²×ø±êÏµÔ­µãÆ«²î£¬±ê×¼³İÃæFGenSensitiveMatrixForTwoSide
+    !ï¿½ï¿½ï¿½ï¿½Ô­ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½
+    !Í¨ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÏµÔ­ï¿½ï¿½Æ«ï¿½î£¬ï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½FGenSensitiveMatrixForTwoSide
     subroutine CalOriginDevByTwoSide_Tan(InRCount,InHCount,InDevVector,InObj,OutDevObj)
     use TAN_BasicFunction
     use TAN_NumericAlgebra
@@ -166,7 +169,7 @@
     deallocate(pTmpRoot)    
     return
     end subroutine 
-    !»ùÓÚĞŞĞÎµÄ²åÖµÇúÃæ¼ÆËã»ú´²Ô­µãÆ«²î£¬ÎŞ¶ÔÓ¦mathematicaº¯Êı,InDevVector²âµÃµÄÆ«²îÏòÁ¿£¬Á½±ß£¬ÏÈÕıÃæºó¸ºÃæ
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÎµÄ²ï¿½Öµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô­ï¿½ï¿½Æ«ï¿½î£¬ï¿½Ş¶ï¿½Ó¦mathematicaï¿½ï¿½ï¿½ï¿½,InDevVectorï¿½ï¿½Ãµï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ß£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine CalOriginDevByTwoSideInterp_Tan(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount,InDevVector,InObj,OutDevObj)
     use TAN_BasicFunction
     use TAN_NumericAlgebra
@@ -176,7 +179,7 @@
     real::InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2
     integer::InRCount,InHCount
     real::InDevVector(:)
-    real,allocatable::pTmpRHTable(:,:,:)!ÁÙÊ±´æ´¢µÄRH±í¸ñ
+    real,allocatable::pTmpRHTable(:,:,:)!ï¿½ï¿½Ê±ï¿½æ´¢ï¿½ï¿½RHï¿½ï¿½ï¿½
     real,allocatable::pTmpMatrix(:,:)
     real,allocatable::pTmpRoot(:)
     integer::DevCount
@@ -188,15 +191,15 @@
     allocate(pTmpMatrix(2*Count1Side,DevCount))
     allocate(pTmpRoot(5+DevCount))
     pTmpRoot(1:5)=0d0
-    !ÏÈÉú³ÉRH±í¸ñ
-    call GenInterpDevMeasureRH_TAN(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount, InObj%GearSideP%FaceGear,pTmpRHTable,1)!Éú³É²åÖµ²âÁ¿±í¸ñ£¬Ò²ÔÚÕâÀï·ÖÅäRHÄÚ´æ
-    !·Ö±ğÉú³ÉÁ½²àµÄÎó²îÃô¸Ğ¾ØÕó
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½RHï¿½ï¿½ï¿½
+    call GenInterpDevMeasureRH_TAN(InDeltaRIn,InDeltaROut,InHDeltaGen,InHDeltaDing,InB1,InH1,InB2,InH2,InRCount,InHCount, InObj%GearSideP%FaceGear,pTmpRHTable,1)!ï¿½ï¿½ï¿½É²ï¿½Öµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½RHï¿½Ú´ï¿½
+    !ï¿½Ö±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ğ¾ï¿½ï¿½ï¿½
     call GenSensitiveMatrixForOneSideInterp_TAN(pTmpRHTable,InObj%GearSideP%FaceGear,pTmpMatrix(1:Count1Side,:))
     call GenSensitiveMatrixForOneSideInterp_TAN(pTmpRHTable,InObj%GearSideN%FaceGear,pTmpMatrix((Count1Side+1):(2*Count1Side),:))
     !call PrintMatrixByDeviceNum_Tan(pTmpMatrix(1:Count1Side,:),6)
     !call PrintMatrixByDeviceNum_Tan(pTmpMatrix((Count1Side+1):(2*Count1Side),:),6)
     call SolveLinearEquByLeastSquare_Tan(pTmpMatrix,InDevVector,pTmpRoot(6:(5+DevCount)))
-    !½«Çó½â³öµÄ¸ùºÍÎó²îÄ£ĞÍ¶ÔÓ¦
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£ï¿½Í¶ï¿½Ó¦
     do i=1,DevCount
         pTmpRoot(InObj%GearSideP%FaceGear%DevIndex(i))=pTmpRoot(5+i)
     end do
@@ -211,16 +214,17 @@
     deallocate(pTmpRoot)    
     return
     end subroutine CalOriginDevByTwoSideInterp_Tan
-    !½Ó¿Úº¯Êı¶¨Òå
-    ! Éú³É³İÂÖ¸±±íÃæµã
-    subroutine GenGearPairSurfPoint_TAN(this,InGearPairPara,filePath,InOptIsExportWorm)    
+    !ï¿½Ó¿Úºï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    ! ï¿½ï¿½ï¿½É³ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    subroutine GenGearPairSurfPoint_TAN(this,InGearPairPara,filePath,InNewParam,InOptIsExportWorm)
     implicit none
     type(FaceGearMain_Tan), intent(inout) :: this
     type(FaceGearPairInput_Tan) :: InGearPairPara
+    type(HC_NewParam_Tan),intent(in)::InNewParam
     character(len=*), intent(in) :: filePath
     integer,optional:: InOptIsExportWorm
-    call FaceGearPairMachine_ThoeryInit_TAN(this,InGearPairPara)
-    !!Éú³É·´µ÷ºóµÄÎÏ¸ËÃæ
+    call FaceGearPairMachine_ThoeryInit_TAN(this,InGearPairPara,InNewParam)
+    !!ï¿½ï¿½ï¿½É·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸ï¿½ï¿½ï¿½
     if(present(InOptIsExportWorm)) then
         call GenFaceGearPairWormSurf_Tan(InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount,this%GearSideP)
         call GenFaceGearPairWormSurf_Tan(InGearPairPara%TheoryWormRowCount,InGearPairPara%TheoryWormColCount,this%GearSideN)        
@@ -235,63 +239,65 @@
     
   
     
-    ! Éú³É³İÂÖ¸±ÀíÂÛ¼Ó¹¤´úÂë
-    subroutine GenGearPairMachiningNCCode_TAN(this,gear,filePath)
+    ! ï¿½ï¿½ï¿½É³ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½Û¼Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½
+    subroutine GenGearPairMachiningNCCode_TAN(this,gear,filePath,InNewParam)
     implicit none
     type(FaceGearMain_Tan),intent(inout)::this
     type(FaceGearPairInput_Tan)::gear
+    type(HC_NewParam_Tan),intent(in)::InNewParam
     character(len=*), intent(in) :: filePath
     type(FaceMachineDev_TAN)::TmpMachineDev
     type(vector_array_real)::tmpNCOutPointList
-    ! ³õÊ¼»¯
-    call FaceGearPairMachine_MachineInit_TAN(this,gear)
-    !¼Ó¹¤´úÂëÉú³É
-    !ÍâÔ²ĞŞÕû´úÂë    
+    ! ï¿½ï¿½Ê¼ï¿½ï¿½
+    call FaceGearPairMachine_MachineInit_TAN(this,gear,InNewParam)
+    !ï¿½Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !ï¿½ï¿½Ô²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½    
     call GenWormExCircleNCCodeToFile_TAN(Gear%ExCircleThetaIncr,Gear%WormModifySpeed, this%MachineWormModifyP%RollerRough, this%MachineWormModifyP%MachineWormObj,this%MachineWormModifyP%MachineModifyObj,filePath//'ECC.NC') 
-    !´ÖÇĞ´úÂëÉú³É
+    !ï¿½ï¿½ï¿½Ğ´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     call GenWormRoughNCCodeToFile_TAN(3,this%MachineWormModifyP,this%MachineWormModifyN,filePath//'RC.NC')
-    !¾«ÇĞ´úÂë
-    !ÕıÃæ
+    !ï¿½ï¿½ï¿½Ğ´ï¿½ï¿½ï¿½
+    !ï¿½ï¿½ï¿½ï¿½
     call GenWormFineNCCodeToFile_TAN(this%MachineWormModifyP, gear%Niap,filePath//'FCP.NC')
-    !¸ºÃæ
+    !ï¿½ï¿½ï¿½ï¿½
     call GenWormFineNCCodeToFile_TAN(this%MachineWormModifyN, gear%Niap,filePath//'FCN.NC')
 
-    if(abs(gear%UYOffset)>0.001 .or. abs(gear%UZOffset)>0.001) then
-        TmpMachineDev%ThetaCX=0
+    if(abs(gear%UYOffset)>0.001 .or. abs(gear%UZOffset)>0.001 .or. abs(InNewParam%lambda)>0.001) then
+        TmpMachineDev%ThetaCX=InNewParam%lambda*degree  ! ç»• x è½´åç½®è§’ Î»ï¼ˆä¹˜ degree å¸¸é‡è½¬å¼§åº¦ï¼‰
         TmpMachineDev%CUX=0
         TmpMachineDev%CUY=0
         TmpMachineDev%CUZ=0
         TmpMachineDev%betaCorrect=0
         TmpMachineDev%CUY=gear%UYOffset
         TmpMachineDev%CUX=gear%UZOffset
-        call MachineFaceGrind_Init_TAN(this%FaceGrindMachine, this%MachineWormModifyP, Gear%Z0,InMachineDev=TmpMachineDev)!¿ÉÑ¡ÊÇ·ñ¼ÓÈëÎó²î²ÎÊı
+        call MachineFaceGrind_Init_TAN(this%FaceGrindMachine, this%MachineWormModifyP, Gear%Z0,InMachineDev=TmpMachineDev)!ï¿½ï¿½Ñ¡ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     else
-        call MachineFaceGrind_Init_TAN(this%FaceGrindMachine, this%MachineWormModifyP, Gear%Z0)!¿ÉÑ¡ÊÇ·ñ¼ÓÈëÎó²î²ÎÊı
+        call MachineFaceGrind_Init_TAN(this%FaceGrindMachine, this%MachineWormModifyP, Gear%Z0)!ï¿½ï¿½Ñ¡ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     end if    
     !call GenGearGrindNCCoor_TAN(this%FaceGrindMachine, gear%GrindDepth, tmpNCOutPointList)
     call GenGearGrindNCCodeToFile_TAN(this%FaceGrindMachine, gear%StartDepth, gear%TargeDepth, gear%DepthIncr,gear%GrindSpeed,gear%GrindFeedSpeed,gear%CInit,&
         this%MachineWormModifyP%GearPair%Worm%N,&
         this%MachineWormModifyP%GearPair%FaceGear%Z2,&
         filePath//'FaceGrind.dat')
-    !Éú³É»ú´²¶Ôµ¶×ø±ê
+    !ï¿½ï¿½ï¿½É»ï¿½ï¿½ï¿½ï¿½Ôµï¿½ï¿½ï¿½ï¿½ï¿½
     call GenMachineReferPointCoor_TAN(this,gear,gear%ReferPointX,gear%ReferPointY)
     
 
     return
     end subroutine
-    ! ÓÃÊÖ¶¯ÊäÈëµ÷ÕûÁ¿Éú³É³İÂÖ¸±¾«ĞŞ´úÂë£¬Î´±àĞ´
+    ! ï¿½ï¿½ï¿½Ö¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É³ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½Ş´ï¿½ï¿½ë£¬Î´ï¿½ï¿½Ğ´
     
-    ! ÓÃÊÖ¶¯ÊäÈë»ú´²²¹³¥Á¿Éú³É¼Ó¹¤´úÂë£¬Î´±àĞ´
+    ! ï¿½ï¿½ï¿½Ö¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É¼Ó¹ï¿½ï¿½ï¿½ï¿½ë£¬Î´ï¿½ï¿½Ğ´
 
     
-    ! Éú³É³İÂÖ¸±ÀíÂÛ²âÁ¿´úÂë
-    !InOptIsCalGearÊÇ·ñÖØĞÂ¼ÆËã³İÂÖ²ÎÊı£¬Ä¬ÈÏ¼ÆËã
-    subroutine GenGearPairMachiningMeasureCode_TAN(this,gear,filePath,InIsCalGear)
+    ! ï¿½ï¿½ï¿½É³ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½Û²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !InOptIsCalGearï¿½Ç·ï¿½ï¿½ï¿½ï¿½Â¼ï¿½ï¿½ï¿½ï¿½ï¿½Ö²ï¿½ï¿½ï¿½ï¿½ï¿½Ä¬ï¿½Ï¼ï¿½ï¿½ï¿½
+    subroutine GenGearPairMachiningMeasureCode_TAN(this,gear,filePath,InNewParam,InIsCalGear)
         implicit none
         type(FaceGearMain_Tan),intent(inout)::this
         type(FaceGearPairInput_Tan)::gear
+        type(HC_NewParam_Tan),intent(in)::InNewParam
         character(len=*), intent(in) :: filePath
-        integer,optional:: InIsCalGear!Ä¬ÈÏÎª1,ĞèÒªÖØĞÂ¼ÆËã³İÂÖ²ÎÊı
+        integer,optional:: InIsCalGear!Ä¬ï¿½ï¿½Îª1,ï¿½ï¿½Òªï¿½ï¿½ï¿½Â¼ï¿½ï¿½ï¿½ï¿½ï¿½Ö²ï¿½ï¿½ï¿½
         integer::TmpIsCalGear
         !real,allocatable::pTmpRHTable(:,:,:),pTmpMeasureSurfP(:,:,:),pTmpMeasureSurfN(:,:,:)
         if (present(InIsCalGear)) then
@@ -300,27 +306,28 @@
             TmpIsCalGear=1
         end if
         if (TmpIsCalGear==1) then
-            call FaceGearPairMachine_ThoeryInit_TAN(this,gear)
+            call FaceGearPairMachine_ThoeryInit_TAN(this,gear,InNewParam)
         end if
-        !»ù±¾¼¸ºÎ²ÎÊıµ¼³ö
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         call ExportKLGearMeasureBasicGeometryFile_TAN(this%GearSideP%FaceGear,filePath//'geomgear.dat')
         call GenAndExportKLGearMeasurePointCloudFileForModify_TAN(gear%DeltaRIn,gear%DeltaROut,gear%HDeltaGen,gear%HDeltaDing,gear%B1,gear%H1,gear%B2,gear%H2,gear%MeasureRCount,gear%MeasureHCount, this%GearSideP%FaceGear,filePath//'sollmes3.dat')
         call  GenAndExportKLGearMeasurePointCloudFileForModify_TAN(gear%DeltaRIn,gear%DeltaROut,gear%HDeltaGen,gear%HDeltaDing,gear%B1,gear%H1,gear%B2,gear%H2,gear%MeasureRCount,gear%MeasureHCount, this%GearSideN%FaceGear,filePath//'sollmes4.dat')
         return
     end subroutine GenGearPairMachiningMeasureCode_TAN
-    !µ¼Èë²âÁ¿×ø±ê²¢¼ÆËã»ú´²Ô­µãÆ«²î
-    !InFilePath¶ÁÈëÎÄ¼şÄ¿Â¼
-    !OutFilePathÊä³öÎÄ¼şÄ¿Â¼
-    !¿ÉÑ¡ÊäÈë²ÎÊı£¬InIsRegenerateNCCodeÊÇ·ñÖØĞÂÉú³É¼Ó¹¤´úÂë£¬Ä¬ÈÏ²»Éú³É
-    !InIsCalGearÊÇ·ñÖØĞÂ¼ÆËã³İÂÖ²ÎÊı£¬Ä¬ÈÏ¼ÆËã
-    subroutine ImportMeasureDataAndCalDev_TAN(this,gear,InFilePath,OutFilePath,OutErrorCode,InIsRegenerateNCCode,InIsCalGear)
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ê²¢ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô­ï¿½ï¿½Æ«ï¿½ï¿½
+    !InFilePathï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½Ä¿Â¼
+    !OutFilePathï¿½ï¿½ï¿½ï¿½Ä¼ï¿½Ä¿Â¼
+    !ï¿½ï¿½Ñ¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½InIsRegenerateNCCodeï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É¼Ó¹ï¿½ï¿½ï¿½ï¿½ë£¬Ä¬ï¿½Ï²ï¿½ï¿½ï¿½ï¿½ï¿½
+    !InIsCalGearï¿½Ç·ï¿½ï¿½ï¿½ï¿½Â¼ï¿½ï¿½ï¿½ï¿½ï¿½Ö²ï¿½ï¿½ï¿½ï¿½ï¿½Ä¬ï¿½Ï¼ï¿½ï¿½ï¿½
+    subroutine ImportMeasureDataAndCalDev_TAN(this,gear,InFilePath,OutFilePath,OutErrorCode,InNewParam,InIsRegenerateNCCode,InIsCalGear)
         implicit none
         type(FaceGearMain_Tan),intent(inout)::this
         type(FaceGearPairInput_Tan)::gear
+        type(HC_NewParam_Tan),intent(in)::InNewParam
         character(len=*), intent(in) :: InFilePath
         character(len=*), intent(in) :: OutFilePath
         integer:: OutErrorCode
-        integer,optional:: InIsCalGear,InIsRegenerateNCCode!Ä¬ÈÏÎª1,ĞèÒªÖØĞÂ¼ÆËã³İÂÖ²ÎÊı
+        integer,optional:: InIsCalGear,InIsRegenerateNCCode!Ä¬ï¿½ï¿½Îª1,ï¿½ï¿½Òªï¿½ï¿½ï¿½Â¼ï¿½ï¿½ï¿½ï¿½ï¿½Ö²ï¿½ï¿½ï¿½
         integer::TmpIsCalGear,TmpIsRegenerateNCCode
         real,allocatable::pTmpErrorVector1(:),pTmpErrorVector2(:),pTmpErrorVector(:)
         integer::TmpSingleFacePointCount1,TmpSingleFacePointCount2
@@ -338,9 +345,9 @@
             TmpIsRegenerateNCCode=0
         end if
         if (TmpIsCalGear==1) then
-            call FaceGearPairMachine_ThoeryInit_TAN(this,gear)
+            call FaceGearPairMachine_ThoeryInit_TAN(this,gear,InNewParam)
         end if
-        !¶ÁÈ¡²âµãÊı¾İ,Èç¹ûÒª·´µ÷³İÃæ¾ÍÒªÉú³ÉÆ«²î³İÃæ
+        !ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½Òªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½
         if (TmpIsRegenerateNCCode==1) then
             call ImportKLGearMeasurePointCloudFileObj_TAN(InFilePath//'istmess3.dat',gear%MeasureRCount,gear%MeasureHCount,pTmpErrorVector1,OutErrorCode,this%GearSideP%FaceGear%DevSurf)
         else
@@ -364,16 +371,16 @@
         allocate(pTmpErrorVector(TmpSingleFacePointCount1+TmpSingleFacePointCount2))  ! Fixed allocation syntax
         pTmpErrorVector(1:TmpSingleFacePointCount1)=pTmpErrorVector1
         pTmpErrorVector((TmpSingleFacePointCount1+1):(TmpSingleFacePointCount1+TmpSingleFacePointCount2))=pTmpErrorVector2  ! Corrected the indexing here
-        !µÃµ½»ú´²Ô­µãÆ«²îÁ¿
+        !ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½Ô­ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½
         call CalOriginDevByTwoSideInterp_Tan(gear%DeltaRIn,gear%DeltaROut,gear%HDeltaGen,gear%HDeltaDing,gear%B1,gear%H1,gear%B2,gear%H2,gear%MeasureRCount,gear%MeasureHCount, pTmpErrorVector,this,TmpMachineDev)
-        !ÖØĞÂÉú³É¼Ó¹¤´úÂë
-        !µÃµ½Æ«²î³İÃæ,Éú³ÉRHÍøÂç,ÖØĞÂÉú³ÉÊı¿Ø´úÂë
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É¼Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½
+        !ï¿½Ãµï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½RHï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ø´ï¿½ï¿½ï¿½
         if(TmpIsRegenerateNCCode==1) then
             if (gear%IsSetWormModifyPara==0) then
                 call GetWormProfileCutParaByFaceToothCorrect_TAN(this%GearSideP%FaceGear%DevSurf, TmpMachineDev, this%GearSideP%FaceGear,this%GearSideP%Worm,this%GearSideP%Worm%CutPara,this%GearSideP%Worm%CutPara)
                 call GetWormProfileCutParaByFaceToothCorrect_TAN(this%GearSideN%FaceGear%DevSurf, TmpMachineDev, this%GearSideN%FaceGear,this%GearSideN%Worm,this%GearSideN%Worm%CutPara,this%GearSideN%Worm%CutPara)
             else
-                !µÚÒ»ÃæĞŞÕû
+                !ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
                 call TmpFaceCutPara%init(1.0)
                 TmpFaceCutPara%ItgCoef(1)=gear%A0P
                 TmpFaceCutPara%ItgCoef(2)=gear%A1P
@@ -382,7 +389,7 @@
                 gear%A0P=this%GearSideP%Worm%CutPara%ItgCoef(1)
                 gear%A1P=this%GearSideP%Worm%CutPara%ItgCoef(2)
                 gear%A2P=this%GearSideP%Worm%CutPara%ItgCoef(3)
-                !µÚ¶şÃæĞŞÕû
+                !ï¿½Ú¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
                 TmpFaceCutPara%ItgCoef(1)=gear%A0N
                 TmpFaceCutPara%ItgCoef(2)=gear%A1N
                 TmpFaceCutPara%ItgCoef(3)=gear%A2N
@@ -391,38 +398,38 @@
                 gear%A1N=this%GearSideN%Worm%CutPara%ItgCoef(2)
                 gear%A2N=this%GearSideN%Worm%CutPara%ItgCoef(3)
             end if            
-            !¾«ÇĞ´úÂë
-            !ÕıÃæ
+            !ï¿½ï¿½ï¿½Ğ´ï¿½ï¿½ï¿½
+            !ï¿½ï¿½ï¿½ï¿½
             call GenWormFineNCCodeToFile_TAN(this%MachineWormModifyP, gear%Niap,OutFilePath//'FCP.NC')
-            !¸ºÃæ
+            !ï¿½ï¿½ï¿½ï¿½
             call GenWormFineNCCodeToFile_TAN(this%MachineWormModifyN, gear%Niap,OutFilePath//'FCN.NC')
-            !ÍâÔ²ĞŞÕû´úÂë    
+            !ï¿½ï¿½Ô²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½    
             call GenWormExCircleNCCodeToFile_TAN(Gear%ExCircleThetaIncr,Gear%WormModifySpeed, this%MachineWormModifyP%RollerRough, this%MachineWormModifyP%MachineWormObj,this%MachineWormModifyP%MachineModifyObj,OutFilePath//'ECC.NC') 
         end if
         !call MachineFaceGrind_FGetFaceToothMachineCoorAtAFaceR_TAN(this%FaceGrindMachine,-(this%GearSideP%FaceGear%RMean), 0., TmpMachineCoor)
-        !Ä¥³İÂÖ
+        !Ä¥ï¿½ï¿½ï¿½ï¿½
         !call GenMachineReferPointCoor_TAN(this,gear,gear%ReferPointX,gear%ReferPointY)
-        !Ó¦¸ÃÒª½«Îó²î·´Ïò²ÅÊÇ²¹³¥Îó²î
-        TmpMachineDev%ThetaCX=-TmpMachineDev%ThetaCX
+        !Ó¦ï¿½ï¿½Òªï¿½ï¿½ï¿½ï¿½î·´ï¿½ï¿½ï¿½ï¿½Ç²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        TmpMachineDev%ThetaCX=-TmpMachineDev%ThetaCX + InNewParam%lambda*degree  ! å åŠ  Î» ç†è®ºåç½®è§’ï¼ˆä¹˜ degree å¸¸é‡è½¬å¼§åº¦ï¼‰
         TmpMachineDev%CUX=-TmpMachineDev%CUX
         TmpMachineDev%CUY=-TmpMachineDev%CUY
         TmpMachineDev%CUZ=-TmpMachineDev%CUZ
         TmpMachineDev%betaCorrect=-TmpMachineDev%betaCorrect
         gear%UYOffset=TmpMachineDev%CUY
         gear%UZOffset=TmpMachineDev%CUX
-        call MachineFaceGrind_Init_TAN(this%FaceGrindMachine, this%MachineWormModifyP, Gear%Z0,InMachineDev=TmpMachineDev)!¿ÉÑ¡ÊÇ·ñ¼ÓÈëÎó²î²ÎÊı
+        call MachineFaceGrind_Init_TAN(this%FaceGrindMachine, this%MachineWormModifyP, Gear%Z0,InMachineDev=TmpMachineDev)!ï¿½ï¿½Ñ¡ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         call GenGearGrindNCCodeToFile_TAN(this%FaceGrindMachine, gear%StartDepth, gear%TargeDepth, gear%DepthIncr,gear%GrindSpeed,gear%GrindFeedSpeed,gear%CInit,&
             this%MachineWormModifyP%GearPair%Worm%N,&
             this%MachineWormModifyP%GearPair%FaceGear%Z2,&
             OutFilePath//'FaceGrind.dat')
-        !Éú³É»ú´²¶Ôµ¶×ø±ê
+        !ï¿½ï¿½ï¿½É»ï¿½ï¿½ï¿½ï¿½Ôµï¿½ï¿½ï¿½ï¿½ï¿½
         call GenMachineReferPointCoor_TAN(this,gear,gear%ReferPointX,gear%ReferPointY)
         deallocate(pTmpErrorVector1)
         deallocate(pTmpErrorVector2)
         deallocate(pTmpErrorVector)
         !deallocate(this%pTmpErrorVector)        
     end subroutine ImportMeasureDataAndCalDev_TAN
-    !Éú³É¶Ôµ¶µã×ø±ê
+    !ï¿½ï¿½ï¿½É¶Ôµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine GenMachineReferPointCoor_TAN(this,gear,OutReferX,OutReferY)
     implicit none
     type(FaceGearMain_Tan),intent(in)::this
@@ -433,23 +440,24 @@
     call MachineFaceGrind_FGetFaceToothMachineCoorAtAFaceR_TAN(this%FaceGrindMachine, -this%GearSideP%FaceGear%RMean, 0., TmpMachineCoor)
     OutReferX=TmpMachineCoor(1)
     OutReferY=TmpMachineCoor(2)
-    !gear%ReferPointX=TmpMachineCoor(1) !²Î¿¼µãX×ø±ê£¬Êä³ö
-    !gear%ReferPointY=TmpMachineCoor(2) !²Î¿¼µãY×ø±ê£¬Êä³ö
+    !gear%ReferPointX=TmpMachineCoor(1) !ï¿½Î¿ï¿½ï¿½ï¿½Xï¿½ï¿½ï¿½ê£¬ï¿½ï¿½ï¿½
+    !gear%ReferPointY=TmpMachineCoor(2) !ï¿½Î¿ï¿½ï¿½ï¿½Yï¿½ï¿½ï¿½ê£¬ï¿½ï¿½ï¿½
     deallocate(TmpMachineCoor)
     end subroutine GenMachineReferPointCoor_TAN
     
     
     
-    !TCAº¯Êı½Ó¿Ú
-    !EaseOffÇúÃæ
-    subroutine GenGearPairEaseOffData_TAN(this,InGearPairPara,filePath)
-    implicit none
+    !TCAï¿½ï¿½ï¿½ï¿½ï¿½Ó¿ï¿½
+    !EaseOffï¿½ï¿½ï¿½ï¿½
+    subroutine GenGearPairEaseOffData_TAN(this,InGearPairPara,filePath,InNewParam)
+        implicit none
         type(FaceGearMain_Tan),intent(inout)::this
         type(FaceGearPairInput_Tan)::InGearPairPara
+        type(HC_NewParam_Tan),intent(in)::InNewParam
         character(len=*), intent(in) :: filePath
         integer::tmpSideNotation
         real,allocatable::ptmpStorage(:)
-        !»ù±¾³İÃæ
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         allocate(ptmpStorage(3))
         ptmpStorage(1)=InGearPairPara%VOffset
         ptmpStorage(2)=InGearPairPara%HOffset
@@ -459,14 +467,14 @@
         InGearPairPara%JOffset =0d0
         tmpSideNotation=InGearPairPara%SideNotation
         InGearPairPara%SideNotation=1
-        !³õÊ¼»¯Ô­Ê¼³İÃæÊı¾İ
-        call FaceGearPairMachine_ThoeryInit_TAN(this,InGearPairPara)
+        !ï¿½ï¿½Ê¼ï¿½ï¿½Ô­Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        call FaceGearPairMachine_ThoeryInit_TAN(this,InGearPairPara,InNewParam)
         call this%TCAObject%init()
-        !Éú³ÉTCA·ÖÎöÄ£ĞÍËùĞèµÄÁ½¸ö³İÃæ£¬×¢ÒâÕâÀïÊÇĞŞĞÎºóµÄ³İÃæ
+        !ï¿½ï¿½ï¿½ï¿½TCAï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½æ£¬×¢ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îºï¿½Ä³ï¿½ï¿½ï¿½
         call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,InGearPairPara,this%GearSideP%FaceGear%ModifySurf,InGearPairPara%HOffset)
         call GenAndExportFaceGearEaseOffSurfByObj_TAN(this%TCAObject,filePath//'EaseOffFaceP\')
         InGearPairPara%SideNotation=-1
-        call FaceGearPairMachine_ThoeryInit_TAN(this,InGearPairPara)
+        call FaceGearPairMachine_ThoeryInit_TAN(this,InGearPairPara,InNewParam)
         call this%TCAObject%init()
         call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,InGearPairPara,this%GearSideN%FaceGear%ModifySurf,InGearPairPara%HOffset)
         call GenAndExportFaceGearEaseOffSurfByObj_TAN(this%TCAObject,filePath//'EaseOffFaceN\')
@@ -480,10 +488,10 @@
         !
         !gear%SideNotation=tmpSideNotation
         !
-        !!Éú³ÉTCA·ÖÎöÄ£ĞÍËùĞèµÄÁ½¸ö³İÃæ£¬×¢ÒâÕâÀïÊÇĞŞĞÎºóµÄ³İÃæ
+        !!ï¿½ï¿½ï¿½ï¿½TCAï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½æ£¬×¢ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îºï¿½Ä³ï¿½ï¿½ï¿½
         !call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,gear,this%GearSideP%FaceGear%ModifySurf,gear%HOffset)
         !
-        !!Éú³É½¥¿ªÏß³İÃæ£¬ÕâÀïÊÇ±ê×¼³İÃæ£¬ºóĞøÒªÌí¼ÓĞŞĞÎ½¥¿ªÏß³İÃæ
+        !!ï¿½ï¿½ï¿½É½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½æ£¬ï¿½ï¿½ï¿½ï¿½ï¿½Ç±ï¿½×¼ï¿½ï¿½ï¿½æ£¬ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½ï¿½
         !call FaceGearTCA_GetInvGearSurf_TAN(this%TCAObject,gear,this%GearSideP%FaceGear%RMean)
         !call ExportUGSurfPoint(this%TCAObject%InvGearSurf%SurfCoef(:,1::2,1::2),filePath//'TCAInvSurfP.dat')
         !call ExportUGSurfPoint(this%TCAObject%ModifyFaceSurf%SurfCoef(:,1::2,1::2),filePath//'TCAFaceSurfP.dat')
@@ -492,39 +500,40 @@
     return
     end subroutine GenGearPairEaseOffData_TAN
     
-    subroutine GenGearPairTCAData_TAN(this,gear,filePath)
-    implicit none
+    subroutine GenGearPairTCAData_TAN(this,gear,filePath,InNewParam)
+        implicit none
         type(FaceGearMain_Tan),intent(inout)::this
         type(FaceGearPairInput_Tan)::gear
+        type(HC_NewParam_Tan),intent(in)::InNewParam
         character(len=*), intent(in) :: filePath
         integer::tmpSideNotation
         real,allocatable::pTmpTCADataTable(:,:)
         tmpSideNotation=gear%SideNotation
-        !³õÊ¼»¯Ô­Ê¼³İÃæÊı¾İ
+        !ï¿½ï¿½Ê¼ï¿½ï¿½Ô­Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         gear%SideNotation=1
-        call FaceGearPairMachine_ThoeryInit_TAN(this,gear)        
-        !µÚ1Ãæ
+        call FaceGearPairMachine_ThoeryInit_TAN(this,gear,InNewParam)        
+        !ï¿½ï¿½1ï¿½ï¿½
         call this%TCAObject%init()
-        !Éú³ÉTCA·ÖÎöÄ£ĞÍËùĞèµÄÁ½¸ö³İÃæ£¬×¢ÒâÕâÀïÊÇĞŞĞÎºóµÄ³İÃæ
+        !ï¿½ï¿½ï¿½ï¿½TCAï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½æ£¬×¢ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îºï¿½Ä³ï¿½ï¿½ï¿½
         call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,gear,this%GearSideP%FaceGear%ModifySurf,gear%HOffset)
-        !Éú³É½¥¿ªÏß³İÃæ£¬ÕâÀïÊÇ±ê×¼³İÃæ£¬ºóĞøÒªÌí¼ÓĞŞĞÎ½¥¿ªÏß³İÃæ
+        !ï¿½ï¿½ï¿½É½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½æ£¬ï¿½ï¿½ï¿½ï¿½ï¿½Ç±ï¿½×¼ï¿½ï¿½ï¿½æ£¬ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½ï¿½
         call FaceGearTCA_GetInvGearSurf_TAN(this%TCAObject,gear,this%GearSideP%FaceGear%RMean)
         call ExportUGSurfPoint(this%TCAObject%InvGearSurf%SurfCoef(:,1::2,1::2),filePath//'TCAInvSurfP.dat')
         call ExportUGSurfPoint(this%TCAObject%ModifyFaceSurf%SurfCoef(:,1::2,1::2),filePath//'TCAFaceSurfP.dat')
-        !´«¶¯Îó²îºÍ½Ó´¥Çø×ÛºÏº¯Êı
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í½Ó´ï¿½ï¿½ï¿½ï¿½ÛºÏºï¿½ï¿½ï¿½
         call GenMajorAxisAndTransErrorData_TAN(this%TCAObject,21,[1,1],pTmpTCADataTable)
         call ExportMatrixToFile_Tan(pTmpTCADataTable,filePath//'TCAAngTransErrorContPointMajorAxisPointP.dat',1)
         deallocate(pTmpTCADataTable)
-        !µÚ2Ãæ
+        !ï¿½ï¿½2ï¿½ï¿½
         gear%SideNotation=-1
         call this%TCAObject%init()
-        !Éú³ÉTCA·ÖÎöÄ£ĞÍËùĞèµÄÁ½¸ö³İÃæ£¬×¢ÒâÕâÀïÊÇĞŞĞÎºóµÄ³İÃæ
+        !ï¿½ï¿½ï¿½ï¿½TCAï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½æ£¬×¢ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îºï¿½Ä³ï¿½ï¿½ï¿½
         call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,gear,this%GearSideN%FaceGear%ModifySurf,gear%HOffset)
-        !Éú³É½¥¿ªÏß³İÃæ£¬ÕâÀïÊÇ±ê×¼³İÃæ£¬ºóĞøÒªÌí¼ÓĞŞĞÎ½¥¿ªÏß³İÃæ
+        !ï¿½ï¿½ï¿½É½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½æ£¬ï¿½ï¿½ï¿½ï¿½ï¿½Ç±ï¿½×¼ï¿½ï¿½ï¿½æ£¬ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½ï¿½
         call FaceGearTCA_GetInvGearSurf_TAN(this%TCAObject,gear,this%GearSideN%FaceGear%RMean)
         call ExportUGSurfPoint(this%TCAObject%InvGearSurf%SurfCoef(:,1::2,1::2),filePath//'TCAInvSurfN.dat')
         call ExportUGSurfPoint(this%TCAObject%ModifyFaceSurf%SurfCoef(:,1::2,1::2),filePath//'TCAFaceSurfN.dat')
-        !´«¶¯Îó²îºÍ½Ó´¥Çø×ÛºÏº¯Êı
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í½Ó´ï¿½ï¿½ï¿½ï¿½ÛºÏºï¿½ï¿½ï¿½
         call GenMajorAxisAndTransErrorData_TAN(this%TCAObject,21,[-1,-1],pTmpTCADataTable)
         call ExportMatrixToFile_Tan(pTmpTCADataTable,filePath//'TCAAngTransErrorContPointMajorAxisPointN.dat',1)
         deallocate(pTmpTCADataTable)

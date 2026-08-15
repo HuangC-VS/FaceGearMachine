@@ -1,36 +1,37 @@
-module TAN_FaceGearTCA   
+ï»¿module TAN_FaceGearTCA   
     use TAN_FaceGearPair
+    use HC_NewAddedParam
     implicit none
     type::FaceGearTCA_Tan
-        type(FaceGearPair_Tan)::DesignGearPair!Éè¼ÆµÄ±ê×¼³ÝÂÖ¶Ô
-        type(CubicSurf_Tan)::ModifyFaceSurf!ÐÞÐÎºóµÄ³ÝÂÖ
-        type(CubicSurf_Tan)::InvGearSurf!Åä¶ÔµÄ½¥¿ªÏß³ÝÂÖ£¬Á½ÕßÍ³Ò»µ½Í³Ò»×ø±êÏµÏÂ
-        real::i21!³ÝÂÖ´«¶¯±È
-        !type(CubicSurf_Tan)::ModifyFaceSurfWithHOffset!´øÓÐH·½ÏòÆ«ÒÆµÄÐÞÐÎ³ÝÂÖÇúÃæ
+        type(FaceGearPair_Tan)::DesignGearPair!ï¿½ï¿½ÆµÄ±ï¿½×¼ï¿½ï¿½ï¿½Ö¶ï¿½
+        type(CubicSurf_Tan)::ModifyFaceSurf!ï¿½ï¿½ï¿½Îºï¿½Ä³ï¿½ï¿½ï¿½
+        type(CubicSurf_Tan)::InvGearSurf!ï¿½ï¿½ÔµÄ½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½Ö£ï¿½ï¿½ï¿½ï¿½ï¿½Í³Ò»ï¿½ï¿½Í³Ò»ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½
+        real::i21!ï¿½ï¿½ï¿½Ö´ï¿½ï¿½ï¿½ï¿½ï¿½
+        !type(CubicSurf_Tan)::ModifyFaceSurfWithHOffset!ï¿½ï¿½ï¿½ï¿½Hï¿½ï¿½ï¿½ï¿½Æ«ï¿½Æµï¿½ï¿½ï¿½ï¿½Î³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         !type(CubicSurf_Tan)::InvFaceSurfWithJOffset
         integer::EaseOffRowCount=41,EaseOffColCount=21
-        !real::TransDistance=0d0!Ãæ³ÝÂÖÆ½ÒÆ¾àÀë
-        real::InvInitRotAng,FaceInitRotAng!ÎªÁËÊÊÓ¦VOffsetºÍHOffset£¬½¥¿ªÏß³ÝÂÖºÍÃæ³ÝÂÖµÄ³õÊ¼Ðý×ª½Ç¶È£¬½«Ãæµ÷Õûµ½½ÚµãÎ»ÖÃËùÐèÒªµÄ×ª¶¯½Ç¶È
-        real,allocatable::InvRotAxisAndApex(:)!½¥¿ªÏß³ÝÂÖÐý×ªÖáºÍ¶¥µã£¬6ÔªËØÊý×é
-        real,allocatable::FaceRotAxisAndApex(:)!Ãæ³ÝÂÖÐý×ªÖáºÍ¶¥µã£¬6ÔªËØÊý×é
-        real,allocatable::FacePitchCoor(:)!Ãæ³ÝÂÖ¿Õ¼ä½Úµã£¬ÎÞÆ«ÖÃ
-        !real,allocatable::InvPitchCoorWithOffset(:)!´øÓÐÆ«ÒÆµÄ½¥¿ªÏß³ÝÂÖ½ÚÏß×ø±ê
-        !real,allocatable::FacePitchCoorWithOffset(:)!´øÓÐÆ«ÒÆµÄÃæ³ÝÂÖ½ÚÏß×ø±ê
+        !real::TransDistance=0d0!ï¿½ï¿½ï¿½ï¿½ï¿½Æ½ï¿½Æ¾ï¿½ï¿½ï¿½
+        real::InvInitRotAng,FaceInitRotAng!Îªï¿½ï¿½ï¿½ï¿½Ó¦VOffsetï¿½ï¿½HOffsetï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½Öºï¿½ï¿½ï¿½ï¿½ï¿½ÖµÄ³ï¿½Ê¼ï¿½ï¿½×ªï¿½Ç¶È£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Úµï¿½Î»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½×ªï¿½ï¿½ï¿½Ç¶ï¿½
+        real,allocatable::InvRotAxisAndApex(:)!ï¿½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½Í¶ï¿½ï¿½ã£¬6Ôªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        real,allocatable::FaceRotAxisAndApex(:)!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½Í¶ï¿½ï¿½ã£¬6Ôªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        real,allocatable::FacePitchCoor(:)!ï¿½ï¿½ï¿½ï¿½Ö¿Õ¼ï¿½Úµã£¬ï¿½ï¿½Æ«ï¿½ï¿½
+        !real,allocatable::InvPitchCoorWithOffset(:)!ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ÆµÄ½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½Ö½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        !real,allocatable::FacePitchCoorWithOffset(:)!ï¿½ï¿½ï¿½ï¿½Æ«ï¿½Æµï¿½ï¿½ï¿½ï¿½ï¿½Ö½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     contains 
         procedure::init=>FaceGearTCA_InitRotAxisAndApex_TAN
         final::FaceGearTCASpaceAutoDesturctor
     end type FaceGearTCA_Tan
     contains 
-    !³õÊ¼»¯FaceGearTCA_Tan¶ÔÏóµÄInvRotAxisAndApexºÍFaceRotAxisAndApexÊý×é
+    !ï¿½ï¿½Ê¼ï¿½ï¿½FaceGearTCA_Tanï¿½ï¿½ï¿½ï¿½ï¿½InvRotAxisAndApexï¿½ï¿½FaceRotAxisAndApexï¿½ï¿½ï¿½ï¿½
     subroutine FaceGearTCA_InitRotAxisAndApex_TAN(this)
         implicit none
         class(FaceGearTCA_Tan)::this
-        !³õÊ¼»¯InvRotAxisAndApexÊý×é
+        !ï¿½ï¿½Ê¼ï¿½ï¿½InvRotAxisAndApexï¿½ï¿½ï¿½ï¿½
         if(.not.allocated(this%InvRotAxisAndApex)) then
             allocate(this%InvRotAxisAndApex(6))
         end if
         this%InvRotAxisAndApex = 0d0
-        !³õÊ¼»¯FaceRotAxisAndApexÊý×é
+        !ï¿½ï¿½Ê¼ï¿½ï¿½FaceRotAxisAndApexï¿½ï¿½ï¿½ï¿½
         if(.not.allocated(this%FaceRotAxisAndApex)) then
             allocate(this%FaceRotAxisAndApex(6))
         end if
@@ -42,15 +43,15 @@ module TAN_FaceGearTCA
         return
     end subroutine FaceGearTCA_InitRotAxisAndApex_TAN
     
-    !Îö¹¹FaceGearTCA_Tan¶ÔÏóµÄInvRotAxisAndApexºÍFaceRotAxisAndApexÊý×é
+    !ï¿½ï¿½ï¿½ï¿½FaceGearTCA_Tanï¿½ï¿½ï¿½ï¿½ï¿½InvRotAxisAndApexï¿½ï¿½FaceRotAxisAndApexï¿½ï¿½ï¿½ï¿½
     subroutine FaceGearTCA_DestroyRotAxisAndApex_TAN(this)
         implicit none
         type(FaceGearTCA_Tan)::this
-        !ÊÍ·ÅInvRotAxisAndApexÊý×é
+        !ï¿½Í·ï¿½InvRotAxisAndApexï¿½ï¿½ï¿½ï¿½
         if(allocated(this%InvRotAxisAndApex)) then
             deallocate(this%InvRotAxisAndApex)
         end if
-        !ÊÍ·ÅFaceRotAxisAndApexÊý×é
+        !ï¿½Í·ï¿½FaceRotAxisAndApexï¿½ï¿½ï¿½ï¿½
         if(allocated(this%FaceRotAxisAndApex)) then
             deallocate(this%FaceRotAxisAndApex)
         end if
@@ -64,9 +65,9 @@ module TAN_FaceGearTCA
         type(FaceGearTCA_Tan)::this
         call FaceGearTCA_DestroyRotAxisAndApex_TAN(this)
     end subroutine FaceGearTCASpaceAutoDesturctor
-    !³õÊ¼»¯º¯Êý
-    !1³ÝÃæÉú³É²¿·Ö
-    !Éú³ÉÔÚÍ³Ò»×ø±êÏµÏÂµÄ°²×°Î»ÖÃÃæ³ÝÂÖÐÞÐÎÇúÃæ,°üÀ¨±ê×¼³ÝÃæºÍ´øÓÐH·½ÏòÆ«ÒÆµÄ³ÝÃæ
+    !ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É²ï¿½ï¿½ï¿½
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í³Ò»ï¿½ï¿½ï¿½ï¿½Ïµï¿½ÂµÄ°ï¿½×°Î»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½Í´ï¿½ï¿½ï¿½Hï¿½ï¿½ï¿½ï¿½Æ«ï¿½ÆµÄ³ï¿½ï¿½ï¿½
     subroutine FaceGearTCA_GetFaceGearSurf_TAN(this,InGearPairPara,InOriginalModifyFaceSurf,InHOffset,OutOptFaceSurf)
         use TAN_NumericAlgebra
         use TAN_GeometryCone,only:FGetPitchAng_TAN
@@ -74,9 +75,10 @@ module TAN_FaceGearTCA
         type(FaceGearTCA_Tan),target::this
         type(FaceGearPairInput_Tan)::InGearPairPara
         type(CubicSurf_Tan)::InOriginalModifyFaceSurf
-        type(CubicSurf_Tan),optional,target::OutOptFaceSurf!Èç¹ûÓÐÊäÈë£¬¾Í½«Éú³ÉÇúÃæ¸³Öµ¸øOutOptFaceSurf
+        type(CubicSurf_Tan),optional,target::OutOptFaceSurf!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ë£¬ï¿½Í½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½æ¸³Öµï¿½ï¿½OutOptFaceSurf
         type(CubicSurf_Tan),pointer::tmpRotSurf
         type(FaceGearPairInput_Tan)::TmpGearInput
+        type(HC_NewParam_Tan)::tmpNewParam
         real::InHOffset,tmpPitchAng,tmpRR
         real,allocatable::pTmpFacePoint(:,:,:)
         real,allocatable::pTmpOffsetVec(:)
@@ -88,32 +90,32 @@ module TAN_FaceGearTCA
         TmpGearInput=InGearPairPara
         TmpGearInput%Z1=TmpGearInput%Z12
         TmpGearInput%InvNormalModify=0d0
-        !Éú³É±ê×¼Ãæ³ÝÂÖÄ£ÐÍ
+        !ï¿½ï¿½ï¿½É±ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½
         call this%DesignGearPair%DefinePara(TmpGearInput)
-        call GenFaceGearPairBasicFace_Tan(this%DesignGearPair,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InOptIsNotSetCutPara=1,InOptCalSurfNotation=1)  
-        !Éú³ÉÐÞÐÎµã
+        call GenFaceGearPairBasicFace_Tan(this%DesignGearPair,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,tmpNewParam,InOptIsNotSetCutPara=1,InOptCalSurfNotation=1)  
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îµï¿½
         TmpRCount=size(InOriginalModifyFaceSurf%uOriginParaList)
         TmpHCount=size(InOriginalModifyFaceSurf%vOriginParaList)
-        !ÐÞÐÎÃæ³ÝÂÖÄ£ÐÍ
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½
         allocate(pTmpFacePoint(3,TmpRCount,TmpHCount))
         pTmpFacePoint=InOriginalModifyFaceSurf%SurfCoef(:,1::2,1::2)
         do i=1,size(pTmpFacePoint,2)
             do j=1,size(pTmpFacePoint,3)
-                pTmpFacePoint(:,i,j)=pTmpFacePoint(:,i,j)+pTmpOffsetVec!HOffsetÎªÉè¶¨µÄVHJ·½ÏòÆ«ÒÆÁ¿
+                pTmpFacePoint(:,i,j)=pTmpFacePoint(:,i,j)+pTmpOffsetVec!HOffsetÎªï¿½è¶¨ï¿½ï¿½VHJï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½
             end do
         end do
-        !´øÓÐH·½ÏòÆ«ÒÆµÄÐÞÐÎÃæ
+        !ï¿½ï¿½ï¿½ï¿½Hï¿½ï¿½ï¿½ï¿½Æ«ï¿½Æµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         pTmpFacePoint(3,:,:)=pTmpFacePoint(3,:,:)+InHOffset
         this%FaceRotAxisAndApex=0d0
-        this%FaceRotAxisAndApex(3)=1d0!Ãæ³ÝÂÖµÄÐý×ªÖáÎªZÖá
+        this%FaceRotAxisAndApex(3)=1d0!ï¿½ï¿½ï¿½ï¿½Öµï¿½ï¿½ï¿½×ªï¿½ï¿½ÎªZï¿½ï¿½
         this%FaceRotAxisAndApex(6)=InHOffset
-        !!¼ÆËãÃæ³ÝÂÖËùÐè³õÊ¼×ª½Ç
+        !!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼×ªï¿½ï¿½
         !call FaceGearTheta1AndTEquByRHForInterp(this%DesignGearPair%FaceGear,this%DesignGearPair%FaceGear%RMean,this%DesignGearPair%FaceGear%HMean-this%FaceRotAxisAndApex(6),tmpTheta1,tmpT)
-        !!ÕâÀïµÄpTmpOffsetVecÓÃÓÚÁÙÊ±´æ´¢Æ«ÖÃºóµÄ½Úµã×ø±ê
+        !!ï¿½ï¿½ï¿½ï¿½ï¿½pTmpOffsetVecï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½æ´¢Æ«ï¿½Ãºï¿½Ä½Úµï¿½ï¿½ï¿½ï¿½ï¿½
         !call ExplicitFaceGearSurfForInterp(this%DesignGearPair%FaceGear,tmpTheta1,tmpT, pTmpOffsetVec)
         !pTmpOffsetVec(3)=pTmpOffsetVec(3)+this%FaceRotAxisAndApex(6)
         !this%FaceInitRotAng=FGetRotAngForAnyPointToOrigin(pTmpOffsetVec, this%FaceRotAxisAndApex(1:3), this%FaceRotAxisAndApex(4:6),2)
-        !!½«Ô­Ê¼ÃæÐý×ªµ½ÐÂÎ»ÖÃ
+        !!ï¿½ï¿½Ô­Ê¼ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½
         !do i=1,size(pTmpFacePoint,2)
         !    do j=1,size(pTmpFacePoint,3)
         !        call RotVectorByAxisAndOrigin_Tan(this%FaceInitRotAng,pTmpFacePoint(:,i,j), this%FaceRotAxisAndApex(1:3), this%FaceRotAxisAndApex(4:6),pTmpFacePoint(:,i,j))
@@ -123,7 +125,7 @@ module TAN_FaceGearTCA
         
         !call BuildCubicSurfObject_Tan(pTmpOffsetVec(1:0),pTmpOffsetVec(1:0),pTmpFacePoint,this%ModifyFaceSurfWithHOffset)
         !call BuildCubicSurfObject_Tan([],)
-        !Ô­Ê¼µÄÐÞÐÎÃæ
+        !Ô­Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         if(present(OutOptFaceSurf)) then
             call BuildCubicSurfObject_Tan(pTmpOffsetVec(1:0),pTmpOffsetVec(1:0),pTmpFacePoint,OutOptFaceSurf)   
             tmpRotSurf=>OutOptFaceSurf            
@@ -131,31 +133,31 @@ module TAN_FaceGearTCA
             call BuildCubicSurfObject_Tan(pTmpOffsetVec(1:0),pTmpOffsetVec(1:0),pTmpFacePoint,this%ModifyFaceSurf)  
             tmpRotSurf=>this%ModifyFaceSurf  
         end if
-        !¼ÆËãÃæ³ÝÂÖ½Úµã       
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö½Úµï¿½       
         tmpPitchAng=FGetPitchAng_TAN(InGearPairPara%z2,InGearPairPara%z12,pi-abs(InGearPairPara%beta))
         tmpRR=InGearPairPara%mn*InGearPairPara%z2/2d0
         this%FacePitchCoor=[-tmpRR,0d0,-tmpRR/tan(tmpPitchAng)]
         this%FaceInitRotAng=FindCubicSurfToPointRotAngInterp_Tan(tmpRotSurf,this%FacePitchCoor,this%FaceRotAxisAndApex(1:3), this%FaceRotAxisAndApex(4:6))
-        !½«Ô­Ê¼ÃæÐý×ªµ½ÐÂÎ»ÖÃ
+        !ï¿½ï¿½Ô­Ê¼ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½
         do i=1,size(pTmpFacePoint,2)
             do j=1,size(pTmpFacePoint,3)
                 call RotVectorByAxisAndOrigin_Tan(this%FaceInitRotAng,pTmpFacePoint(:,i,j), this%FaceRotAxisAndApex(1:3), this%FaceRotAxisAndApex(4:6),pTmpFacePoint(:,i,j))
             end do
         end do
         call BuildCubicSurfObject_Tan(pTmpOffsetVec(1:0),pTmpOffsetVec(1:0),pTmpFacePoint,tmpRotSurf)
-        !!Çó¾àÀë½ÚµãµÄ×îÐ¡¾àÀëµã
+        !!ï¿½ï¿½ï¿½ï¿½ï¿½Úµï¿½ï¿½ï¿½ï¿½Ð¡ï¿½ï¿½ï¿½ï¿½ï¿½
         !allocate(pTmpRotPitchCoor(6))
         !pTmpRotPitchCoor(4:5)=0.5
         !pTmpRotPitchCoor(6)=FindPointToCubicSurfMinL2DistancePower_Tan(this%FacePitchCoor,tmpRotSurf, pTmpRotPitchCoor(4:5))
         !call tmpRotSurf%CalPoint(pTmpRotPitchCoor(4),pTmpRotPitchCoor(5),pTmpRotPitchCoor(1:3))
-        !!ÇóÐèÒª×ª½Ç
+        !!ï¿½ï¿½ï¿½ï¿½Òª×ªï¿½ï¿½
         !this%FaceInitRotAng=FGetRotAngForAnyPointToOrigin(pTmpRotPitchCoor(1:3), this%FaceRotAxisAndApex(1:3), this%FaceRotAxisAndApex(4:6),2)
         !deallocate(pTmpRotPitchCoor)
         deallocate(pTmpFacePoint)
         deallocate(pTmpOffsetVec)
         return
     end subroutine FaceGearTCA_GetFaceGearSurf_TAN
-    !Éú³ÉÔÚÍ³Ò»×ø±êÏµÏÂµÄ°²×°Î»ÖÃ½¥¿ªÏß³ÝÂÖÐÞÐÎÇúÃæ
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í³Ò»ï¿½ï¿½ï¿½ï¿½Ïµï¿½ÂµÄ°ï¿½×°Î»ï¿½Ã½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine FaceGearTCA_GetInvGearSurf_TAN(this,InGearPairPara,InInvZOffset,OutOptInvSurf)
         use TAN_FaceGear
         use TAN_GeometryCone,only:FGetPitchAng_TAN
@@ -163,7 +165,7 @@ module TAN_FaceGearTCA
         implicit none
         type(FaceGearTCA_Tan),target::this
         type(FaceGearPairInput_Tan)::InGearPairPara
-        real::InInvZOffset!InInvZOffsetÊÇÎªÁËµ÷Õû¼¸¸ö×ø±êÏµÖÐ¶Ô½¥¿ªÏßZÎ»ÖÃ»ù×¼µãµÄ²îÒì,ÒòÎªÄ¬ÈÏ½¥¿ªÏß³ÝÂÖµÄZÎ»ÖÃ»ù×¼µãÔÚ³Ý¿íÖÐ²¿£¬¶øÄöºÏ×ø±êÏµZÖá»ù×¼µãÔÚÖá½»µã
+        real::InInvZOffset!InInvZOffsetï¿½ï¿½Îªï¿½Ëµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½Ð¶Ô½ï¿½ï¿½ï¿½ï¿½ï¿½ZÎ»ï¿½Ã»ï¿½×¼ï¿½ï¿½Ä²ï¿½ï¿½ï¿½,ï¿½ï¿½ÎªÄ¬ï¿½Ï½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½Öµï¿½ZÎ»ï¿½Ã»ï¿½×¼ï¿½ï¿½ï¿½Ú³Ý¿ï¿½ï¿½Ð²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÏµZï¿½ï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½á½»ï¿½ï¿½
         type(CubicSurf_Tan),optional,target::OutOptInvSurf
         type(CubicSurf_Tan),pointer::tmpRotSurf
         real::tmpBeta,tmpI21,tmpThteta1,tmpPitchAng
@@ -185,19 +187,19 @@ module TAN_FaceGearTCA
         allocate(pTmpFacePoint(3,tmpRowCount,tmpColCount))        
         do i=1,tmpRowCount
             do j=1,tmpColCount                
-                pTmpFacePoint(:,i,j)=matmul(pTmpTransMatrix(1:3,1:3),tmpInvSurfPoint(1:3,i,j)+[0d0,0d0,InInvZOffset+InGearPairPara%VOffset])!´øÓÐV·½ÏòÆ«ÒÆµÄÐÞÐÎÃæ
+                pTmpFacePoint(:,i,j)=matmul(pTmpTransMatrix(1:3,1:3),tmpInvSurfPoint(1:3,i,j)+[0d0,0d0,InInvZOffset+InGearPairPara%VOffset])!ï¿½ï¿½ï¿½ï¿½Vï¿½ï¿½ï¿½ï¿½Æ«ï¿½Æµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
             end do
         end do        
-        !´øÓÐJ·½ÏòÆ«ÒÆµÄÐÞÐÎÃæ
+        !ï¿½ï¿½ï¿½ï¿½Jï¿½ï¿½ï¿½ï¿½Æ«ï¿½Æµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         pTmpFacePoint(2,:,:)=pTmpFacePoint(2,:,:)+InGearPairPara%JOffset
-        !±ä¸ü×ªÖáºÍ×ª¶¯ÖÐÐÄÎ»ÖÃ
+        !ï¿½ï¿½ï¿½×ªï¿½ï¿½ï¿½×ªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½
         this%InvRotAxisAndApex=0d0
-        this%InvRotAxisAndApex(3)=1d0!½¥¿ªÏß³ÝÂÖµÄÔ­Ê¼Ðý×ªÖáÎªZÖá        
-        this%InvRotAxisAndApex(1:3)=matmul(pTmpTransMatrix(1:3,1:3),this%InvRotAxisAndApex(1:3))!½¥¿ªÏßÔÚÃæ³ÝÂÖ×ø±êÏµÏÂµÄÐý×ªÖá
-        this%InvRotAxisAndApex(4:6)=matmul(pTmpTransMatrix(1:3,1:3),[0d0,0d0,InGearPairPara%VOffset])!½¥¿ªÏß³ÝÂÖµÄÐý×ªÖá¶¥µãÎ»ÖÃ
-        this%InvRotAxisAndApex(5)=InGearPairPara%JOffset!½¥¿ªÏß³ÝÂÖÖáÏßÆ«ÖÃÁ¿
+        this%InvRotAxisAndApex(3)=1d0!ï¿½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½Öµï¿½Ô­Ê¼ï¿½ï¿½×ªï¿½ï¿½ÎªZï¿½ï¿½        
+        this%InvRotAxisAndApex(1:3)=matmul(pTmpTransMatrix(1:3,1:3),this%InvRotAxisAndApex(1:3))!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½Âµï¿½ï¿½ï¿½×ªï¿½ï¿½
+        this%InvRotAxisAndApex(4:6)=matmul(pTmpTransMatrix(1:3,1:3),[0d0,0d0,InGearPairPara%VOffset])!ï¿½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½Öµï¿½ï¿½ï¿½×ªï¿½á¶¥ï¿½ï¿½Î»ï¿½ï¿½
+        this%InvRotAxisAndApex(5)=InGearPairPara%JOffset!ï¿½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½
 
-        !Ô­Ê¼µÄ½¥¿ªÏß³ÝÃæ,´øÓÐJ·½ÏòÆ«ÒÆ
+        !Ô­Ê¼ï¿½Ä½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½Jï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½
         if(present(OutOptInvSurf)) then
             call BuildCubicSurfObject_Tan(pTmpTransMatrix(1:0,1),pTmpTransMatrix(1:0,1),pTmpFacePoint,OutOptInvSurf)
             tmpRotSurf=>OutOptInvSurf
@@ -205,36 +207,36 @@ module TAN_FaceGearTCA
             call BuildCubicSurfObject_Tan(pTmpTransMatrix(1:0,1),pTmpTransMatrix(1:0,1),pTmpFacePoint,this%InvGearSurf)
             tmpRotSurf=>this%InvGearSurf
         end if
-        !¼ÆËã½¥¿ªÏß³ÝÂÖËùÐèµÄ³õÊ¼×ª½Ç
-        !¼ÆËãÆ«ÖÃºóµÄ½Úµã
+        !ï¿½ï¿½ï¿½ã½¥ï¿½ï¿½ï¿½ß³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä³ï¿½Ê¼×ªï¿½ï¿½
+        !ï¿½ï¿½ï¿½ï¿½Æ«ï¿½Ãºï¿½Ä½Úµï¿½
         !tmpRR=-InGearPairPara%mn*InGearPairPara%z12/2d0
         
         
-        !¼ÆËã½¥¿ªÏß³ÝÂÖ½Úµã¼°³õÊ¼×ª½Ç        
+        !ï¿½ï¿½ï¿½ã½¥ï¿½ï¿½ï¿½ß³ï¿½ï¿½Ö½Úµã¼°ï¿½ï¿½Ê¼×ªï¿½ï¿½        
         !tmpPitchAng=FGetPitchAng_TAN(InGearPairPara%z2,InGearPairPara%z12,pi-abs(InGearPairPara%beta))
         !tmpRR=InGearPairPara%mn*InGearPairPara%z2/2d0
         !this%FacePitchCoor=[-tmpRR,0d0,-tmpRR/tan(tmpPitchAng)]
-        !Çó¾àÀë½ÚµãµÄ×îÐ¡¾àÀëµã
+        !ï¿½ï¿½ï¿½ï¿½ï¿½Úµï¿½ï¿½ï¿½ï¿½Ð¡ï¿½ï¿½ï¿½ï¿½ï¿½
         !allocate(pTmpRotPitchCoor(6))
         
         this%InvInitRotAng=FindCubicSurfToPointRotAngInterp_Tan(tmpRotSurf,this%FacePitchCoor,this%InvRotAxisAndApex(1:3), this%InvRotAxisAndApex(4:6))
-        !½«Ô­Ê¼ÃæÐý×ªµ½ÐÂÎ»ÖÃ
+        !ï¿½ï¿½Ô­Ê¼ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½
             do i=1,size(pTmpFacePoint,2)
                 do j=1,size(pTmpFacePoint,3)
                     call RotVectorByAxisAndOrigin_Tan(this%InvInitRotAng,pTmpFacePoint(:,i,j), this%InvRotAxisAndApex(1:3), this%InvRotAxisAndApex(4:6),pTmpFacePoint(:,i,j))
                 end do
             end do
         call BuildCubicSurfObject_Tan(pTmpTransMatrix(1:0,1),pTmpTransMatrix(1:0,1),pTmpFacePoint,tmpRotSurf)
-        !!Ñ­»·Á½ÂÖÄØ
+        !!Ñ­ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         !this%InvInitRotAng=0
         !do k=1,5
         !    pTmpRotPitchCoor(4:5)=0.5
         !    pTmpRotPitchCoor(6)=FindPointToCubicSurfMinL2DistancePower_Tan(this%FacePitchCoor,tmpRotSurf, pTmpRotPitchCoor(4:5))
         !    call tmpRotSurf%CalPoint(pTmpRotPitchCoor(4),pTmpRotPitchCoor(5),pTmpRotPitchCoor(1:3))
-        !    !ÇóÐèÒª×ª½Ç
+        !    !ï¿½ï¿½ï¿½ï¿½Òª×ªï¿½ï¿½
         !    tmpInitRotAng=FGetRotAngForAnyPointToOrigin(pTmpRotPitchCoor(1:3), this%InvRotAxisAndApex(1:3), this%InvRotAxisAndApex(4:6),2)
         !    this%InvInitRotAng=tmpInitRotAng+this%InvInitRotAng        
-        !    !½«Ô­Ê¼ÃæÐý×ªµ½ÐÂÎ»ÖÃ
+        !    !ï¿½ï¿½Ô­Ê¼ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½
         !    do i=1,size(pTmpFacePoint,2)
         !        do j=1,size(pTmpFacePoint,3)
         !            call RotVectorByAxisAndOrigin_Tan(tmpInitRotAng,pTmpFacePoint(:,i,j), this%InvRotAxisAndApex(1:3), this%InvRotAxisAndApex(4:6),pTmpFacePoint(:,i,j))
@@ -243,16 +245,16 @@ module TAN_FaceGearTCA
         !    call BuildCubicSurfObject_Tan(pTmpTransMatrix(1:0,1),pTmpTransMatrix(1:0,1),pTmpFacePoint,tmpRotSurf)
         !end do
 
-        !!Ãæ³ÝÂÖ½Úµã
+        !!ï¿½ï¿½ï¿½ï¿½Ö½Úµï¿½
         !allocate(pTmpInvPitchCoor(9))
         !pTmpInvPitchCoor(7:8)=0.5
         !tmpPitchAng=FGetPitchAng_TAN(InGearPairPara%z2,InGearPairPara%z12,pi-abs(InGearPairPara%beta))
         !tmpRR=InGearPairPara%mn*InGearPairPara%z2/2d0
         !pTmpInvPitchCoor(4:6)=[-tmpRR,0d0,-tmpRR/tan(tmpPitchAng)]
-        !!Çó¾àÀë½ÚµãµÄ×îÐ¡¾àÀëµã
+        !!ï¿½ï¿½ï¿½ï¿½ï¿½Úµï¿½ï¿½ï¿½ï¿½Ð¡ï¿½ï¿½ï¿½ï¿½ï¿½
         !pTmpInvPitchCoor(9)=FindPointToCubicSurfMinL2DistancePower_Tan(pTmpInvPitchCoor(4:6),tmpRotInvGear, pTmpInvPitchCoor(7:8))
         !call tmpRotInvGear%CalPoint(pTmpInvPitchCoor(7),pTmpInvPitchCoor(8),pTmpInvPitchCoor(1:3))
-        !!ÇóÐèÒª×ª½Ç
+        !!ï¿½ï¿½ï¿½ï¿½Òª×ªï¿½ï¿½
         !this%InvInitRotAng=FGetRotAngForAnyPointToOrigin(pTmpInvPitchCoor(1:3), this%InvRotAxisAndApex(1:3), this%InvRotAxisAndApex(4:6),2)
         deallocate(pTmpTransMatrix)
         deallocate(pTmpFacePoint)
@@ -261,7 +263,7 @@ module TAN_FaceGearTCA
         return
     end subroutine FaceGearTCA_GetInvGearSurf_TAN
     
-    !Éú³ÉÔÚ±ê×¼½¥¿ªÏß³ÝÃæ
+    !ï¿½ï¿½ï¿½ï¿½ï¿½Ú±ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½ß³ï¿½ï¿½ï¿½
     subroutine FaceGearTCA_GetStandardInvGearSurf_TAN(InGearPairPara,OutInvSurfPoint)
         use TAN_FaceGear
         implicit none
@@ -269,7 +271,7 @@ module TAN_FaceGearTCA
         real,allocatable::OutInvSurfPoint(:,:,:)
         type(InvGear_Tan)::tmpInvGear
         real::tmpFaceRmean,tmpWidth1,tmpWidth2
-        !¶¨Òå³ÝÂÖ¸±»ù±¾²ÎÊý
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         call tmpInvGear%DefinePara(InGearPairPara%SideNotation,&
             InGearPairPara%SideNotation*abs(InGearPairPara%alphan),&
             InGearPairPara%Mn,&
@@ -292,7 +294,7 @@ module TAN_FaceGearTCA
     end subroutine FaceGearTCA_GetStandardInvGearSurf_TAN
     
     
-    !»ñÈ¡Ãæ³ÝÂÖµÄZÏòÆ«ÖÃÁ¿
+    !ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½Öµï¿½Zï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½
     subroutine GetModifyFaceOffsetVector(InZ1,InZ12,InMn,InBeta,OutVector)
         implicit none    
         real:: InZ1, InZ12, InMn, InBeta
@@ -303,16 +305,16 @@ module TAN_FaceGearTCA
         return
     end subroutine GetModifyFaceOffsetVector
     
-    !2Éú³É²îÇúÃæ
+    !2ï¿½ï¿½ï¿½É²ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine GenFaceGearEaseOffSurf_TAN(InStandardSurf,InModifySurf,InRowCount,InColCount,InNormalNotation,OutEaseOffSurfPoint)
         use TAN_BasicFunction
         implicit none
         type(CubicSurf_Tan)::InStandardSurf
         type(CubicSurf_Tan)::InModifySurf
         integer::InRowCount,InColCount
-        integer::InNormalNotation!·¨Ïò·´Ïò·ûºÅ£¬1£¬·´Ïò£¬-1£¬²»·´Ïò
+        integer::InNormalNotation!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å£ï¿½1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½-1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         real,pointer::TmpModifySurfPointPtr(:,:,:)
-        real,allocatable::OutEaseOffSurfPoint(:,:,:)!µÚÒ»Î¬£¬¾àÀë£¬µÚ¶þÎ¬£¬R£¬µÚÈýÎ¬£¬H
+        real,allocatable::OutEaseOffSurfPoint(:,:,:)!ï¿½ï¿½Ò»Î¬ï¿½ï¿½ï¿½ï¿½ï¿½ë£¬ï¿½Ú¶ï¿½Î¬ï¿½ï¿½Rï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î¬ï¿½ï¿½H
         real,allocatable::pTmpUV(:),pTmpVector(:)
         real,pointer::pTmpRList(:),pTmpHList(:),pTmpInitUList(:),pTmpInitVList(:)
         integer::i,j
@@ -334,7 +336,7 @@ module TAN_FaceGearTCA
                 pTmpUV(2)=pTmpInitVList(j)
                 OutEaseOffSurfPoint(1,i,j)=FindPointToCubicSurfMinL2DirectedDistance_Tan(pTmpVector,InStandardSurf, InNormalNotation,pTmpUV(1:2))
                 OutEaseOffSurfPoint(2,i,j)=sqrt(pTmpVector(1)**2+pTmpVector(2)**2)                
-                OutEaseOffSurfPoint(3,i,j)=pTmpVector(3)  ! ¼ÇÂ¼Éî¶È
+                OutEaseOffSurfPoint(3,i,j)=pTmpVector(3)  ! ï¿½ï¿½Â¼ï¿½ï¿½ï¿½
             end do
         end do        
         deallocate(pTmpUV)
@@ -345,7 +347,7 @@ module TAN_FaceGearTCA
         deallocate(pTmpInitVList)
         return
     end subroutine GenFaceGearEaseOffSurf_TAN
-    !¼ÆËã²îÇúÃæ²¢Êä³öµ½ÎÄ¼þ
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½æ²¢ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½
     subroutine GenAndExportFaceGearEaseOffSurfByObj_TAN(this,DirectPath)
         use TAN_BasicFunction
         implicit none
@@ -359,8 +361,8 @@ module TAN_FaceGearTCA
         deallocate(pTmpDistTable)        
         return
     end subroutine
-    !3TCA·ÖÎö
-    !!»ñÈ¡ËùÐèµÄ³õÊ¼Ðý×ª½Ç¶È
+    !3TCAï¿½ï¿½ï¿½ï¿½
+    !!ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½Ä³ï¿½Ê¼ï¿½ï¿½×ªï¿½Ç¶ï¿½
     !subroutine FaceGearTCA_SetInitRotAng_TAN(this)
     !    use TAN_NumericAlgebra
     !    implicit none
@@ -368,11 +370,11 @@ module TAN_FaceGearTCA
     !    real,allocatable::pTmpInvFaceCoor(:,:)
     !    real::tmpTheta1,tmpT
     !    allocate(pTmpInvFaceCoor(3,2))
-    !    !¼ÆËã½¥¿ªÏß³ÝÂÖËùÐèµÄ³õÊ¼×ª½Ç
+    !    !ï¿½ï¿½ï¿½ã½¥ï¿½ï¿½ï¿½ß³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä³ï¿½Ê¼×ªï¿½ï¿½
     !    call this%DesignGearPair%InvGear%Curve%CalPoint(0d0,pTmpInvFaceCoor(1:2,1))
     !    pTmpInvFaceCoor(3,1)=this%DesignGearPair%FaceGear%RMean
     !    !pTmpInvFaceCoor(3,1)
-    !    !¼ÆËãÃæ³ÝÂÖËùÐè³õÊ¼×ª½Ç
+    !    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼×ªï¿½ï¿½
     !    call FaceGearTheta1AndTEquByRHForInterp(this%DesignGearPair%FaceGear,this%DesignGearPair%FaceGear%RMean,this%DesignGearPair%FaceGear%HMean-this%FaceRotAxisAndApex(6),tmpTheta1,tmpT)
     !    call ExplicitFaceGearSurfForInterp(this%DesignGearPair%FaceGear,tmpTheta1,tmpT, pTmpInvFaceCoor(:,2))
     !    pTmpInvFaceCoor(3,2)=pTmpInvFaceCoor(3,2)+this%FaceRotAxisAndApex(6)
@@ -380,7 +382,7 @@ module TAN_FaceGearTCA
     !    return
     !end subroutine
     
-    !Éú³É½Ó´¥ÍÖÔ²³¤ÖáºÍ´«¶¯Îó²îÊý¾Ý
+    !ï¿½ï¿½ï¿½É½Ó´ï¿½ï¿½ï¿½Ô²ï¿½ï¿½ï¿½ï¿½Í´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine GenMajorAxisAndTransErrorData_TAN(this,InGearRotCount,InNormalReviseNotation,&
         OutTCADataTable,&
         InOptGearRotAngMin,InOptGearRotAngMax)
@@ -392,11 +394,11 @@ module TAN_FaceGearTCA
         implicit none
         type(FaceGearTCA_Tan)::this
         integer::InGearRotCount
-        integer::InNormalReviseNotation(2)!·¨ÏòÐÞÕý·ûºÅ£¬Ö¸Ïò´óÂÖÄÚ²¿£¬1£¬²»·´Ïò£¬-1£¬·´Ïò;µÚ1ÔªËØ£¬ÒÔ´óÂÖ·¨ÏòÎª»ù×¼µÄ·¨ÏòÐÞÕý·ûºÅ£»µÚ2ÔªËØ£¬»»Ãæºó£¬ÒÔÐ¡ÂÖ·¨ÏòÎª»ù×¼µÄ·¨ÏòÐÞÕý·ûºÅ
+        integer::InNormalReviseNotation(2)!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å£ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ú²ï¿½ï¿½ï¿½1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½-1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½;ï¿½ï¿½1Ôªï¿½Ø£ï¿½ï¿½Ô´ï¿½ï¿½Ö·ï¿½ï¿½ï¿½Îªï¿½ï¿½×¼ï¿½Ä·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å£ï¿½ï¿½ï¿½2Ôªï¿½Ø£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¡ï¿½Ö·ï¿½ï¿½ï¿½Îªï¿½ï¿½×¼ï¿½Ä·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         real,allocatable::OutTCADataTable(:,:)
         real,allocatable::pTmpTCADataList(:)
         real,optional::InOptGearRotAngMin,InOptGearRotAngMax
-        real::AngScaleCoef!×ª½Ç·Å´óÏµÊý
+        real::AngScaleCoef!×ªï¿½Ç·Å´ï¿½Ïµï¿½ï¿½
         real::tmpGearAngMin,tmpGearAngMax,tmpPinionAngMin,tmpPinionAngMax
         !real,allocatable::pTmpPinGearRotAngList(:,:)
         real,allocatable::pTmpContDisUVPointAngList(:,:),pTmpMetricCoor(:,:),pTmpCurvature(:),pTmpTransError(:)
@@ -417,7 +419,7 @@ module TAN_FaceGearTCA
         if(allocated(OutTCADataTable)) then
             deallocate(OutTCADataTable)
         end if        
-        !Éú³É³ÝÂÖºÍÐ¡³ÝÂÖ×ª½ÇÁÐ±í
+        !ï¿½ï¿½ï¿½É³ï¿½ï¿½Öºï¿½Ð¡ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½ï¿½Ð±ï¿½
         allocate(pTmpContDisUVPointAngList(13,InGearRotCount))
         !tmpGearAngMin=-0.2*this%DesignGearPair%i21
         tmpPinionAngMin= tmpGearAngMin/this%DesignGearPair%i21
@@ -426,7 +428,7 @@ module TAN_FaceGearTCA
         !pTmpContDisUVPointAngList(12,:)=pTmpContDisUVPointAngList(12,:)+this%InvInitRotAng
         call BuildArithmeticList_Tan(tmpGearAngMin,tmpGearAngMax,pTmpContDisUVPointAngList(13,:))
         !pTmpContDisUVPointAngList(13,:)=pTmpContDisUVPointAngList(13,:)+this%FaceInitRotAng
-        !¼ÆËã½Ó´¥×ø±êÏµºÍ´«¶¯Îó²î
+        !ï¿½ï¿½ï¿½ï¿½Ó´ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½Í´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         
         !call CalContLineBySurfDist_TAN(pTmpContDisUVPointAngList(12,:),&
         !    this%InvRotAxisAndApex,&
@@ -447,46 +449,46 @@ module TAN_FaceGearTCA
             [0.5,0.5,0.5,0.5],&
             InNormalReviseNotation)
         
-        !ÌÞ³ýÒì³£Öµ,µÚÒ»´Î
+        !ï¿½Þ³ï¿½ï¿½ì³£Öµ,ï¿½ï¿½Ò»ï¿½ï¿½
         call GenVectorAfterFilter(pTmpContDisUVPointAngList, 1, TmpContDisUVPointVector)
-        !¼ÆËã´«¶¯Îó²î
+        !ï¿½ï¿½ï¿½ã´«ï¿½ï¿½ï¿½ï¿½ï¿½
         allocate(pTmpMetricCoor(4,4))
 
         allocate(pTmpCurvature(2))
         allocate(pTmpTransError(TmpContDisUVPointVector%size))
-        !ÌÞ³ýÒì³£Öµ,µÚ2´Î
+        !ï¿½Þ³ï¿½ï¿½ì³£Öµ,ï¿½ï¿½2ï¿½ï¿½
         allocate(pTmpTCADataList(11))
         call TmpContDisUVPointVector2%init(11,TmpContDisUVPointVector%size)
 
         do i=1,TmpContDisUVPointVector%size
-            !!ÒÔÐ¡ÂÖÎª»ù×¼¼ÆËãµÄ´«¶¯Îó²î
+            !!ï¿½ï¿½Ð¡ï¿½ï¿½Îªï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½Ä´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
             !call this%InvGearSurf%CalNormal(TmpContDisUVPointVector%data(2,i),TmpContDisUVPointVector%data(3,i),pTmpMetricCoor(1:3,3))
             !call RotVectorByAxis_Tan(TmpContDisUVPointVector%data(12,i),pTmpMetricCoor(1:3,3),this%InvRotAxisAndApex(1:3),pTmpMetricCoor(1:3,3))            
             !OutTCADataTable(1,i)=FCalRotAngByNormalUWithRotDirect_TAN(TmpContDisUVPointVector%data(1,i),TmpContDisUVPointVector%data(6:8,i),pTmpMetricCoor(1:3,3),this%InvRotAxisAndApex(1:3),this%InvRotAxisAndApex(4:6))
-            !ÒÔ´óÂÖÎª»ù×¼¼ÆËãµÄ´«¶¯Îó²î
+            !ï¿½Ô´ï¿½ï¿½ï¿½Îªï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½Ä´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
             call this%ModifyFaceSurf%CalNormal(TmpContDisUVPointVector%data(4,i),TmpContDisUVPointVector%data(5,i),pTmpMetricCoor(1:3,3))
             call RotVectorByAxis_Tan(TmpContDisUVPointVector%data(13,i),pTmpMetricCoor(1:3,3),this%FaceRotAxisAndApex(1:3),pTmpMetricCoor(1:3,3))            
-            pTmpTransError(i)=FCalRotAngByNormalUWithRotDirect_TAN(-TmpContDisUVPointVector%data(1,i),&!¼ÓÁË¸ººÅ£¬ÊÇÒòÎªËã¾àÀëÊ±£¬ÊÇÒÔ´óÂÖ·¨ÏßÖ¸ÏòÍâ²¿Îª»ù×¼ËãµÄ
-                TmpContDisUVPointVector%data(9:11,i),pTmpMetricCoor(1:3,3),this%FaceRotAxisAndApex(1:3),this%FaceRotAxisAndApex(4:6))!´óÂÖ´«¶¯Îó²î
-            !¼ÆËãÏà¶Ô·¨ÇúÂÊ
+            pTmpTransError(i)=FCalRotAngByNormalUWithRotDirect_TAN(-TmpContDisUVPointVector%data(1,i),&!ï¿½ï¿½ï¿½Ë¸ï¿½ï¿½Å£ï¿½ï¿½ï¿½ï¿½ï¿½Îªï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½Ô´ï¿½ï¿½Ö·ï¿½ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½â²¿Îªï¿½ï¿½×¼ï¿½ï¿½ï¿½
+                TmpContDisUVPointVector%data(9:11,i),pTmpMetricCoor(1:3,3),this%FaceRotAxisAndApex(1:3),this%FaceRotAxisAndApex(4:6))!ï¿½ï¿½ï¿½Ö´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+            !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô·ï¿½ï¿½ï¿½ï¿½ï¿½
             call CalRotSurfRelativeCurvatureAndMetricCoor(TmpContDisUVPointVector%data(2:3,i), TmpContDisUVPointVector%data(4:5,i), &
                 TmpContDisUVPointVector%data(12,i), TmpContDisUVPointVector%data(13,i),&
                 this%InvRotAxisAndApex, this%FaceRotAxisAndApex,&
                 this%InvGearSurf,this%ModifyFaceSurf,&
                 InNormalReviseNotation(1),&
                 pTmpCurvature,pTmpMetricCoor,InOptIsExportNoRotMetric=1)
-            !ÇúÂÊ¸ÉÉæ´¦Àí·½°¸
-            !!µÚ1ÖÖ·½°¸£¬Ö±½ÓÌÞ³ý
-            !if(pTmpCurvature(1)>0) then !ÇúÂÊ²»Îª¸º£¬Îª¸ºËµÃ÷ÓÐ¸ÉÉæÁË                
+            !ï¿½ï¿½ï¿½Ê¸ï¿½ï¿½æ´¦ï¿½ï¿½ï¿½ï¿½ï¿½
+            !!ï¿½ï¿½1ï¿½Ö·ï¿½ï¿½ï¿½ï¿½ï¿½Ö±ï¿½ï¿½ï¿½Þ³ï¿½
+            !if(pTmpCurvature(1)>0) then !ï¿½ï¿½ï¿½Ê²ï¿½Îªï¿½ï¿½ï¿½ï¿½Îªï¿½ï¿½Ëµï¿½ï¿½ï¿½Ð¸ï¿½ï¿½ï¿½ï¿½ï¿½                
             !    pTmpTCADataList(3:5)=pTmpMetricCoor(1:3,4)
             !    call CalMajorAxisEndPointsByCurvatureAndMetricCoor(pTmpCurvature(1),pTmpMetricCoor(1:3,4),pTmpMetricCoor(1:3,1),pTmpTCADataList(6:8),pTmpTCADataList(9:11)) 
-            !    pTmpTCADataList(1)=TmpContDisUVPointVector%data(12,i)!Ð¡ÂÖ×ª½Ç
+            !    pTmpTCADataList(1)=TmpContDisUVPointVector%data(12,i)!Ð¡ï¿½ï¿½×ªï¿½ï¿½
             !    pTmpTCADataList(2)=pTmpTransError(i)
             !    call TmpContDisUVPointVector2%push_back(pTmpTCADataList)
             !end if
-            !ÇúÂÊ¸ÉÉæ´¦Àí·½°¸
-            !µÚ2ÖÖ·½°¸£¬Éè¶¨Ò»¸ö½Ï´óµÄÕýÏòÇúÂÊ¡£
-            if(pTmpCurvature(1)>0) then !ÇúÂÊ²»Îª¸º£¬Îª¸ºËµÃ÷ÓÐ¸ÉÉæÁË   
+            !ï¿½ï¿½ï¿½Ê¸ï¿½ï¿½æ´¦ï¿½ï¿½ï¿½ï¿½ï¿½
+            !ï¿½ï¿½2ï¿½Ö·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½è¶¨Ò»ï¿½ï¿½ï¿½Ï´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¡ï¿½
+            if(pTmpCurvature(1)>0) then !ï¿½ï¿½ï¿½Ê²ï¿½Îªï¿½ï¿½ï¿½ï¿½Îªï¿½ï¿½Ëµï¿½ï¿½ï¿½Ð¸ï¿½ï¿½ï¿½ï¿½ï¿½   
             else
                 pTmpCurvature(1)=0.1
                 pTmpCurvature(2)=0.5
@@ -494,18 +496,18 @@ module TAN_FaceGearTCA
             end if
             pTmpTCADataList(3:5)=pTmpMetricCoor(1:3,4)
             call CalMajorAxisEndPointsByCurvatureAndMetricCoor(pTmpCurvature(1),pTmpMetricCoor(1:3,4),pTmpMetricCoor(1:3,1),pTmpTCADataList(6:8),pTmpTCADataList(9:11)) 
-            pTmpTCADataList(1)=TmpContDisUVPointVector%data(12,i)!Ð¡ÂÖ×ª½Ç
+            pTmpTCADataList(1)=TmpContDisUVPointVector%data(12,i)!Ð¡ï¿½ï¿½×ªï¿½ï¿½
             pTmpTCADataList(2)=pTmpTransError(i)
             call TmpContDisUVPointVector2%push_back(pTmpTCADataList)
-            !µÚ2ÖÖ·½°¸½áÊø
+            !ï¿½ï¿½2ï¿½Ö·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
             !OutTCADataTable(3:5,i)=pTmpMetricCoor(1:3,4)
             !call CalMajorAxisEndPointsByCurvatureAndMetricCoor(pTmpCurvature(1),pTmpMetricCoor(1:3,4),pTmpMetricCoor(1:3,1),OutTCADataTable(6:8,i),OutTCADataTable(9:11,i)) 
-            !OutTCADataTable(1,i)=TmpContDisUVPointVector%data(12,i)!Ð¡ÂÖ×ª½Ç
+            !OutTCADataTable(1,i)=TmpContDisUVPointVector%data(12,i)!Ð¡ï¿½ï¿½×ªï¿½ï¿½
         end do
         call TmpContDisUVPointVector2%shrink_to_fit()
         allocate(OutTCADataTable(11,TmpContDisUVPointVector2%size))
         OutTCADataTable=TmpContDisUVPointVector2%data        
-        OutTCADataTable(2,:)=TmpContDisUVPointVector2%data(2,:)-maxval(TmpContDisUVPointVector2%data(2,:))        !´«¶¯Îó²î
+        OutTCADataTable(2,:)=TmpContDisUVPointVector2%data(2,:)-maxval(TmpContDisUVPointVector2%data(2,:))        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         !call ExportMatrixToFile_Tan(OutTCADataTable(1:2,:),'D:\WorkSpace\HengXiang\120\TCAData\TransError.dat',1)
         !open(UNIT=600,File='D:\WorkSpace\HengXiang\120\TCAData\TransError.dat')
         !write(600,*)  OutTCADataTable(1:2,:)

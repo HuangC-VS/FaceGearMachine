@@ -1,4 +1,4 @@
-!    !TCA²âÊÔ
+!    !TCAï¿½ï¿½ï¿½ï¿½
     program main
     use TAN_NumericAlgebra
     use TAN_BasicFunction
@@ -9,6 +9,7 @@
     use TAN_MachineFaceGrind
     use TAN_MachineWormExCircle
     use TAN_FaceGearMain
+    use HC_NewAddedParam
     use TAN_FaceGearTCA
     use TAN_TCAAlgorithmNew
     use TAN_DifferentialGeometry
@@ -19,10 +20,10 @@
     use ConvexHull2D
     use convex_hull_graham
     !use TAN_FaceGearPairMachine
-    use TAN_FaceRoller  ! ¸üÐÂ£ºÊ¹ÓÃºÏ²¢ºóµÄTAN_FaceRollerÄ£¿é
+    use TAN_FaceRoller  ! ï¿½ï¿½ï¿½Â£ï¿½Ê¹ï¿½ÃºÏ²ï¿½ï¿½ï¿½ï¿½TAN_FaceRollerÄ£ï¿½ï¿½
     use TAN_MachineWorm
     use TAN_MachineModify
-    use TAN_MachineWormModify   ! ¸üÐÂ£ºÊ¹ÓÃÐÂµÄÄ£¿éÃû
+    use TAN_MachineWormModify   ! ï¿½ï¿½ï¿½Â£ï¿½Ê¹ï¿½ï¿½ï¿½Âµï¿½Ä£ï¿½ï¿½ï¿½ï¿½
     use iso_c_binding, only: c_ptr, c_f_pointer,c_loc
     implicit none
     type(FaceGearPair_Tan),target::testFaceGear,testFaceGear2
@@ -31,6 +32,7 @@
     type(c_ptr),pointer::testFunPtr(:)
     type(FaceCutPara_Tan)::testCutParaP,testCutParaN
     type(FaceGearPairInput_Tan)::gear,tmpGearPara
+    type(HC_NewParam_Tan)::newParam
     type(FaceCutPara_Tan)::testCutPara
     integer::FineThetaG3Count=41
     integer::i,j
@@ -44,7 +46,7 @@
     real,target::TestThetaG2,TestH
     real,allocatable::TestOutPointTable(:,:,:)
     type(MachineWorm_TAN)::TestMachineWorm
-    type(FaceRoller_Tan)::TestMachineRoughRoller  ! ¸üÐÂ£ºÊ¹ÓÃºÏ²¢ºóµÄFaceRoller_TanÀàÐÍ
+    type(FaceRoller_Tan)::TestMachineRoughRoller  ! ï¿½ï¿½ï¿½Â£ï¿½Ê¹ï¿½ÃºÏ²ï¿½ï¿½ï¿½ï¿½FaceRoller_Tanï¿½ï¿½ï¿½ï¿½
     type(FaceRoller_Tan)::TestMachineFineRoller
     type(MachineModify_TAN)::TestMachineModify
     type(machineBase_Tan)::TestMachineBase
@@ -54,14 +56,14 @@
     type(vector_array_real),allocatable::TmpNCPointStorageTable(:)
     real::testThetaG2RangeTable(2,2)
     real::testThetaG3Range(2)
-    real,allocatable::testThetaG3List(:)!ÎªÆæÊý£¬±£Ö¤ÓÐ0µÄµã
-    real,allocatable::TestFineModifyEndStorage(:,:)!¾«¼Ó¹¤½øµ¶ºÍÍËµ¶´æ´¢
-    real,allocatable::TestFineThetaG3Range(:)!ThetaG3·¶Î§
-    real,allocatable::TestFineThetaG3List(:)!¾«¼Ó¹¤ThetaG3´æ´¢
-    type(vector_array_real)::TmpTotalRoughSortedCoor!´Ö¼Ó¹¤×ø±êÁÙÊ±´æ´¢
-    type(vector_array_real),allocatable::TmpPointTable(:)!ÁÙÊ±´æ´¢µã×ø±ê,ÓÃÓÚÅÅÐò
-    type(vector_array_real),allocatable::TestFineModifyNCCoor(:)!¾«ÐÞÏßµã£¬Ç°ºó¼Ó1ÐÐ£¬¶ÔÓ¦Æðµ¶ºÍÍËµ¶
-    real,allocatable::TestFineModifyStorageCoorList(:,:)!¾«ÐÞµãÆðµ¶ºÍÍËµ¶×ø±êÁÙÊ±´æ´¢
+    real,allocatable::testThetaG3List(:)!Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¤ï¿½ï¿½0ï¿½Äµï¿½
+    real,allocatable::TestFineModifyEndStorage(:,:)!ï¿½ï¿½ï¿½Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ëµï¿½ï¿½æ´¢
+    real,allocatable::TestFineThetaG3Range(:)!ThetaG3ï¿½ï¿½Î§
+    real,allocatable::TestFineThetaG3List(:)!ï¿½ï¿½ï¿½Ó¹ï¿½ThetaG3ï¿½æ´¢
+    type(vector_array_real)::TmpTotalRoughSortedCoor!ï¿½Ö¼Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½æ´¢
+    type(vector_array_real),allocatable::TmpPointTable(:)!ï¿½ï¿½Ê±ï¿½æ´¢ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    type(vector_array_real),allocatable::TestFineModifyNCCoor(:)!ï¿½ï¿½ï¿½ï¿½ï¿½ßµã£¬Ç°ï¿½ï¿½ï¿½1ï¿½Ð£ï¿½ï¿½ï¿½Ó¦ï¿½ðµ¶ºï¿½ï¿½Ëµï¿½
+    real,allocatable::TestFineModifyStorageCoorList(:,:)!ï¿½ï¿½ï¿½Þµï¿½ï¿½ðµ¶ºï¿½ï¿½Ëµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½æ´¢
     real,allocatable::TestMeasureSurf(:,:,:)
     real,allocatable::TestRHDevTable(:,:,:)
     real,allocatable::TestEaseOffSurf(:,:)
@@ -92,22 +94,22 @@
     allocate(TestMatrix(90,4))
     
         
-!    »ù±¾²ÎÊý¶¨Òå
-    !³ÝÂÖ¸±»ù±¾²ÎÊý  
+!    ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !ï¿½ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½  
     gear%SideNotation = 1
     gear%beta = -90*degree
     gear%alphan = 25*degree
     gear%Mn = 5.3d0
-    gear%Z1 = 19.0d0!¼Ó¹¤³ÝÂÖ
-    gear%Z12= 19.0d0!Éè¼Æ³ÝÂÖ³ÝÊý
+    gear%Z1 = 19.0d0!ï¿½Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%Z12= 19.0d0!ï¿½ï¿½Æ³ï¿½ï¿½Ö³ï¿½ï¿½ï¿½
     gear%Z2 = 80.0d0
     gear%BB = 480.0-396.0
     gear%HaX = 6.625/5.3!1.25d0
     gear%HfX = 1.0!1.0d0
-    gear%R1=396/2 !Ãæ³ÝÂÖÄÚ¾¶
-    gear%R2=480/2 !Ãæ³ÝÂÖÍâ¾¶
-    gear%InvNormalModify=0.00 !·¨ÏòÐÞÀíÂÛÐÞÐÎÁ¿
-    ! ¹öÂÖ»ù±¾²ÎÊý¸³Öµ
+    gear%R1=396/2 !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ú¾ï¿½
+    gear%R2=480/2 !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½â¾¶
+    gear%InvNormalModify=0.00 !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    ! ï¿½ï¿½ï¿½Ö»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµ
     gear%Dg = 160.24d0
     gear%AlphanTooth = 25.0305*degree
     !gear%AlphanTooth = 25.000001*degree
@@ -116,39 +118,39 @@
     gear%Hg = 1.0d0
     gear%Tg = 45.0d0
     gear%Ypm =-247.5d0        
-    ! ÎÏ¸Ë»ù±¾²ÎÊý¸³Öµ
-    gear%Dwa0=350.16d0  !ÎÏ¸Ë³õÊ¼´ó¾¶
+    ! ï¿½Ï¸Ë»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµ
+    gear%Dwa0=350.16d0  !ï¿½Ï¸Ë³ï¿½Ê¼ï¿½ï¿½
     gear%DaWorm = 350.0d0    
-    gear%Tw=60.d0  !ÎÏ¸ËÃ«Å÷ºñ¶È
-    gear%S=59.d0  !ÎÏ¸ËÈÐ¿í
-    gear%deltaS=1!°ë¾¶·½ÏòµÄÐÞÕû½ø¸øÁ¿,Í¼5£¬Í¼16
-    gear%SideTolerence=0.02!É°ÂÖµ±Ç°ÓàÁ¿RL£¬Í¼16
-    gear%DeltaDepthForCylinda=0.02d0  !ÎÏ¸ËÍâÔ²ÐÞÕû³Ôµ¶Á¿,¶ÔÓ¦Í¼15µÄ¾¶Ïò½ø¸øÔöÁ¿
+    gear%Tw=60.d0  !ï¿½Ï¸ï¿½Ã«ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%S=59.d0  !ï¿½Ï¸ï¿½ï¿½Ð¿ï¿½
+    gear%deltaS=1!ï¿½ë¾¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,Í¼5ï¿½ï¿½Í¼16
+    gear%SideTolerence=0.02!É°ï¿½Öµï¿½Ç°ï¿½ï¿½ï¿½ï¿½RLï¿½ï¿½Í¼16
+    gear%DeltaDepthForCylinda=0.02d0  !ï¿½Ï¸ï¿½ï¿½ï¿½Ô²ï¿½ï¿½ï¿½ï¿½ï¿½Ôµï¿½ï¿½ï¿½,ï¿½ï¿½Ó¦Í¼15ï¿½Ä¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     gear%WormN = 1.0d0
     gear%SpiralNotation = -1
-    !»ú´²»ù±¾²ÎÊý,»ùÓÚMachineBase_TAN£¬»ú´²»ù±¾²ÎÊý½á¹¹Ìå
-    gear%ypw = -247.5d0           ! ¹öÂÖ»ù×¼Î»ÖÃ
-    gear%ycw = -196.165d0         ! É°ÂÖ»ù×¼Î»ÖÃ
-    gear%zbd = 1068.443d0         ! ÖáÏò»ù×¼Î»ÖÃ
-    gear%transsp = 0d0            ! ´«¶¯²ÎÊý
-    gear%xbc = 0.068d0            ! XÖáÆ«ÖÃ
-    gear%t = 60d0                 ! ºñ¶È²ÎÊýT
-    gear%tf = 57d0                ! ºñ¶È²ÎÊýTf
-    gear%deltaac = 0.48d0         ! AC·½ÏòÆ«²î
-    gear%deltaab = -0.5d0         ! AB·½ÏòÆ«²î  
-    !¼Ó¹¤²ÎÊýÉèÖÃ
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½MachineBase_TANï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á¹¹ï¿½ï¿½
+    gear%ypw = -247.5d0           ! ï¿½ï¿½ï¿½Ö»ï¿½×¼Î»ï¿½ï¿½
+    gear%ycw = -196.165d0         ! É°ï¿½Ö»ï¿½×¼Î»ï¿½ï¿½
+    gear%zbd = 1068.443d0         ! ï¿½ï¿½ï¿½ï¿½ï¿½×¼Î»ï¿½ï¿½
+    gear%transsp = 0d0            ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%xbc = 0.068d0            ! Xï¿½ï¿½Æ«ï¿½ï¿½
+    gear%t = 60d0                 ! ï¿½ï¿½È²ï¿½ï¿½ï¿½T
+    gear%tf = 57d0                ! ï¿½ï¿½È²ï¿½ï¿½ï¿½Tf
+    gear%deltaac = 0.48d0         ! ACï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½
+    gear%deltaab = -0.5d0         ! ABï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½  
+    !ï¿½Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     gear%Niap=41
-    !Ä¥³ÝÏà¹Ø
-    gear%z0=500d0!³õÊ¼¶Ôµ¶Ê±Z×ø±ê£¬Ó¦¶ÔÓ¦Ãæ³ÝÂÖ³Ý¶¥Î»ÖÃ
+    !Ä¥ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%z0=500d0!ï¿½ï¿½Ê¼ï¿½Ôµï¿½Ê±Zï¿½ï¿½ï¿½ê£¬Ó¦ï¿½ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½Ö³Ý¶ï¿½Î»ï¿½ï¿½
     !Í¼19
-    gear%CInit=0d0!³õÊ¼¶Ôµ¶Ê±CÖáÎ»ÖÃ
-    gear%StartDepth=7.7!Ä¥Ï÷Éî¶È
-    gear%TargeDepth=9!Ä¥Ï÷Éî¶È
-    gear%DepthIncr=0.01!Ä¥Ï÷Éî¶ÈÔöÁ¿
-    gear%GrindSpeed=2000!É°ÂÖ×ªËÙ
-    gear%GrindFeedSpeed=16!½øµ¶ËÙ¶È
-    gear%WormModifySpeed=245d0!ÎÏ¸ËÐÞÕû×ªËÙr/min,Í¼16
-    !²âÁ¿²ÎÊý
+    gear%CInit=0d0!ï¿½ï¿½Ê¼ï¿½Ôµï¿½Ê±Cï¿½ï¿½Î»ï¿½ï¿½
+    gear%StartDepth=7.7!Ä¥ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%TargeDepth=9!Ä¥ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%DepthIncr=0.01!Ä¥ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%GrindSpeed=2000!É°ï¿½ï¿½×ªï¿½ï¿½
+    gear%GrindFeedSpeed=16!ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶ï¿½
+    gear%WormModifySpeed=245d0!ï¿½Ï¸ï¿½ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½r/min,Í¼16
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     gear%DeltaRIn=2.0
     gear%DeltaROut=2.0
     gear%HDeltaGen=1.5
@@ -159,85 +161,86 @@
     gear%H2=0.0
     gear%MeasureRCount=9
     gear%MeasureHCount=5
-    !É°ÂÖÐÞÕû²ÎÊý£¬ºÍ»ú´²µ÷Õû²ÎÊý
-    gear%IsSetWormModifyPara=0!ÊÇ·ñÉè¶¨Ô­Ê¼ÎÏ¸ËÐÞÕû²ÎÊý,1-Éè¶¨£¬0-²»Éè¶¨
-    gear%A0P=0.0 !µÚÒ»Ãæ0½×ÐÞÕûÏµÊý£¬Ò²Òª×÷ÎªÊä³ö
-    gear%A1P=0.0 !µÚÒ»Ãæ1½×ÐÞÕûÏµÊý£¬Ò²Òª×÷ÎªÊä³ö
-    gear%A2P=0.0 !µÚÒ»Ãæ2½×ÐÞÕûÏµÊý£¬Ò²Òª×÷ÎªÊä³ö
-    gear%A0N=0.0 !µÚ¶þÃæ0½×ÐÞÕûÏµÊý£¬Ò²Òª×÷ÎªÊä³ö
-    gear%A1N=0.0 !µÚ¶þÃæ1½×ÐÞÕûÏµÊý£¬Ò²Òª×÷ÎªÊä³ö
-    gear%A2N=0.0 !µÚ¶þÃæ2½×ÐÞÕûÏµÊý£¬Ò²Òª×÷ÎªÊä³ö
-    gear%UYOffset=0.0 !»ú´²Ô­µãY·½Ïò²¹³¥Á¿£¬Ò²Òª×÷ÎªÊä³ö
-    gear%UZOffset=0.0 !»ú´²Ô­µãZ·½Ïò²¹³¥Á¿£¬Ò²Òª×÷ÎªÊä³ö
-    gear%ReferPointX=0.0 !²Î¿¼µãX×ø±ê£¬Êä³ö
-    gear%ReferPointY=0.0 !²Î¿¼µãX×ø±ê£¬Êä³ö
-    !TCA·ÖÎö²ÎÊý
-    gear%VOffset=0d0!Ð¡³ÝÂÖÖáÏòÆ«ÖÃÁ¿
-    gear%HOffset=0d0!Ãæ³ÝÂÖÖáÏòÆ«ÖÃÁ¿
-    gear%JOffset=0d0!Ð¡ÂÖÖáÏß·½ÏòÆ«ÖÃÁ¿    
-    !Êä³ö²ÎÊý
-    gear%WormMinWidth=0.0 !ÎÏ¸Ë×îÐ¡¿í¶È
-    !ºóÌ¨Éè¶¨
-    gear%OverCutLengthForCylinda=2d0  !ÎÏ¸ËÍâÔ²Á½¶Ë³¬ÇÐÁ¿£¬Ä¿Ç°ÏÈ²»ÓÃÇ°¶ËÊäÈë    
-    gear%RoughCutCount=3 !´ÖÇÐ½Ç¶È·Ö¸îÊý,ÎªÆæÊý£¬±£Ö¤ÓÐ0µÄµã,Õâ¸ö²ÎÊý²»ÓÃÓÃ»§ÊäÈë
-    gear%TheoryInvGearRowCount=21  !³Ý¿í·½ÏòµãÁ¿
-    gear%TheoryInvGearColCount=11  !³Ý·½ÏòµãÁ¿
-    gear%TheoryFaceGearRowCount=21  !³Ý¿í·½ÏòµãÁ¿
-    gear%TheoryFaceGearColCount=41  !³Ý¸ß·½ÏòµãÁ¿
-    gear%TheoryWormRowCount=201  !ÎÏ¸Ë¿í¶È·½ÏòµãÁ¿
-    gear%TheoryWormColCount=61  !ÎÏ¸Ë¸ß¶È·½ÏòµãÁ¿
+    !É°ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%IsSetWormModifyPara=0!ï¿½Ç·ï¿½ï¿½è¶¨Ô­Ê¼ï¿½Ï¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,1-ï¿½è¶¨ï¿½ï¿½0-ï¿½ï¿½ï¿½è¶¨
+    gear%A0P=0.0 !ï¿½ï¿½Ò»ï¿½ï¿½0ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ï¿½Ò²Òªï¿½ï¿½Îªï¿½ï¿½ï¿½
+    gear%A1P=0.0 !ï¿½ï¿½Ò»ï¿½ï¿½1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ï¿½Ò²Òªï¿½ï¿½Îªï¿½ï¿½ï¿½
+    gear%A2P=0.0 !ï¿½ï¿½Ò»ï¿½ï¿½2ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ï¿½Ò²Òªï¿½ï¿½Îªï¿½ï¿½ï¿½
+    gear%A0N=0.0 !ï¿½Ú¶ï¿½ï¿½ï¿½0ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ï¿½Ò²Òªï¿½ï¿½Îªï¿½ï¿½ï¿½
+    gear%A1N=0.0 !ï¿½Ú¶ï¿½ï¿½ï¿½1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ï¿½Ò²Òªï¿½ï¿½Îªï¿½ï¿½ï¿½
+    gear%A2N=0.0 !ï¿½Ú¶ï¿½ï¿½ï¿½2ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ï¿½Ò²Òªï¿½ï¿½Îªï¿½ï¿½ï¿½
+    gear%UYOffset=0.0 !ï¿½ï¿½ï¿½ï¿½Ô­ï¿½ï¿½Yï¿½ï¿½ï¿½ò²¹³ï¿½ï¿½ï¿½ï¿½ï¿½Ò²Òªï¿½ï¿½Îªï¿½ï¿½ï¿½
+    gear%UZOffset=0.0 !ï¿½ï¿½ï¿½ï¿½Ô­ï¿½ï¿½Zï¿½ï¿½ï¿½ò²¹³ï¿½ï¿½ï¿½ï¿½ï¿½Ò²Òªï¿½ï¿½Îªï¿½ï¿½ï¿½
+    gear%ReferPointX=0.0 !ï¿½Î¿ï¿½ï¿½ï¿½Xï¿½ï¿½ï¿½ê£¬ï¿½ï¿½ï¿½
+    gear%ReferPointY=0.0 !ï¿½Î¿ï¿½ï¿½ï¿½Xï¿½ï¿½ï¿½ê£¬ï¿½ï¿½ï¿½
+    !TCAï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%VOffset=0d0!Ð¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½
+    gear%HOffset=0d0!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½
+    gear%JOffset=0d0!Ð¡ï¿½ï¿½ï¿½ï¿½ï¿½ß·ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½    
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%WormMinWidth=0.0 !ï¿½Ï¸ï¿½ï¿½ï¿½Ð¡ï¿½ï¿½ï¿½
+    !ï¿½ï¿½Ì¨ï¿½è¶¨
+    gear%OverCutLengthForCylinda=2d0  !ï¿½Ï¸ï¿½ï¿½ï¿½Ô²ï¿½ï¿½ï¿½Ë³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¿Ç°ï¿½È²ï¿½ï¿½ï¿½Ç°ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½    
+    gear%RoughCutCount=3 !ï¿½ï¿½ï¿½Ð½Ç¶È·Ö¸ï¿½ï¿½ï¿½,Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¤ï¿½ï¿½0ï¿½Äµï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã»ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%TheoryInvGearRowCount=21  !ï¿½Ý¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%TheoryInvGearColCount=11  !ï¿½Ý·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%TheoryFaceGearRowCount=21  !ï¿½Ý¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%TheoryFaceGearColCount=41  !ï¿½Ý¸ß·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%TheoryWormRowCount=201  !ï¿½Ï¸Ë¿ï¿½È·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    gear%TheoryWormColCount=61  !ï¿½Ï¸Ë¸ß¶È·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     
-    !gear%SideNotation=1  !¶ÔÓ¦³ÝÂÖÃæ£¬1-ZÕýÏòÃæ£¬-1-Z·´ÏòÃæ
-    !gear%beta=-90*degree  !Ãæ³ÝÂÖÖáÏßÓëÎÏ¸ËÖáÏß¼Ð½Ç£¬µ¥Î»¶È
-    !gear%alphan=25*degree  !³ÝÂÖ·¨ÏòÑ¹Á¦½Ç£¬µ¥Î»¶È
-    !gear%Mn=1.d0  !Ä£Êý
-    !gear%Z1=23.d0  !Ð¡³ÝÂÖ³ÝÊý
-    !gear%Z2=86.d0  !Ãæ³ÝÂÖ³ÝÊý
-    !gear%BB=20.d0  !³Ý¿í
-    !gear%HaX=1.25d0  !¶¥¸ßÏµÊý
-    !gear%HfX=1.d0  !¸ù¸ßÏµÊý
-    !!¹öÂÖ»ù±¾²ÎÊý
-    !gear%Dg=160.d0  !¹öÂÖÖ±¾¶
-    !gear%AlphanTooth=20.0*degree  !¹öÂÖ·¨ÏòÑ¹Á¦½Ç
-    !gear%Sg=1.3d0  !¹öÂÖ³Ý¶¥ºñ
-    !gear%Hg=1.0d0  !¹öÂÖ³Ý¸ßÊÕËõÁ¿
-    !gear%Tg=45.d0  !¹öÂÖ¿í¶È
+    !gear%SideNotation=1  !ï¿½ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½ï¿½æ£¬1-Zï¿½ï¿½ï¿½ï¿½ï¿½æ£¬-1-Zï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !gear%beta=-90*degree  !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸ï¿½ï¿½ï¿½ï¿½ß¼Ð½Ç£ï¿½ï¿½ï¿½Î»ï¿½ï¿½
+    !gear%alphan=25*degree  !ï¿½ï¿½ï¿½Ö·ï¿½ï¿½ï¿½Ñ¹ï¿½ï¿½ï¿½Ç£ï¿½ï¿½ï¿½Î»ï¿½ï¿½
+    !gear%Mn=1.d0  !Ä£ï¿½ï¿½
+    !gear%Z1=23.d0  !Ð¡ï¿½ï¿½ï¿½Ö³ï¿½ï¿½ï¿½
+    !gear%Z2=86.d0  !ï¿½ï¿½ï¿½ï¿½Ö³ï¿½ï¿½ï¿½
+    !gear%BB=20.d0  !ï¿½Ý¿ï¿½
+    !gear%HaX=1.25d0  !ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½
+    !gear%HfX=1.d0  !ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½
+    !!ï¿½ï¿½ï¿½Ö»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !gear%Dg=160.d0  !ï¿½ï¿½ï¿½ï¿½Ö±ï¿½ï¿½
+    !gear%AlphanTooth=20.0*degree  !ï¿½ï¿½ï¿½Ö·ï¿½ï¿½ï¿½Ñ¹ï¿½ï¿½ï¿½ï¿½
+    !gear%Sg=1.3d0  !ï¿½ï¿½ï¿½Ö³Ý¶ï¿½ï¿½ï¿½
+    !gear%Hg=1.0d0  !ï¿½ï¿½ï¿½Ö³Ý¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !gear%Tg=45.d0  !ï¿½ï¿½ï¿½Ö¿ï¿½ï¿½
     !gear%Ypm=-247.5
-    !!ÎÏ¸Ë»ù±¾²ÎÊý
-    !gear%Dwa0=250.16d0  !ÎÏ¸Ë³õÊ¼´ó¾¶
-    !gear%DaWorm=250d0  !ÎÏ¸Ë´ó¾¶
-    !gear%Tw=42.d0  !ÎÏ¸ËÃ«Å÷ºñ¶È
-    !gear%S=41.d0  !ÎÏ¸ËÈÐ¿í
-    !gear%DeltaDepthForCylinda=0.02d0  !ÎÏ¸ËÍâÔ²ÐÞÕû³Ôµ¶Á¿
-    !gear%OverCutLengthForCylinda=2d0  !ÎÏ¸ËÍâÔ²Á½¶Ë³¬ÇÐÁ¿
-    !gear%WormN=1.d0  !ÎÏ¸Ë³ÝÊý
-    !gear%SpiralNotation=-1!ÐýÏò±êÊ¶£¬-1ÓÒÐý£¬1×óÐý    
-    !!»ú´²»ù±¾²ÎÊý,»ùÓÚMachineBase_TAN£¬»ú´²»ù±¾²ÎÊý½á¹¹Ìå
-    !gear%ypw = -247.5d0           ! ¹öÂÖ»ù×¼Î»ÖÃ
-    !gear%ycw = -196.165d0         ! É°ÂÖ»ù×¼Î»ÖÃ
-    !gear%zbd = 1068.443d0         ! ÖáÏò»ù×¼Î»ÖÃ
-    !gear%transsp = 0d0            ! ´«¶¯²ÎÊý
-    !gear%xbc = 0.068d0            ! XÖáÆ«ÖÃ
-    !gear%t = 60d0                 ! ºñ¶È²ÎÊýT
-    !gear%tf = 57d0                ! ºñ¶È²ÎÊýTf
-    !gear%deltaac = 0.48d0         ! AC·½ÏòÆ«²î
-    !gear%deltaab = -0.5d0         ! AB·½ÏòÆ«²î         
+    !!ï¿½Ï¸Ë»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !gear%Dwa0=250.16d0  !ï¿½Ï¸Ë³ï¿½Ê¼ï¿½ï¿½
+    !gear%DaWorm=250d0  !ï¿½Ï¸Ë´ï¿½
+    !gear%Tw=42.d0  !ï¿½Ï¸ï¿½Ã«ï¿½ï¿½ï¿½ï¿½ï¿½
+    !gear%S=41.d0  !ï¿½Ï¸ï¿½ï¿½Ð¿ï¿½
+    !gear%DeltaDepthForCylinda=0.02d0  !ï¿½Ï¸ï¿½ï¿½ï¿½Ô²ï¿½ï¿½ï¿½ï¿½ï¿½Ôµï¿½ï¿½ï¿½
+    !gear%OverCutLengthForCylinda=2d0  !ï¿½Ï¸ï¿½ï¿½ï¿½Ô²ï¿½ï¿½ï¿½Ë³ï¿½ï¿½ï¿½ï¿½ï¿½
+    !gear%WormN=1.d0  !ï¿½Ï¸Ë³ï¿½ï¿½ï¿½
+    !gear%SpiralNotation=-1!ï¿½ï¿½ï¿½ï¿½ï¿½Ê¶ï¿½ï¿½-1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½1ï¿½ï¿½ï¿½ï¿½    
+    !!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½MachineBase_TANï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á¹¹ï¿½ï¿½
+    !gear%ypw = -247.5d0           ! ï¿½ï¿½ï¿½Ö»ï¿½×¼Î»ï¿½ï¿½
+    !gear%ycw = -196.165d0         ! É°ï¿½Ö»ï¿½×¼Î»ï¿½ï¿½
+    !gear%zbd = 1068.443d0         ! ï¿½ï¿½ï¿½ï¿½ï¿½×¼Î»ï¿½ï¿½
+    !gear%transsp = 0d0            ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !gear%xbc = 0.068d0            ! Xï¿½ï¿½Æ«ï¿½ï¿½
+    !gear%t = 60d0                 ! ï¿½ï¿½È²ï¿½ï¿½ï¿½T
+    !gear%tf = 57d0                ! ï¿½ï¿½È²ï¿½ï¿½ï¿½Tf
+    !gear%deltaac = 0.48d0         ! ACï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½
+    !gear%deltaab = -0.5d0         ! ABï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½         
         
-    !»ú´²Îó²î²âÊÔ²ÎÊý
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô²ï¿½ï¿½ï¿½
     !TestMachineDev%CUX=0.5
     !TestMachineDev%CUY=-0.2
     !TestMachineDev%betaCorrect=0.1*degree
     TestMachineDev%CUX=0.0
     TestMachineDev%CUY=-0.0
     TestMachineDev%betaCorrect=0.0*degree
-    !ÀíÂÛ³ÝÃæÊä³ö
-    call GenGearPairSurfPoint_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\CADModel\20260630-RealData\')
-    !¼Ó¹¤´úÂëÊä³ö
+    !ï¿½ï¿½ï¿½Û³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    newParam%lambda=0.1
+    call GenGearPairSurfPoint_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\CADModel\20260630-RealData\',newParam)
+    !ï¿½Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     
     
     
-    call GenGearPairMachiningNCCode_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\CADModel\20260630-RealData\NCCode\')
-    !¹ý¶ÉÇúÏß²âÊÔ
+    call GenGearPairMachiningNCCode_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\CADModel\20260630-RealData\NCCode\',newParam)
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ß²ï¿½ï¿½ï¿½
     !allocate(TestCoorList(3,10))
     call GenTransitionCurve_TAN(TestMachine%GearSideN%FaceGear,20,TestSpline)
     call ExportUGCurvePoint_Tan(TestSpline%Cscoef(:,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TransitionCurve.dat')
@@ -251,14 +254,14 @@
     !call FaceGearTransitionSurfForRH(TestMachine%GearSideP%FaceGear,162.0, -41.0,pTestPoint(:,1,1))
     !write(6,*)pTestPoint(:,1,1)
     !write(6,*)Ftheta1ByFaceHForTransitionSurfSolve2(-41., 162., -pi/2, -50.906,3.09432)
-    !¶Ë½ØÃæÏß²âÊÔ
+    !ï¿½Ë½ï¿½ï¿½ï¿½ï¿½ß²ï¿½ï¿½ï¿½
     call ExportFaceGearEndCurveSet(TestMachine%GearSideP%FaceGear,10,21,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\EndCurveP\')
     call ExportFaceGearEndCurveSet(TestMachine%GearSideN%FaceGear,10,21,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\EndCurveN\')
     
     !write(6,*) sqrt_expression_simple(0.1, 0.2, -pi/2, -50.906,3.09432)
-    !²âÁ¿ºÍ·´µ÷´úÂë
-    !!Éú³É²âÁ¿µã
-    !!Îó²îÏòÁ¿²âÊÔ
+    !ï¿½ï¿½ï¿½ï¿½ï¿½Í·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !!ï¿½ï¿½ï¿½É²ï¿½ï¿½ï¿½ï¿½ï¿½
+    !!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     !TestMachineDev%CUX=0.8
     !TestMachineDev%CUY=0.4
     !TestRCount=9
@@ -274,24 +277,24 @@
     !
     !call GenModifyFaceSurfByRH_Tan(TestRHTable,TestMachine%GearSideP%FaceGear,OutOptPointTable=TestMeasureSurf,InOptMachineDev=TestMachineDev)
     !call ExportUGSurfPoint(TestMeasureSurf(:,:,:),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\FModifyFaceSurfWithDevFortranP.dat')
-    !!»ù±¾²âÁ¿²ÎÊýÊä³ö
+    !!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     !call ExportKLGearMeasureBasicGeometryFile_TAN(TestMachine%GearSideP%FaceGear,'D:\WorkSpace\HengXiang\120\Measure\TestPoint\Testgeomgear.dat')
     
-    !²âÁ¿Íø¸ñµãÊä³ö
-    call GenGearPairMachiningMeasureCode_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\Measure\TestPoint\PointData2\')
-    !TCA·ÖÎö
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    call GenGearPairMachiningMeasureCode_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\Measure\TestPoint\PointData2\',newParam)
+    !TCAï¿½ï¿½ï¿½ï¿½
     gear%HOffset=0.0
     gear%JOffset=0
-    call GenGearPairEaseOffData_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\')
+    call GenGearPairEaseOffData_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\',newParam)
     !!call FaceGearPairMachine_ThoeryInit_TAN(TestMachine,gear)
-    call GenGearPairTCAData_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\')
+    call GenGearPairTCAData_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\',newParam)
     
     
-    !²âÁ¿Íø¸ñµãÊäÈë
-    !Éú³ÉÎó²î²âÊÔÃæ
-    !Îó²îÏòÁ¿²âÊÔ
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     !call ImportMeasureDataAndCalDev_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\Measure\TestPoint\PointData2 - Test\','D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\',tmpMidIndex,1)
-    !!ÐÞÐÎ³ÝÃæºÍTCA
+    !!ï¿½ï¿½ï¿½Î³ï¿½ï¿½ï¿½ï¿½TCA
     !call TestTCAObj%init()
     !gear%HOffset=0.5
     !gear%JOffset=0
@@ -305,7 +308,7 @@
     !call ExportUGSurfPoint(TestTCAObj%ModifyFaceSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\TCAFaceSurf.dat')
     !
     !
-    !!´«¶¯Îó²îºÍ½Ó´¥Çø×ÛºÏº¯Êý
+    !!ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í½Ó´ï¿½ï¿½ï¿½ï¿½ÛºÏºï¿½ï¿½ï¿½
     !call GenMajorAxisAndTransErrorData_TAN(TestTCAObj,21,[1,1],TestTCADataTable)
     !call ExportMatrixToFile_Tan(TestTCADataTable,'D:\WorkSpace\HengXiang\120\TCAData\TCAAngTransErrorContPointMajorAxisPointP.dat',1)
     !allocate(TestDistTable(3,size(TestTCAObj%InvGearSurf%SurfCoef(:,1::2,1::2),2),size(TestTCAObj%InvGearSurf%SurfCoef(:,1::2,1::2),3)))
@@ -327,14 +330,14 @@
     !    [TestPinRotAng*gear%z12/gear%z2,TestTCAObj%FaceRotAxisAndApex],&
     !    TestTCAObj%InvGearSurf,&
     !    TestTCAObj%ModifyFaceSurf,&
-    !    pTestVecor4(:,1),&!1-¾àÀë£¬2-5 Ð¡ÂÖºÍ´óÂÖUV£¬6-11 Ð¡ÂÖºÍ´óÂÖµã
+    !    pTestVecor4(:,1),&!1-ï¿½ï¿½ï¿½ë£¬2-5 Ð¡ï¿½ÖºÍ´ï¿½ï¿½ï¿½UVï¿½ï¿½6-11 Ð¡ï¿½ÖºÍ´ï¿½ï¿½Öµï¿½
     !    testErrorCode,&
     !    1,1)
     !!call CalOneAngContBySurfDist_Tan([TestPinRotAng*gear%z12/gear%z2,TestTCAObj%FaceRotAxisAndApex],&
     !!    [TestPinRotAng,TestTCAObj%InvRotAxisAndApex],&
     !!    TestTCAObj%ModifyFaceSurf,&
     !!    TestTCAObj%InvGearSurf,&
-    !!    pTestVecor4(:,2),&!1-¾àÀë£¬2-5 Ð¡ÂÖºÍ´óÂÖUV£¬6-11 Ð¡ÂÖºÍ´óÂÖµã
+    !!    pTestVecor4(:,2),&!1-ï¿½ï¿½ï¿½ë£¬2-5 Ð¡ï¿½ÖºÍ´ï¿½ï¿½ï¿½UVï¿½ï¿½6-11 Ð¡ï¿½ÖºÍ´ï¿½ï¿½Öµï¿½
     !!    testErrorCode,&
     !!    1)
     !write(6,*) pTestVecor4(6:8,2)
@@ -372,7 +375,7 @@
     call FaceGearTCA_GetInvGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideN%FaceGear%RMean)
     call ExportUGSurfPoint(TestTCAObj%InvGearSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\TCAInvSurfN.dat')
     call ExportUGSurfPoint(TestTCAObj%ModifyFaceSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20260116-TCAModel\TCAFaceSurfN.dat')
-    !´«¶¯Îó²îºÍ½Ó´¥Çø×ÛºÏº¯Êý
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í½Ó´ï¿½ï¿½ï¿½ï¿½ÛºÏºï¿½ï¿½ï¿½
     call GenMajorAxisAndTransErrorData_TAN(TestTCAObj,21,[-1,-1],TestTCADataTable)
     
     
@@ -409,7 +412,7 @@
     !!    [0.0374419,TestTCAObj%FaceRotAxisAndApex],&
     !!    TestTCAObj%InvGearSurf,&
     !!    TestTCAObj%ModifyFaceSurf,&
-    !!    TestContDisUVPointList(:,1),&!1-¾àÀë£¬2-5 Ð¡ÂÖºÍ´óÂÖUV£¬6-11 Ð¡ÂÖºÍ´óÂÖµã
+    !!    TestContDisUVPointList(:,1),&!1-ï¿½ï¿½ï¿½ë£¬2-5 Ð¡ï¿½ÖºÍ´ï¿½ï¿½ï¿½UVï¿½ï¿½6-11 Ð¡ï¿½ÖºÍ´ï¿½ï¿½Öµï¿½
     !!    testErrorCodeForTCA)
     !!allocate(TestUVTable(2,11,11))
     !!call GenSurfUVGrid_TAN(0.7,1.0,0.7,1.0,TestUVTable)
@@ -500,7 +503,7 @@
     !call ExportUGSurfPoint(TestTCAObj%DesignGearPair%InvGear%Surf,'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TCAInvSurf.dat')
     !call ExportUGSurfPoint(TestTCAObj%DesignGearPair%FaceGear%ModifySurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TCAFaceSurf.dat')
     !call ExportUGSurfPoint(TestTCAObj%ModifyFaceSurf%SurfCoef(:,1::2,1::2),'D:\WorkSpace\HengXiang\120\CADModel\20250714-MachineTool\TCAModifySurf.dat')
-    !²îÇúÃæ
+    !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     !call GenFaceGearEaseOffSurf_TAN(TestTCAObj%DesignGearPair%FaceGear%ModifySurf,TestTCAObj%ModifyFaceSurf,41,21,TestTCAObj%DesignGearPair%FaceGear%MachineNormalNotation,TestEaseOffSurf)
     
     
