@@ -94,6 +94,7 @@
 		</Filter>
 		<Filter Name="Source Files" Filter="f90;for;f;fpp;ftn;def;odl;idl">
 			<File RelativePath=".\HC_NewAddedParam.f90"/>
+			<File RelativePath=".\HC_MachinFaceGrindLambdaComp.f90"/>
 			<File RelativePath=".\Source2.f90">
 				<FileConfiguration Name="Debug|x64" ExcludedFromBuild="true">
 				</FileConfiguration>

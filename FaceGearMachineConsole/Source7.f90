@@ -233,7 +233,7 @@
     TestMachineDev%CUY=-0.0
     TestMachineDev%betaCorrect=0.0*degree
     !���۳������
-    newParam%lambda=-0.1
+    newParam%lambda=0
     call GenGearPairSurfPoint_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\CADModel\20260630-RealData\',newParam)
     !�ӹ��������
     

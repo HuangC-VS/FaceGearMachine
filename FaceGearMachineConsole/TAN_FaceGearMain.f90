@@ -261,8 +261,8 @@
     !����
     call GenWormFineNCCodeToFile_TAN(this%MachineWormModifyN, gear%Niap,filePath//'FCN.NC')
 
-    if(abs(gear%UYOffset)>0.001 .or. abs(gear%UZOffset)>0.001 .or. abs(InNewParam%lambda)>0.001) then
-        TmpMachineDev%ThetaCX=InNewParam%lambda*degree  ! 绕 x 轴偏置角 λ（乘 degree 常量转弧度）
+    if(abs(gear%UYOffset)>0.001 .or. abs(gear%UZOffset)>0.001) then
+        TmpMachineDev%ThetaCX=0d0  ! λ 不再混入磨齿姿态（ThetaCX 留给机床误差反算），刀具姿态不因 λ 改变
         TmpMachineDev%CUX=0
         TmpMachineDev%CUY=0
         TmpMachineDev%CUZ=0
@@ -277,7 +277,7 @@
     call GenGearGrindNCCodeToFile_TAN(this%FaceGrindMachine, gear%StartDepth, gear%TargeDepth, gear%DepthIncr,gear%GrindSpeed,gear%GrindFeedSpeed,gear%CInit,&
         this%MachineWormModifyP%GearPair%Worm%N,&
         this%MachineWormModifyP%GearPair%FaceGear%Z2,&
-        filePath//'FaceGrind.dat')
+        filePath//'FaceGrind.dat',InLambda=InNewParam%lambda)
     !���ɻ����Ե�����
     call GenMachineReferPointCoor_TAN(this,gear,gear%ReferPointX,gear%ReferPointY)
     
@@ -410,7 +410,7 @@
         !ĥ����
         !call GenMachineReferPointCoor_TAN(this,gear,gear%ReferPointX,gear%ReferPointY)
         !Ӧ��Ҫ��������ǲ������
-        TmpMachineDev%ThetaCX=-TmpMachineDev%ThetaCX + InNewParam%lambda*degree  ! 叠加 λ 理论偏置角（乘 degree 常量转弧度）
+        TmpMachineDev%ThetaCX=-TmpMachineDev%ThetaCX  ! 误差方向反转（λ 由补偿函数统一施加，避免双重计入）
         TmpMachineDev%CUX=-TmpMachineDev%CUX
         TmpMachineDev%CUY=-TmpMachineDev%CUY
         TmpMachineDev%CUZ=-TmpMachineDev%CUZ
@@ -421,7 +421,7 @@
         call GenGearGrindNCCodeToFile_TAN(this%FaceGrindMachine, gear%StartDepth, gear%TargeDepth, gear%DepthIncr,gear%GrindSpeed,gear%GrindFeedSpeed,gear%CInit,&
             this%MachineWormModifyP%GearPair%Worm%N,&
             this%MachineWormModifyP%GearPair%FaceGear%Z2,&
-            OutFilePath//'FaceGrind.dat')
+            OutFilePath//'FaceGrind.dat',InLambda=InNewParam%lambda)
         !���ɻ����Ե�����
         call GenMachineReferPointCoor_TAN(this,gear,gear%ReferPointX,gear%ReferPointY)
         deallocate(pTmpErrorVector1)

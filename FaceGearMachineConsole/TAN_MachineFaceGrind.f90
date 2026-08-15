@@ -4,22 +4,23 @@ module TAN_MachineFaceGrind
     use TAN_FaceGearPair
     use TAN_FaceGear
     use TAN_BasicFunction
+    use HC_MachinFaceGrindLambdaComp
     implicit none
     
-    ! MachineFaceGrind_TAN Àà - ¶ÔÓ¦ Mathematica ÖĞµÄ MachineFaceToothObj
+    ! MachineFaceGrind_TAN ï¿½ï¿½ - ï¿½ï¿½Ó¦ Mathematica ï¿½Ğµï¿½ MachineFaceToothObj
     type :: MachineFaceGrind_TAN
-        ! ÒıÓÃMachineWormModify¶ÔÏó£¬±ÜÃâ²ÎÊıÖØ¸´
+        ! ï¿½ï¿½ï¿½ï¿½MachineWormModifyï¿½ï¿½ï¿½ó£¬±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ø¸ï¿½
         type(MachineWormModify_TAN), pointer :: MachineWormModifyObj => null()
         
-        ! Ãæ³İÂÖ¼Ó¹¤²ÎÊı£¨ÔÚ³õÊ¼»¯Ê±´ÓMachineWormModifyObjÖĞ¼ÆËãµÃµ½£©
-        real :: UFYFix = 0d0              ! ¶ÔÓ¦MachineObj["Ycw"]
-        real :: UFZFix = 0d0              ! ¼Ó¹¤¶Ôµ¶Ê±µÄZ×ø±ê
-        real :: UFXFix = 0d0              ! ¶ÔÓ¦MachineObj["Xbc"]
-        real :: TheryAngle = 0d0          ! ÀíÂÛµ¼³Ì½Ç
-        real, allocatable :: FaceRRange(:)  ! Ãæ³İÂÖ¼Ó¹¤°ë¾¶·¶Î§(2)
-        real :: RIncre = 1d0              ! ¾¶Ïò²å²¹²½³¤
-        real:: FaceGearHBase = 0d0       ! Ãæ³İÂÖ»ù×¼¸ß¶È
-        ! »ú´²Æ«²î²ÎÊı
+        ! ï¿½ï¿½ï¿½ï¿½Ö¼Ó¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ú³ï¿½Ê¼ï¿½ï¿½Ê±ï¿½ï¿½MachineWormModifyObjï¿½Ğ¼ï¿½ï¿½ï¿½Ãµï¿½ï¿½ï¿½
+        real :: UFYFix = 0d0              ! ï¿½ï¿½Ó¦MachineObj["Ycw"]
+        real :: UFZFix = 0d0              ! ï¿½Ó¹ï¿½ï¿½Ôµï¿½Ê±ï¿½ï¿½Zï¿½ï¿½ï¿½ï¿½
+        real :: UFXFix = 0d0              ! ï¿½ï¿½Ó¦MachineObj["Xbc"]
+        real :: TheryAngle = 0d0          ! ï¿½ï¿½ï¿½Ûµï¿½ï¿½Ì½ï¿½
+        real, allocatable :: FaceRRange(:)  ! ï¿½ï¿½ï¿½ï¿½Ö¼Ó¹ï¿½ï¿½ë¾¶ï¿½ï¿½Î§(2)
+        real :: RIncre = 1d0              ! ï¿½ï¿½ï¿½ï¿½å²¹ï¿½ï¿½ï¿½ï¿½
+        real:: FaceGearHBase = 0d0       ! ï¿½ï¿½ï¿½ï¿½Ö»ï¿½×¼ï¿½ß¶ï¿½
+        ! ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½
         type(FaceMachineDev_TAN) :: MachineDev
         
     contains
@@ -35,7 +36,7 @@ module TAN_MachineFaceGrind
     
 contains
 
-    ! ³õÊ¼»¯ MachineFaceGrind_TAN
+    ! ï¿½ï¿½Ê¼ï¿½ï¿½ MachineFaceGrind_TAN
     subroutine MachineFaceGrind_Init_TAN(this, InMachineWormModifyObj, InUFZFix, InRIncre, InMachineDev)
         implicit none
         type(MachineFaceGrind_TAN), intent(inout) :: this
@@ -44,20 +45,20 @@ contains
         real, intent(in), optional :: InRIncre
         type(FaceMachineDev_TAN), intent(in), optional :: InMachineDev
         
-        ! ÉèÖÃ¶ÔÏóÒıÓÃ
+        ! ï¿½ï¿½ï¿½Ã¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         this%MachineWormModifyObj => InMachineWormModifyObj
         
-        ! ÉèÖÃ¼Ó¹¤¶Ôµ¶Z×ø±ê
+        ! ï¿½ï¿½ï¿½Ã¼Ó¹ï¿½ï¿½Ôµï¿½Zï¿½ï¿½ï¿½ï¿½
         this%UFZFix = InUFZFix
         
-        ! ÉèÖÃ¾¶Ïò²å²¹²½³¤
+        ! ï¿½ï¿½ï¿½Ã¾ï¿½ï¿½ï¿½å²¹ï¿½ï¿½ï¿½ï¿½
         if (present(InRIncre)) then
             this%RIncre = InRIncre
         else
             this%RIncre = 1d0
         end if
         
-        ! ÉèÖÃ»ú´²Æ«²î²ÎÊı
+        ! ï¿½ï¿½ï¿½Ã»ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½
         if (present(InMachineDev)) then
             this%MachineDev = InMachineDev
         else
@@ -68,14 +69,14 @@ contains
             this%MachineDev%betaCorrect = 0d0
         end if
         
-        ! Ö±½Ó¼ÆËã¸÷²ÎÊıÖµ
+        ! Ö±ï¿½Ó¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµ
         ! UFYFix = MachineObj["Ycw"] = MachineModifyObj%BasePtr%ycw
         this%UFYFix = InMachineWormModifyObj%MachineModifyObj%BasePtr%ycw
         
         ! UFXFix = MachineObj["Xbc"] = MachineModifyObj%BasePtr%xbc
         this%UFXFix = InMachineWormModifyObj%MachineModifyObj%BasePtr%xbc
         
-        ! TheryAngleÄ£ÄâÀíÂÛµ¼³Ì½Ç = -GearPair%Worm%LeadAngle
+        ! TheryAngleÄ£ï¿½ï¿½ï¿½ï¿½ï¿½Ûµï¿½ï¿½Ì½ï¿½ = -GearPair%Worm%LeadAngle
         this%TheryAngle = -InMachineWormModifyObj%GearPair%Worm%LeadAngle
         this%FaceGearHBase= InMachineWormModifyObj%GearPair%FaceGear%FaceGearRect(2,1)
         ! FaceRRange = {FaceGearRMin-2, FaceGearRMax+2}
@@ -87,7 +88,7 @@ contains
         
     end subroutine MachineFaceGrind_Init_TAN
 
-    ! Ïú»Ù MachineFaceGrind_TAN
+    ! ï¿½ï¿½ï¿½ï¿½ MachineFaceGrind_TAN
     subroutine MachineFaceGrind_Destroy_TAN(this)
         implicit none
         class(MachineFaceGrind_TAN), intent(inout) :: this
@@ -98,14 +99,14 @@ contains
         this%MachineWormModifyObj => null()
     end subroutine MachineFaceGrind_Destroy_TAN
 
-    ! ×Ô¶¯Îö¹¹º¯Êı
+    ! ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine MachineFaceGrind_AutoDestroy_TAN(this)
         implicit none
         type(MachineFaceGrind_TAN), intent(inout) :: this
         call this%destroy()
     end subroutine MachineFaceGrind_AutoDestroy_TAN
 
-    ! mpfSw0Fine - ´ÓÎÏ¸Ë×ø±êÏµµ½Ãæ³İÂÖ×ø±êÏµµÄ±ä»»¾ØÕó (Mathematica Out[326])£¬ÒÑÑéÖ¤
+    ! mpfSw0Fine - ï¿½ï¿½ï¿½Ï¸ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½Ä±ä»»ï¿½ï¿½ï¿½ï¿½ (Mathematica Out[326])ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¤
         subroutine MachineFaceGrind_mpfSw0Fine_TAN(this, FaceGearRadius, InFaceGearH, matrix)
         implicit none
         class(MachineFaceGrind_TAN), intent(in) :: this
@@ -114,7 +115,7 @@ contains
         real:: CUX, WormXOffset, CUY, CUZ
         
         real, intent(out) :: matrix(4,4)        
-        ! ½Ç¶È±äÁ¿
+        ! ï¿½Ç¶È±ï¿½ï¿½ï¿½
         real :: angle_beta        
         real :: cb, sb, co, so, ct, st
         real :: cbc, cbs, sbc, sbs, sbst, cbst, cbct
@@ -129,7 +130,7 @@ contains
         InOffsetAngle = this%TheryAngle
         WormXOffset = this%MachineWormModifyObj%GearPair%Worm%XOffset
         
-        ! 1. ¼ÆËã½Ç¶ÈºÍ²¢Ô¤¼ÆËãÈı½Çº¯Êı
+        ! 1. ï¿½ï¿½ï¿½ï¿½Ç¶ÈºÍ²ï¿½Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         angle_beta = beta + betaCorrect
         cb = cos(angle_beta)
         sb = sin(angle_beta)
@@ -137,7 +138,7 @@ contains
         so = sin(InOffsetAngle)
         ct = cos(ThetaCX)
         st = sin(ThetaCX)        
-        ! 2. Ô¤¼ÆËã³Ë»ıÏî
+        ! 2. Ô¤ï¿½ï¿½ï¿½ï¿½Ë»ï¿½ï¿½ï¿½
         cbc = cb * co      ! cos(beta)*cos(offset)
         cbs = cb * so      ! cos(beta)*sin(offset)
         sbc = sb * co      ! sin(beta)*cos(offset)
@@ -145,12 +146,12 @@ contains
         sbst = sb * st     ! sin(beta)*sin(ThetaCX)
         cbst = cb * st     ! cos(beta)*sin(ThetaCX)
         cbct = cb * ct     ! cos(beta)*cos(ThetaCX)        
-        ! 3. Ô¤¼ÆËãÈı½Çº¯Êı×éºÏ
+        ! 3. Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         ctso = ct * so     ! cos(ThetaCX)*sin(offset)
         cost = co * st     ! cos(offset)*sin(ThetaCX)
         ctco = ct * co     ! cos(ThetaCX)*cos(offset)
         sost = so * st     ! sin(offset)*sin(ThetaCX)        
-        ! 4. Ô¤¼ÆËãÆ«ÒÆÁ¿ºÍ³£ÓÃÏî
+        ! 4. Ô¤ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½ï¿½Í³ï¿½ï¿½ï¿½ï¿½ï¿½
         CUXo = CUX - WormXOffset
         CUZo = CUZ - FaceGearRadius        
         term1 = sbc * st   ! sin(beta)*cos(offset)*sin(ThetaCX)
@@ -159,26 +160,26 @@ contains
         term4 = sbs * ct   ! sin(beta)*sin(offset)*cos(ThetaCX)
         term5 = CUXo * cb + CUZo * sb
         term6 = CUZo * cb - CUXo * sb        
-        ! 5. ¼ÆËã¾ØÕóÔªËØ        
-        ! µÚÒ»ĞĞ
+        ! 5. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ôªï¿½ï¿½        
+        ! ï¿½ï¿½Ò»ï¿½ï¿½
         matrix(1,1) = cbc
         matrix(1,2) = -ctso + term1
         matrix(1,3) = term3 + sost
         matrix(1,4) = cbc * CUXo + sbc * CUZo - CUY * so
         
-        ! µÚ¶şĞĞ
+        ! ï¿½Ú¶ï¿½ï¿½ï¿½
         matrix(2,1) = cbs
         matrix(2,2) = ctco + term2
         matrix(2,3) = term4 - cost
         matrix(2,4) = CUY * co + term5 * so
         
-        ! µÚÈıĞĞ
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         matrix(3,1) = -sb
         matrix(3,2) = cbst
         matrix(3,3) = cbct
         matrix(3,4) = -InFaceGearH + term6
         
-        ! µÚËÄĞĞ
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         matrix(4,1) = 0.0d0
         matrix(4,2) = 0.0d0
         matrix(4,3) = 0.0d0
@@ -193,11 +194,11 @@ contains
         real:: CUX, WormXOffset, CUY, CUZ
         
         real, intent(out) :: matrix(4,4)        
-        ! ½Ç¶È±äÁ¿
+        ! ï¿½Ç¶È±ï¿½ï¿½ï¿½
         real :: angle_beta        
-        ! Èı½Çº¯ÊıÖµ
+        ! ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½Öµ
         real :: cos_beta, sin_beta, cos_offset, sin_offset, cos_ThetaCX, sin_ThetaCX        
-        ! ÖĞ¼ä±í´ïÊ½
+        ! ï¿½Ğ¼ï¿½ï¿½ï¿½Ê½
         real :: CUX_offset, CUZ_offset
         real :: cos_beta_cos_offset, cos_beta_sin_offset
         real :: sin_beta_cos_offset, sin_beta_sin_offset
@@ -213,10 +214,10 @@ contains
         WormXOffset = this%MachineWormModifyObj%GearPair%Worm%XOffset
 
 
-        ! 1. ¼ÆËã½Ç¶ÈºÍ
+        ! 1. ï¿½ï¿½ï¿½ï¿½Ç¶Èºï¿½
         angle_beta = beta + betaCorrect
         
-        ! 2. Ô¤¼ÆËãËùÓĞÈı½Çº¯Êı
+        ! 2. Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½
         cos_beta = cos(angle_beta)
         sin_beta = sin(angle_beta)
         cos_offset = cos(InOffsetAngle)
@@ -224,11 +225,11 @@ contains
         cos_ThetaCX = cos(ThetaCX)
         sin_ThetaCX = sin(ThetaCX)
         
-        ! 3. ¼ÆËãÆ«ÒÆÁ¿
+        ! 3. ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½
         CUX_offset = -CUX + WormXOffset
         CUZ_offset = -CUZ + FaceGearRadius
         
-        ! 4. Ô¤¼ÆËã³£ÓÃ³Ë»ıÏî
+        ! 4. Ô¤ï¿½ï¿½ï¿½ã³£ï¿½Ã³Ë»ï¿½ï¿½ï¿½
         cos_beta_cos_offset = cos_beta * cos_offset
         cos_beta_sin_offset = cos_beta * sin_offset
         sin_beta_cos_offset = sin_beta * cos_offset
@@ -238,7 +239,7 @@ contains
         cos_beta_sin_ThetaCX = cos_beta * sin_ThetaCX
         cos_beta_cos_ThetaCX = cos_beta * cos_ThetaCX
         
-        ! 5. Ô¤¼ÆËã¸ü¸´ÔÓµÄ×éºÏÏî
+        ! 5. Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Óµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         term1 = cos_ThetaCX * sin_offset
         term2 = cos_offset * sin_ThetaCX
         term3 = cos_ThetaCX * cos_offset
@@ -246,27 +247,27 @@ contains
         term5 = CUZ_offset + InFaceGearH * cos_beta
         term6 = CUY * sin_ThetaCX
         
-        ! 6. ¼ÆËã¾ØÕóÔªËØ
+        ! 6. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ôªï¿½ï¿½
         
-        ! µÚÒ»ĞĞ
+        ! ï¿½ï¿½Ò»ï¿½ï¿½
         matrix(1,1) = cos_beta_cos_offset
         matrix(1,2) = cos_beta_sin_offset
         matrix(1,3) = -sin_beta
         matrix(1,4) = CUX_offset - InFaceGearH * sin_beta
         
-        ! µÚ¶şĞĞ
+        ! ï¿½Ú¶ï¿½ï¿½ï¿½
         matrix(2,1) = -term1 + sin_beta_cos_offset * sin_ThetaCX
         matrix(2,2) = term3 + sin_beta_sin_offset * sin_ThetaCX
         matrix(2,3) = cos_beta_sin_ThetaCX
         matrix(2,4) = -CUY * cos_ThetaCX + term5 * sin_ThetaCX
         
-        ! µÚÈıĞĞ
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         matrix(3,1) = sin_beta_cos_offset * cos_ThetaCX + term4
         matrix(3,2) = sin_beta_sin_offset * cos_ThetaCX - term2
         matrix(3,3) = cos_beta_cos_ThetaCX
         matrix(3,4) = term5 * cos_ThetaCX + term6
         
-        ! µÚËÄĞĞ
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         matrix(4,1) = 0.0d0
         matrix(4,2) = 0.0d0
         matrix(4,3) = 0.0d0
@@ -274,7 +275,7 @@ contains
         
     end subroutine MachineFaceGrind_mw0SpfFine_TAN
 
-    ! FGetOAUXUXUZFaceMachine - Çó½âÆ«ÖÃÁ¿ (Mathematica Out[346]),ÒÑÑéÖ¤
+    ! FGetOAUXUXUZFaceMachine - ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½ (Mathematica Out[346]),ï¿½ï¿½ï¿½ï¿½Ö¤
     subroutine MachineFaceGrind_FGetOAUXUXUZFaceMachine_TAN(this, wx, wy, wz, fx, fy, fz, RotA, outOffsets)
         implicit none
         class(MachineFaceGrind_TAN), intent(in) :: this
@@ -284,14 +285,14 @@ contains
         real :: WormXFixOffset, WormZFixOffset, WormOAUZ, UYFix, UZFix
         real :: secRotA, tanRotA, cosRotA
         
-        ! Ö±½Ó»ñÈ¡¹Ì¶¨²ÎÊı
+        ! Ö±ï¿½Ó»ï¿½È¡ï¿½Ì¶ï¿½ï¿½ï¿½ï¿½ï¿½
         WormXFixOffset = this%MachineWormModifyObj%MachineModifyObj%wormXFixOffset
         WormZFixOffset = this%MachineWormModifyObj%MachineModifyObj%wormZFixOffset
         WormOAUZ = this%MachineWormModifyObj%MachineModifyObj%wormOAUZ
         UYFix = this%MachineWormModifyObj%MachineModifyObj%UYFix
         UZFix = this%MachineWormModifyObj%MachineModifyObj%UZFix
         
-        ! ¼ÆËãÈı½Çº¯ÊıÖµ
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çºï¿½ï¿½ï¿½Öµ
         cosRotA = cos(RotA)
         if (abs(cosRotA) > 1d-12) then
             secRotA = 1d0 / cosRotA
@@ -301,7 +302,7 @@ contains
             tanRotA = 1d10
         end if
         
-        ! ¼ÆËãÆ«ÖÃÁ¿
+        ! ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½
         outOffsets(1) = fz + this%UFZFix - UZFix + (WormXFixOffset - wx) * secRotA + &
                         (fy + this%UFYFix - UYFix - WormOAUZ) * tanRotA
         outOffsets(2) = fx + this%UFXFix - wy
@@ -311,7 +312,7 @@ contains
         
     end subroutine MachineFaceGrind_FGetOAUXUXUZFaceMachine_TAN
 
-    ! FGetMachineCoorTooth - »ñÈ¡»ú´²×ø±ê
+    ! FGetMachineCoorTooth - ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     subroutine MachineFaceGrind_FGetMachineCoorTooth_TAN(this, InVw, InVf, outMachineCoor)
         implicit none
         class(MachineFaceGrind_TAN), intent(in) :: this
@@ -333,22 +334,28 @@ contains
         
     end subroutine MachineFaceGrind_FGetMachineCoorTooth_TAN
 
-    ! FGetFaceToothMachineCoorAtAFaceR - Éú³Éµ¥¸ö°ë¾¶µÄ»ú´²G54×ø±ê
-    subroutine MachineFaceGrind_FGetFaceToothMachineCoorAtAFaceR_TAN(this, InR, InFaceGearH, outMachineCoor)
-    use TAN_BasicFunction
+    ! FGetFaceToothMachineCoorAtAFaceR - ï¿½ï¿½ï¿½Éµï¿½ï¿½ï¿½ï¿½ë¾¶ï¿½Ä»ï¿½ï¿½ï¿½G54ï¿½ï¿½ï¿½ï¿½
+    subroutine MachineFaceGrind_FGetFaceToothMachineCoorAtAFaceR_TAN(this, InR, InFaceGearH, outMachineCoor, InLambda)
         implicit none
         class(MachineFaceGrind_TAN), intent(in) :: this
         real, intent(in) :: InR, InFaceGearH
         real, intent(out) :: outMachineCoor(4)
+        real, intent(in), optional :: InLambda
         
         real, allocatable :: tmpPathCoor(:)
         real, allocatable :: tmpTransformMatrix(:,:)
+        real :: tmpLambdaOffset(3)
         
         allocate(tmpPathCoor(4))
         allocate(tmpTransformMatrix(4,4))
         
         call this%mpfSw0Fine(InR, InFaceGearH, tmpTransformMatrix)
         tmpPathCoor = matmul(tmpTransformMatrix, [0d0, 0d0, 0d0, 1d0])
+        ! Î» è¡¥å¿ï¼šåˆ€å…·å§¿æ€ä¸å˜ï¼Œä»…å¯¹ç ‚è½®ä¸­å¿ƒä½ç½®åšçº¿æ€§åå¿ƒï¼ˆåç§»åˆ°ç»• X è½´æ—‹è½¬ Î» åçš„ä½ç½®ï¼‰
+        if (present(InLambda)) then
+            call CalFaceGrindLambdaOffset_TAN(InLambda, tmpPathCoor(1:3), tmpLambdaOffset)
+            tmpPathCoor(1:3) = tmpPathCoor(1:3) + tmpLambdaOffset
+        end if
         call this%FGetMachineCoorTooth([0d0, 0d0, 0d0, 1d0], tmpPathCoor, outMachineCoor)        
         !call PrintMatrixByDeviceNum_Tan(tmpTransformMatrix, 6)
         deallocate(tmpPathCoor)
@@ -356,24 +363,24 @@ contains
         
     end subroutine MachineFaceGrind_FGetFaceToothMachineCoorAtAFaceR_TAN
 
-    ! FGetFaceToothMachineCoorList - Éú³É¼Ó¹¤Â·¾¶ÁĞ±í
-    subroutine MachineFaceGrind_FGetFaceToothMachineCoorList_TAN(this, InDepth, outCoorList)
-        use vector_array_module
+    ! FGetFaceToothMachineCoorList - ï¿½ï¿½ï¿½É¼Ó¹ï¿½Â·ï¿½ï¿½ï¿½Ğ±ï¿½
+    subroutine MachineFaceGrind_FGetFaceToothMachineCoorList_TAN(this, InDepth, outCoorList, InLambda)
         implicit none
         type(MachineFaceGrind_TAN), intent(in) :: this
         real, intent(in) :: InDepth
+        real, intent(in), optional :: InLambda
         type(vector_array_real), intent(out) :: outCoorList        
         real, pointer :: tmpRList(:)
         real, allocatable :: tmpMachineCoor(:)
         integer :: i, tmpRCount        
         allocate(tmpMachineCoor(4))        
         !call FGenDataByIncre_Tan(this%FaceRRange(2), this%FaceRRange(1), this%RIncre, tmpRList)
-        !Ö±½ÓÓÃÖ±Ïß²å²¹£¬²»¼ÓÖĞ¼äµã
+        !Ö±ï¿½ï¿½ï¿½ï¿½Ö±ï¿½ß²å²¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ğ¼ï¿½ï¿½
         call BuildArithmeticListAndCreatSpace_Tan(this%FaceRRange(2), this%FaceRRange(1), 2, tmpRList)
         tmpRCount = size(tmpRList)        
         call outCoorList%init(4, tmpRCount)        
         do i = 1, tmpRCount
-            call this%FGetFaceToothMachineCoorAtAFaceR(-tmpRList(i), this%FaceGearHBase + InDepth, tmpMachineCoor)
+            call this%FGetFaceToothMachineCoorAtAFaceR(-tmpRList(i), this%FaceGearHBase + InDepth, tmpMachineCoor, InLambda)
             call outCoorList%push_back(tmpMachineCoor)
         end do        
         call outCoorList%shrink_to_fit()        
@@ -381,66 +388,68 @@ contains
         deallocate(tmpRList)        
     end subroutine MachineFaceGrind_FGetFaceToothMachineCoorList_TAN
     
-    subroutine GenGearGrindNCCoor_TAN(InMachineObj, InDepth, OutNCPointList)    
+    subroutine GenGearGrindNCCoor_TAN(InMachineObj, InDepth, OutNCPointList, InLambda)
         implicit none
         class(MachineFaceGrind_TAN), intent(in) :: InMachineObj
         real:: InDepth        
         type(vector_array_real), intent(out) :: OutNCPointList
+        real, intent(in), optional :: InLambda
         real,allocatable :: tmpCoor(:)
         type(vector_array_real), allocatable:: GearGrindNCCoor(:)
         allocate(GearGrindNCCoor(3))
         allocate(tmpCoor(4))
-        ! ²¹³äÆğµ¶´úÂë
-        call MachineFaceGrind_FGetFaceToothMachineCoorList_TAN(InMachineObj, InDepth, GearGrindNCCoor(2))
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ğµ¶´ï¿½ï¿½ï¿½
+        call MachineFaceGrind_FGetFaceToothMachineCoorList_TAN(InMachineObj, InDepth, GearGrindNCCoor(2), InLambda)
         tmpCoor = GearGrindNCCoor(2)%data(:,1)
-        tmpCoor(3) = tmpCoor(3) + InDepth+5!ZÖáÆğµ¶¸ß¶È5mm
+        tmpCoor(3) = tmpCoor(3) + InDepth+5!Zï¿½ï¿½ï¿½ğµ¶¸ß¶ï¿½5mm
         call GearGrindNCCoor(1)%init(4,1)
         call GearGrindNCCoor(1)%push_back(tmpCoor)
-        ! ²¹³äÍËµ¶´úÂë
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½Ëµï¿½ï¿½ï¿½ï¿½ï¿½
         call GearGrindNCCoor(3)%init(4,2)
         tmpCoor= GearGrindNCCoor(2)%data(:,GearGrindNCCoor(2)%size)
-        tmpCoor(3)= tmpCoor(3)+ InDepth + 5!ZÖáÆğµ¶¸ß¶È5mm
+        tmpCoor(3)= tmpCoor(3)+ InDepth + 5!Zï¿½ï¿½ï¿½ğµ¶¸ß¶ï¿½5mm
         call GearGrindNCCoor(3)%push_back(tmpCoor)
         call GearGrindNCCoor(3)%push_back(GearGrindNCCoor(1)%data(:,1))
-        ! Éú³ÉÍêÕû´úÂëÁĞ±í
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ğ±ï¿½
         call FConvertOneWayPointToOneWayList_TAN(GearGrindNCCoor, OutNCPointList)
         deallocate(tmpCoor)
         deallocate(GearGrindNCCoor)
         return
     end subroutine GenGearGrindNCCoor_TAN
     
-    subroutine GenGearGrindNCCodeToFile_TAN(InMachineObj,InInitDepth,InTargeDepth,InDepthIncr,InGrindSpeed,InFeedSpeed,InRotC,InWormN,InFaceGearZ,filePath)
+    subroutine GenGearGrindNCCodeToFile_TAN(InMachineObj,InInitDepth,InTargeDepth,InDepthIncr,InGrindSpeed,InFeedSpeed,InRotC,InWormN,InFaceGearZ,filePath,InLambda)
         implicit none
         class(MachineFaceGrind_TAN), intent(in) :: InMachineObj
         real, intent(in) :: InInitDepth, InDepthIncr, InTargeDepth
-        real:: InGrindSpeed!É°ÂÖ×ªËÙ
-        real:: InFeedSpeed!½ø¸øËÙ¶È
-        real::InRotC!CÖá³õÊ¼½Ç¶È
-        real::InWormN!ÎÏ¸Ë³İÊı
-        real::InFaceGearZ!Ãæ³İÂÖ³İÊı
+        real:: InGrindSpeed!É°ï¿½ï¿½×ªï¿½ï¿½
+        real:: InFeedSpeed!ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶ï¿½
+        real::InRotC!Cï¿½ï¿½ï¿½Ê¼ï¿½Ç¶ï¿½
+        real::InWormN!ï¿½Ï¸Ë³ï¿½ï¿½ï¿½
+        real::InFaceGearZ!ï¿½ï¿½ï¿½ï¿½Ö³ï¿½ï¿½ï¿½
         character(len=*), intent(in) :: filePath
+        real, intent(in), optional :: InLambda
         real,pointer:: tmpDepthList(:)        
         type(vector_array_real),allocatable:: tmpNCPointTable(:)
         type(vector_array_real):: tmpNCPointList
         integer::tmpDepthCount,i
-        ! Éè¶¨×ªËÙºÍÍ·ÎÄ¼ş
+        ! ï¿½è¶¨×ªï¿½Ùºï¿½Í·ï¿½Ä¼ï¿½
         open(unit=600, file=filePath)
-        write(600,*) 'G94 G90'  ! ÉèÖÃµ¥Î»ÎªºÁÃ×
-        write(600,*) "F"//num_to_str(int(abs(InGrindSpeed))) !½ø¸øËÙ¶È
-        !Éè¶¨µç×Ó³İÂÖ£¬Áô°×
-        write(600,*) 'EGOFS(C)'!¹Ø±Õµç×Ó³İÂÖ¹¦ÄÜ
-        write(600,*) 'EDDEL(C)'!É¾³ıµç×Ó³İÂÖ¹¦ÄÜ
-        !×ªµ½C¶Ôµ¶³õÊ¼Î»ÖÃ
-        write(600,*) 'G01 C'//num_to_str((abs(InRotC)),3) !×ªµ½C¶Ôµ¶³õÊ¼Î»ÖÃ
-        !×ªµ½BÖáÎª0
-        write(600,*) 'G01 B0' !×ªµ½BÖáÎª0
-        write(600,*) 'EGDEF(C,B,0)'   !ĞÂ½¨Á¢CÖáÓëBºÍAµÄÍ¬²½    ÆäÖĞCÎª¸úËæÖá£¬BºÍAÎªÒıµ¼Öá£¬Êı×Ö1»ò0±íÊ¾¸úËæÖá¶î¶¨Öµ»òÊµ¼ÊÖµ
-        write(600,*) 'EGON(C,"FINE",B,'//num_to_str(abs(InWormN),3)//','//num_to_str(abs(InFaceGearZ),3)//')' !Æô¶¯µç×Ó³İÂÖ¹¦ÄÜ  FINEÎª¾«ÃÜÍ¬²½Ä£Ê½
-        !Ö÷ÖáĞı×ª
-        write(600,*) "M3 S"//num_to_str(int(abs(InGrindSpeed)),3) !Ö÷ÖáÕı×ª
-        !½ø¸øËÙ¶È        
+        write(600,*) 'G94 G90'  ! ï¿½ï¿½ï¿½Ãµï¿½Î»Îªï¿½ï¿½ï¿½ï¿½
+        write(600,*) "F"//num_to_str(int(abs(InGrindSpeed))) !ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶ï¿½
+        !ï¿½è¶¨ï¿½ï¿½ï¿½Ó³ï¿½ï¿½Ö£ï¿½ï¿½ï¿½ï¿½
+        write(600,*) 'EGOFS(C)'!ï¿½Ø±Õµï¿½ï¿½Ó³ï¿½ï¿½Ö¹ï¿½ï¿½ï¿½
+        write(600,*) 'EDDEL(C)'!É¾ï¿½ï¿½ï¿½ï¿½ï¿½Ó³ï¿½ï¿½Ö¹ï¿½ï¿½ï¿½
+        !×ªï¿½ï¿½Cï¿½Ôµï¿½ï¿½ï¿½Ê¼Î»ï¿½ï¿½
+        write(600,*) 'G01 C'//num_to_str((abs(InRotC)),3) !×ªï¿½ï¿½Cï¿½Ôµï¿½ï¿½ï¿½Ê¼Î»ï¿½ï¿½
+        !×ªï¿½ï¿½Bï¿½ï¿½Îª0
+        write(600,*) 'G01 B0' !×ªï¿½ï¿½Bï¿½ï¿½Îª0
+        write(600,*) 'EGDEF(C,B,0)'   !ï¿½Â½ï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½ï¿½Bï¿½ï¿½Aï¿½ï¿½Í¬ï¿½ï¿½    ï¿½ï¿½ï¿½ï¿½CÎªï¿½ï¿½ï¿½ï¿½ï¿½á£¬Bï¿½ï¿½AÎªï¿½ï¿½ï¿½ï¿½ï¿½á£¬ï¿½ï¿½ï¿½ï¿½1ï¿½ï¿½0ï¿½ï¿½Ê¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½î¶¨Öµï¿½ï¿½Êµï¿½ï¿½Öµ
+        write(600,*) 'EGON(C,"FINE",B,'//num_to_str(abs(InWormN),3)//','//num_to_str(abs(InFaceGearZ),3)//')' !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó³ï¿½ï¿½Ö¹ï¿½ï¿½ï¿½  FINEÎªï¿½ï¿½ï¿½ï¿½Í¬ï¿½ï¿½Ä£Ê½
+        !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×ª
+        write(600,*) "M3 S"//num_to_str(int(abs(InGrindSpeed)),3) !ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×ª
+        !ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶ï¿½        
         close(600)                
-        ! Éú³ÉÉî¶ÈÁĞ±í
+        ! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ğ±ï¿½
         tmpDepthCount=ceiling(abs(InTargeDepth-InInitDepth)/abs(InDepthIncr))
         if (tmpDepthCount<1) then
             tmpDepthCount=1
@@ -448,23 +457,23 @@ contains
         allocate(tmpNCPointTable(tmpDepthCount+2))
         call BuildArithmeticListAndCreatSpace_Tan(InInitDepth,InTargeDepth,tmpDepthCount,tmpDepthList)        
         do i=1,tmpDepthCount
-            call GenGearGrindNCCoor_TAN(InMachineObj, tmpDepthList(i), tmpNCPointTable(i+1))
+            call GenGearGrindNCCoor_TAN(InMachineObj, tmpDepthList(i), tmpNCPointTable(i+1), InLambda)
         end do
-        !AÖá¼Ğ½ô±êÊ¶
+        !Aï¿½ï¿½Ğ½ï¿½ï¿½Ê¶
         call tmpNCPointTable(1)%init(5,2)
-        call tmpNCPointTable(1)%push_back(tmpNCPointTable(2)%data(:,1))!Æğµ¶Î»ÖÃ
+        call tmpNCPointTable(1)%push_back(tmpNCPointTable(2)%data(:,1))!ï¿½ï¿½Î»ï¿½ï¿½
         call tmpNCPointTable(1)%push_back(tmpNCPointTable(2)%data(:,1))
         tmpNCPointTable(1)%data(1:3,tmpNCPointTable(1)%size)=[AAxisClampSign,AAxisClampSign,AAxisClampSign]
-        !AÖá·ÅËÉ±êÊ¶
+        !Aï¿½ï¿½ï¿½ï¿½É±ï¿½Ê¶
         call tmpNCPointTable(tmpDepthCount+2)%init(5,1)
         call tmpNCPointTable(tmpDepthCount+2)%push_back(tmpNCPointTable(tmpDepthCount+1)%data(:,tmpNCPointTable(tmpDepthCount+1)%size))
         call FConvertOneWayPointToOneWayList_TAN(tmpNCPointTable, tmpNCPointList)
         call ExportNCCode6AxisToFile_TAN(tmpNCPointList,[1,1,1,0,0,0],filePath,1)
         open(unit=600, file=filePath,position='append')
-        write(600,*) 'M5' !Ö÷ÖáÍ£Ö¹
-        !Éè¶¨µç×Ó³İÂÖ£¬Áô°×        
-        write(600,*) 'EGOFS(C)'!¹Ø±Õµç×Ó³İÂÖ¹¦ÄÜ
-        write(600,*) 'EDDEL(C)'!É¾³ıµç×Ó³İÂÖ¹¦ÄÜ
+        write(600,*) 'M5' !ï¿½ï¿½ï¿½ï¿½Í£Ö¹
+        !ï¿½è¶¨ï¿½ï¿½ï¿½Ó³ï¿½ï¿½Ö£ï¿½ï¿½ï¿½ï¿½        
+        write(600,*) 'EGOFS(C)'!ï¿½Ø±Õµï¿½ï¿½Ó³ï¿½ï¿½Ö¹ï¿½ï¿½ï¿½
+        write(600,*) 'EDDEL(C)'!É¾ï¿½ï¿½ï¿½ï¿½ï¿½Ó³ï¿½ï¿½Ö¹ï¿½ï¿½ï¿½
         write(600,*) 'M30'
         close(600)
 
