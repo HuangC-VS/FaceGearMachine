@@ -1,4 +1,4 @@
-﻿    module HC_MachinFaceGrindLambdaComp
+    module HC_MachinFaceGrindLambdaComp
         ! 面齿轮磨削（FaceGrind）λ 偏置补偿模块。
         ! 职责：独立承载 λ（绕 X 轴偏置角）对磨齿坐标的线性偏心补偿，
         !       不参与蜗杆砂轮修整（TAN_MachineWormModify），也不修改刀具姿态角。
@@ -25,14 +25,14 @@
             lambdaRad = InLambda * degree
             c = cos(lambdaRad)
             s = sin(lambdaRad)
-            ! 绕 X 轴旋转矩阵 RotX(λ)：
-            !   [1   0   0]
-            !   [0   c  -s]
-            !   [0   s   c]
-            ! 故 RotX(λ)·P0 − P0 的 X 分量为 0，Y/Z 分量如下：
-            OutOffset(1) = 0d0
-            OutOffset(2) = (c - 1d0) * InP0(2) - s * InP0(3)
-            OutOffset(3) = s * InP0(2) + (c - 1d0) * InP0(3)
+            ! Rotate about +Z axis (right-hand rule): RotZ(lambda)
+            !   [ c  -s  0 ]
+            !   [ s   c  0 ]
+            !   [ 0   0  1 ]
+            ! Offset = RotZ(lambda)*P0 - P0: X/Y components change, Z unchanged
+            OutOffset(1) = (c - 1d0) * InP0(1) - s * InP0(2)
+            OutOffset(2) = s * InP0(1) + (c - 1d0) * InP0(2)
+            OutOffset(3) = 0d0
             return
         end subroutine CalFaceGrindLambdaOffset_TAN
 

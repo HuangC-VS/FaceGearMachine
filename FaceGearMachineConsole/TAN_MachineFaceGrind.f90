@@ -345,17 +345,38 @@ contains
         real, allocatable :: tmpPathCoor(:)
         real, allocatable :: tmpTransformMatrix(:,:)
         real :: tmpLambdaOffset(3)
+        logical, save :: isLambdaVerifyInit = .true.   ! lambda-verify first-call flag
         
         allocate(tmpPathCoor(4))
         allocate(tmpTransformMatrix(4,4))
         
         call this%mpfSw0Fine(InR, InFaceGearH, tmpTransformMatrix)
-        tmpPathCoor = matmul(tmpTransformMatrix, [0d0, 0d0, 0d0, 1d0])
+        tmpPathCoor = matmul(tmpTransformMatrix, [0d0, 0d0, 0d0, 1d0])   ! P0 in S2
+        ! ---- lambda-verify export: P0 (before compensation) ----
+        if (isLambdaVerifyInit) then
+            open(unit=780, file='LambdaVerify_P0.dat', status='replace')
+            open(unit=781, file='LambdaVerify_PLambda.dat', status='replace')
+            open(unit=782, file='LambdaVerify_Attitude.dat', status='replace')
+            isLambdaVerifyInit = .false.
+        else
+            open(unit=780, file='LambdaVerify_P0.dat', position='append')
+        end if
+        write(780, '(F14.6,1X,F14.6,1X,F14.6,1X,F14.6)') InR, tmpPathCoor(1), tmpPathCoor(2), tmpPathCoor(3)
+        close(780)
         ! λ 补偿：刀具姿态不变，仅对砂轮中心位置做线性偏心（偏移到绕 X 轴旋转 λ 后的位置）
         if (present(InLambda)) then
             call CalFaceGrindLambdaOffset_TAN(InLambda, tmpPathCoor(1:3), tmpLambdaOffset)
             tmpPathCoor(1:3) = tmpPathCoor(1:3) + tmpLambdaOffset
         end if
+        ! ---- lambda-verify export: P(lambda) and attitude rotation matrix ----
+        open(unit=781, file='LambdaVerify_PLambda.dat', position='append')
+        write(781, '(F14.6,1X,F14.6,1X,F14.6,1X,F14.6)') InR, tmpPathCoor(1), tmpPathCoor(2), tmpPathCoor(3)
+        close(781)
+        open(unit=782, file='LambdaVerify_Attitude.dat', position='append')
+        write(782, '(10F14.6)') InR, tmpTransformMatrix(1,1), tmpTransformMatrix(1,2), tmpTransformMatrix(1,3), &
+                                 tmpTransformMatrix(2,1), tmpTransformMatrix(2,2), tmpTransformMatrix(2,3), &
+                                 tmpTransformMatrix(3,1), tmpTransformMatrix(3,2), tmpTransformMatrix(3,3)
+        close(782)
         call this%FGetMachineCoorTooth([0d0, 0d0, 0d0, 1d0], tmpPathCoor, outMachineCoor)        
         !call PrintMatrixByDeviceNum_Tan(tmpTransformMatrix, 6)
         deallocate(tmpPathCoor)
