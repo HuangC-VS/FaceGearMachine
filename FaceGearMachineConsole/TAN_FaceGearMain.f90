@@ -471,12 +471,12 @@
         call FaceGearPairMachine_ThoeryInit_TAN(this,InGearPairPara,InNewParam)
         call this%TCAObject%init()
         !����TCA����ģ��������������棬ע�����������κ�ĳ���
-        call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,InGearPairPara,this%GearSideP%FaceGear%ModifySurf,InGearPairPara%HOffset)
+        call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,InGearPairPara,this%GearSideP%FaceGear%ModifySurf,InGearPairPara%HOffset,InNewParam)
         call GenAndExportFaceGearEaseOffSurfByObj_TAN(this%TCAObject,filePath//'EaseOffFaceP\')
         InGearPairPara%SideNotation=-1
         call FaceGearPairMachine_ThoeryInit_TAN(this,InGearPairPara,InNewParam)
         call this%TCAObject%init()
-        call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,InGearPairPara,this%GearSideN%FaceGear%ModifySurf,InGearPairPara%HOffset)
+        call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,InGearPairPara,this%GearSideN%FaceGear%ModifySurf,InGearPairPara%HOffset,InNewParam)
         call GenAndExportFaceGearEaseOffSurfByObj_TAN(this%TCAObject,filePath//'EaseOffFaceN\')
         InGearPairPara%SideNotation=tmpSideNotation
         InGearPairPara%VOffset =ptmpStorage(1)
@@ -515,7 +515,7 @@
         !��1��
         call this%TCAObject%init()
         !����TCA����ģ��������������棬ע�����������κ�ĳ���
-        call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,gear,this%GearSideP%FaceGear%ModifySurf,gear%HOffset)
+        call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,gear,this%GearSideP%FaceGear%ModifySurf,gear%HOffset,InNewParam)
         !���ɽ����߳��棬�����Ǳ�׼���棬����Ҫ������ν����߳���
         call FaceGearTCA_GetInvGearSurf_TAN(this%TCAObject,gear,this%GearSideP%FaceGear%RMean)
         call ExportUGSurfPoint(this%TCAObject%InvGearSurf%SurfCoef(:,1::2,1::2),filePath//'TCAInvSurfP.dat')
@@ -528,7 +528,7 @@
         gear%SideNotation=-1
         call this%TCAObject%init()
         !����TCA����ģ��������������棬ע�����������κ�ĳ���
-        call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,gear,this%GearSideN%FaceGear%ModifySurf,gear%HOffset)
+        call FaceGearTCA_GetFaceGearSurf_TAN(this%TCAObject,gear,this%GearSideN%FaceGear%ModifySurf,gear%HOffset,InNewParam)
         !���ɽ����߳��棬�����Ǳ�׼���棬����Ҫ������ν����߳���
         call FaceGearTCA_GetInvGearSurf_TAN(this%TCAObject,gear,this%GearSideN%FaceGear%RMean)
         call ExportUGSurfPoint(this%TCAObject%InvGearSurf%SurfCoef(:,1::2,1::2),filePath//'TCAInvSurfN.dat')

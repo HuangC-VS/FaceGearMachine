@@ -1,4 +1,4 @@
-﻿module TAN_FaceGearTCA   
+module TAN_FaceGearTCA   
     use TAN_FaceGearPair
     use HC_NewAddedParam
     implicit none
@@ -68,17 +68,17 @@
     !��ʼ������
     !1�������ɲ���
     !������ͳһ����ϵ�µİ�װλ���������������,������׼����ʹ���H����ƫ�Ƶĳ���
-    subroutine FaceGearTCA_GetFaceGearSurf_TAN(this,InGearPairPara,InOriginalModifyFaceSurf,InHOffset,OutOptFaceSurf)
+    subroutine FaceGearTCA_GetFaceGearSurf_TAN(this,InGearPairPara,InOriginalModifyFaceSurf,InHOffset,InNewParam,OutOptFaceSurf)
         use TAN_NumericAlgebra
         use TAN_GeometryCone,only:FGetPitchAng_TAN
         implicit none
         type(FaceGearTCA_Tan),target::this
         type(FaceGearPairInput_Tan)::InGearPairPara
         type(CubicSurf_Tan)::InOriginalModifyFaceSurf
+        type(HC_NewParam_Tan),intent(in)::InNewParam
         type(CubicSurf_Tan),optional,target::OutOptFaceSurf!��������룬�ͽ��������渳ֵ��OutOptFaceSurf
         type(CubicSurf_Tan),pointer::tmpRotSurf
         type(FaceGearPairInput_Tan)::TmpGearInput
-        type(HC_NewParam_Tan)::tmpNewParam
         real::InHOffset,tmpPitchAng,tmpRR
         real,allocatable::pTmpFacePoint(:,:,:)
         real,allocatable::pTmpOffsetVec(:)
@@ -92,7 +92,7 @@
         TmpGearInput%InvNormalModify=0d0
         !���ɱ�׼�����ģ��
         call this%DesignGearPair%DefinePara(TmpGearInput)
-        call GenFaceGearPairBasicFace_Tan(this%DesignGearPair,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,tmpNewParam,InOptIsNotSetCutPara=1,InOptCalSurfNotation=1)  
+        call GenFaceGearPairBasicFace_Tan(this%DesignGearPair,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InGearPairPara%TheoryFaceGearRowCount,InGearPairPara%TheoryFaceGearColCount,InNewParam,InOptIsNotSetCutPara=1,InOptCalSurfNotation=1)
         !�������ε�
         TmpRCount=size(InOriginalModifyFaceSurf%uOriginParaList)
         TmpHCount=size(InOriginalModifyFaceSurf%vOriginParaList)

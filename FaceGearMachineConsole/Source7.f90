@@ -233,7 +233,7 @@
     TestMachineDev%CUY=-0.0
     TestMachineDev%betaCorrect=0.0*degree
     !���۳������
-    newParam%lambda=0.1
+    newParam%lambda=-0.1
     call GenGearPairSurfPoint_TAN(TestMachine,gear,'D:\WorkSpace\HengXiang\120\CADModel\20260630-RealData\',newParam)
     !�ӹ��������
     
@@ -369,7 +369,7 @@
     call TestTCAObj%init()
     gear%HOffset=0.0
     gear%JOffset=0
-    call FaceGearTCA_GetFaceGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideN%FaceGear%ModifySurf,gear%HOffset)
+    call FaceGearTCA_GetFaceGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideN%FaceGear%ModifySurf,gear%HOffset,newParam)
     !call FaceGearTCA_SetInitRotAng_TAN(TestTCAObj)
     
     call FaceGearTCA_GetInvGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideN%FaceGear%RMean)
@@ -510,14 +510,14 @@
     
     !
     call GenAndExportFaceGearEaseOffSurfByObj_TAN(TestTCAObj,'D:\WorkSpace\HengXiang\120\TCAData\EaseOffFaceP\')    
-    call FaceGearTCA_GetFaceGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideP%FaceGear%ModifySurf,gear%HOffset)
+    call FaceGearTCA_GetFaceGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideP%FaceGear%ModifySurf,gear%HOffset,newParam)
     
     
     
     
     gear%SideNotation=-1
     call TestTCAObj%init()
-    call FaceGearTCA_GetFaceGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideN%FaceGear%ModifySurf,0d0)   
+    call FaceGearTCA_GetFaceGearSurf_TAN(TestTCAObj,gear,TestMachine%GearSideN%FaceGear%ModifySurf,0d0,newParam)
     
     call GenAndExportFaceGearEaseOffSurfByObj_TAN(TestTCAObj,'D:\WorkSpace\HengXiang\120\TCAData\EaseOffFaceN\')
     
